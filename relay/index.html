@@ -1917,6 +1917,13 @@ window.__relay = {
   jump:jump, slide:slide, advance:advanceStory, start:startStory,
   startStage: function(i){ startStage(i); },
   tick: function(dt){ update(dt); render(); },
+  scene: function(name, arg){
+    if (name === 'baton'){ startStage(0); state = 'baton'; tState = (arg === undefined ? 1.2 : arg); }
+    else if (name === 'outro'){ totalHearts = 170; hudEl.hidden = true; state = 'outro'; tState = (arg === undefined ? 1.5 : arg); }
+    else if (name === 'fail'){ startStage(0); failStage(); }
+    else if (name === 'run'){ startStage(arg || 0); }
+    render();
+  },
   auto: function(seconds, dt){
     dt = dt || 1/60;
     var n = Math.round(seconds/dt);
