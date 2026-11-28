@@ -1308,7 +1308,7 @@ function renderRunScene(){
 
   if (state === 'baton'){
     ctx.save();
-    ctx.globalAlpha = 0.42;
+    ctx.globalAlpha = 0.26;
     ctx.fillStyle = '#14101e';
     ctx.fillRect(0, 0, VW, vh);
     ctx.restore();
@@ -1326,7 +1326,7 @@ function drawBaton(){
 
   // 새 캐릭터 입장
   var inT = clamp(t/1.15, 0, 1);
-  var nx = lerp(VW + 90, 186, easeOut(inT));
+  var nx = lerp(VW + 90, 196, easeOut(inT));
   drawCharAt(nextG, nx, groundY, 74, 96, {mood:'happy'});
 
   // 터치 순간
@@ -1555,8 +1555,7 @@ function renderIntro(){
 var OUTRO = [
   {t0:0.0,  cap:'쿠아가 모아 온 마음이, 밤새 너의 곁에 쌓였어.'},
   {t0:3.6,  cap:'그리고 아침이 왔어.'},
-  {t0:6.2,  cap:'너는 눈을 떴어. 이상하게, 마음이 조금 가벼워.'},
-  {t0:8.6,  cap:'쿠아: 다행이다.'}
+  {t0:6.2,  cap:'너는 눈을 떴어. 이상하게, 마음이 조금 가벼워.'}
 ];
 var OUTRO_END = 11.2;
 
@@ -1626,33 +1625,45 @@ function drawBedroom(t){
   }
 
   // 침대
-  var bedTop = groundY - 6;
-  var bx0 = 148, bx1 = 398;
-  // 다리/몸체
-  ctx.fillStyle = warm > 0.5 ? '#c69a78' : '#3b3554';
-  rrPath(bx0, bedTop + 8, bx1 - bx0, vh - bedTop - 4, 10); ctx.fill();
+  var bedTop = groundY - 46;
+  var bx0 = 156, bx1 = 400;
+  // 다리
+  ctx.fillStyle = warm > 0.5 ? '#b98a62' : '#332e4c';
+  rrPath(bx0 + 16, bedTop + 26, 15, 46, 6); ctx.fill();
+  rrPath(bx1 - 34, bedTop + 26, 15, 46, 6); ctx.fill();
+  // 프레임
+  ctx.fillStyle = warm > 0.5 ? '#c99a72' : '#3b3554';
+  rrPath(bx0, bedTop + 4, bx1 - bx0, 30, 12); ctx.fill();
   // 머리판
-  ctx.fillStyle = warm > 0.5 ? '#b78662' : '#332e4c';
-  rrPath(bx1 - 20, bedTop - 78, 20, 104, 9); ctx.fill();
+  rrPath(bx1 - 16, bedTop - 30, 16, 66, 8); ctx.fill();
   // 매트리스
   ctx.fillStyle = '#fff6ea';
-  rrPath(bx0 + 2, bedTop - 12, bx1 - bx0 - 8, 26, 12); ctx.fill();
+  rrPath(bx0 + 4, bedTop - 20, bx1 - bx0 - 12, 32, 15); ctx.fill();
   // 베개
-  ctx.fillStyle = '#fffaef';
-  rrPath(bx0 + 26, bedTop - 30, 74, 24, 12); ctx.fill();
+  ctx.fillStyle = '#fffdf7';
+  rrPath(bx0 + 18, bedTop - 34, 80, 24, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(180,150,120,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // 몸 (이불 위로 나온 어깨)
+  var bodyTop = bedTop - 44 - wake*10;
+  ctx.fillStyle = warm > 0.5 ? '#b7d2e6' : '#6c7ea3';
+  rrPath(bx0 + 58, bodyTop, 78, 56, 26); ctx.fill();
 
   // 이불
-  var breath = Math.sin(time*1.6)*1.6;
-  var blTop = bedTop - 42 + wake*12 - breath*0.4;
-  var bl = ctx.createLinearGradient(0, blTop, 0, bedTop - 2);
-  bl.addColorStop(0, '#dccdf2'); bl.addColorStop(1, '#b6a2d8');
+  var breath = Math.sin(time*1.6)*1.4;
+  var blTop = bedTop - 36 + wake*6 - breath*0.4;
+  var bl = ctx.createLinearGradient(0, blTop, 0, bedTop + 10);
+  bl.addColorStop(0, '#e0d2f5'); bl.addColorStop(1, '#b09bd3');
   ctx.fillStyle = bl;
-  rrPath(bx0 + 104, blTop, bx1 - bx0 - 112, 52 + (bedTop - blTop)*0, 20); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.28)';
-  rrPath(bx0 + 110, blTop + 3, bx1 - bx0 - 124, 12, 6); ctx.fill();
+  rrPath(bx0 + 112, blTop, bx1 - bx0 - 122, 50, 20); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.3)';
+  rrPath(bx0 + 118, blTop + 3, bx1 - bx0 - 134, 11, 5); ctx.fill();
+  // 이불 주름
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(bx0 + 148, blTop + 6); ctx.bezierCurveTo(bx0 + 156, blTop + 24, bx0 + 150, blTop + 38, bx0 + 152, blTop + 46); ctx.stroke();
 
   // 사람 머리
-  var hx = bx0 + 62, hy = bedTop - 40 - wake*18;
+  var hx = bx0 + 88, hy = bedTop - 60 - wake*10;
   ctx.fillStyle = '#f7ddc8';
   ctx.beginPath(); ctx.arc(hx, hy, 21, 0, Math.PI*2); ctx.fill();
   ctx.fillStyle = '#4a3628';
@@ -1687,7 +1698,7 @@ function drawBedroom(t){
   }
 
   // 쿠아
-  var kx = 84, ky = groundY - 4;
+  var kx = 90, ky = groundY - 4;
   var hop = Math.abs(Math.sin(time*2.2))*4*(t > 7 ? 1 : 0.35);
   drawServerGlow(kx, ky - 60);
   drawCharAt('ㅋ', kx, ky - hop, 72, 94, {mood: t > 8.2 ? 'happy' : 'open', glow: 0.9});
@@ -1697,17 +1708,18 @@ function drawBedroom(t){
     var a = clamp((t - 8.6)/0.5, 0, 1);
     ctx.save();
     ctx.globalAlpha = a;
-    var bx = 122, by = ky - 190;
+    var bx = 122, by = 452;
     rrPath(bx, by, 158, 52, 18);
-    ctx.fillStyle = 'rgba(255,250,240,.94)'; ctx.fill();
+    ctx.fillStyle = 'rgba(255,250,240,.95)'; ctx.fill();
     ctx.strokeStyle = '#c9a97e'; ctx.lineWidth = 2; ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(bx + 6, by + 44); ctx.lineTo(bx - 10, by + 62); ctx.lineTo(bx + 30, by + 48);
-    ctx.closePath(); ctx.fillStyle = 'rgba(255,250,240,.94)'; ctx.fill();
+    ctx.moveTo(bx + 10, by + 46); ctx.lineTo(bx - 14, by + 72); ctx.lineTo(bx + 32, by + 50);
+    ctx.closePath(); ctx.fillStyle = 'rgba(255,250,240,.95)'; ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = '#6b4a2e';
     ctx.font = '800 21px "Apple SD Gothic Neo", system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('다행이다.', bx + 79, by + 26);
+    ctx.fillText('다행이다.', bx + 79, by + 27);
     ctx.restore();
   }
 }
@@ -1724,7 +1736,7 @@ function renderOutro(){
   // 캡션
   var cap = null;
   for (var i=0;i<OUTRO.length;i++){ if (t >= OUTRO[i].t0) cap = OUTRO[i].cap; }
-  if (cap && t < 10.4) drawCaption('', cap, 1);
+  if (cap && t < 8.4) drawCaption('', cap, 1);
 }
 
 /* =========================================================
@@ -1810,6 +1822,12 @@ function renderTitle(){
     var cx = 48 + k*81;
     var bob = Math.sin(time*1.8 + k*0.8)*5;
     var glow = glyphs[k] === 'ㅋ' ? 1 : 0.35;
+    // 발밑 그림자
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = '#2a2038';
+    ctx.beginPath(); ctx.ellipse(cx, baseY + 4, 26, 6, 0, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
     if (glyphs[k] === 'ㅋ'){
       var gl = ctx.createRadialGradient(cx, baseY - 50, 4, cx, baseY - 50, 110);
       gl.addColorStop(0, 'rgba(255,230,170,.34)');
