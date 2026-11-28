@@ -1698,35 +1698,31 @@ function drawWorryBlob(x, base, w, h, top, bot){
   ctx.closePath(); ctx.fill();
 }
 
-/* 2단 가시: 뒤쪽에 한 겹 더 겹친 높은 걱정 덩어리 */
+/* 2단 가시: 낮고 넓은 겹 위에 좁고 높은 겹을 쌓아 높은 장애물로 보이게 */
 function drawTall(e){
   var x = e.x, base = groundY, w = e.w, hh = e.ht;
   ctx.save();
   ctx.fillStyle = 'rgba(10,8,20,.25)';
   ctx.beginPath(); ctx.ellipse(x, base + 2, w*0.55, 5, 0, 0, Math.PI*2); ctx.fill();
 
-  // 뒤쪽 봉우리
-  drawWorryBlob(x + w*0.30, base, w*0.70, hh*0.60, '#7d739c', '#575073');
-  // 앞쪽 큰 봉우리
-  drawWorryBlob(x - w*0.04, base, w, hh, '#6b6288', '#4b4463');
+  // 아래 겹
+  drawWorryBlob(x, base, w, hh*0.60, '#736a90', '#4e4767');
+  // 위 겹
+  drawWorryBlob(x, base - hh*0.46, w*0.66, hh*0.56, '#7d749b', '#564f73');
 
-  // 얼굴
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  ctx.beginPath(); ctx.arc(x - 12, base - hh*0.62, 2.6, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + 6, base - hh*0.62, 2.6, 0, Math.PI*2); ctx.fill();
+  // 이음매
+  ctx.strokeStyle = 'rgba(20,14,36,.35)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - w*0.30, base - hh*0.47);
+  ctx.quadraticCurveTo(x, base - hh*0.40, x + w*0.30, base - hh*0.47);
+  ctx.stroke();
+
+  // 얼굴은 위 겹에
+  ctx.fillStyle = 'rgba(255,255,255,.88)';
+  ctx.beginPath(); ctx.arc(x - 10, base - hh*0.74, 2.6, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 10, base - hh*0.74, 2.6, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x - 12, base - hh*0.40);
-  ctx.quadraticCurveTo(x - 6, base - hh*0.44, x - 1, base - hh*0.40);
-  ctx.quadraticCurveTo(x + 4, base - hh*0.36, x + 9, base - hh*0.40);
-  ctx.stroke();
-
-  // 두 겹이라는 표시
-  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(x - w*0.42, base - hh*0.30);
-  ctx.quadraticCurveTo(x, base - hh*0.24, x + w*0.42, base - hh*0.30);
-  ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, base - hh*0.62, 5, Math.PI*0.2, Math.PI*0.8); ctx.stroke();
   ctx.restore();
 }
 
