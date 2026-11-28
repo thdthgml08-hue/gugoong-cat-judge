@@ -281,7 +281,7 @@ function drawGlyph(g, x, y, w, h, opt){
   grd.addColorStop(1, ch.dark);
 
   // 배경과 분리되는 부드러운 테두리
-  ctx.strokeStyle = 'rgba(46,32,38,.17)';
+  ctx.strokeStyle = 'rgba(46,32,38,.22)';
   ctx.lineWidth = lw + 3.5;
   if (d.strokes){
     for (var s=0;s<d.strokes.length;s++){ tracePoly(d.strokes[s], w, h); ctx.stroke(); }
@@ -525,25 +525,22 @@ function bgForest(time, camX){
     ctx.beginPath(); ctx.arc(ax+50, groundY-150, 62, 0, Math.PI*2); ctx.fill();
     ctx.beginPath(); ctx.arc(ax+92, groundY-118, 44, 0, Math.PI*2); ctx.fill();
   }
-  var off1 = (camX*0.14) % 84;
-  ctx.fillStyle = 'rgba(94,158,122,.62)';
-  for (var i=-1;i<6;i++){
-    var x = i*84 - off1;
-    ctx.beginPath(); ctx.arc(x+34, groundY-112, 46, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x+68, groundY-88, 34, 0, Math.PI*2); ctx.fill();
+  var off1 = (camX*0.14) % 118;
+  ctx.fillStyle = 'rgba(112,176,142,.5)';
+  for (var i=-1;i<5;i++){
+    var x = i*118 - off1;
+    ctx.beginPath(); ctx.arc(x+60, groundY-132, 56, 0, Math.PI*2); ctx.fill();
   }
   // 가까운 나무
-  var off2 = (camX*0.34) % 148;
+  var off2 = (camX*0.34) % 168;
   for (var j=-1;j<4;j++){
-    var x2 = j*148 - off2;
+    var x2 = j*168 - off2;
     var sway = Math.sin(time*1.1 + j)*2.4;
-    ctx.fillStyle = 'rgba(72,104,82,.95)';
-    rrPath(x2+46, groundY-268, 18, 270, 9); ctx.fill();
-    ctx.fillStyle = 'rgba(96,168,130,.96)';
-    ctx.beginPath(); ctx.arc(x2+55+sway, groundY-300, 62, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = 'rgba(122,192,152,.92)';
-    ctx.beginPath(); ctx.arc(x2+22+sway, groundY-246, 40, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x2+92+sway, groundY-240, 38, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(70,102,80,.95)';
+    rrPath(x2+62, groundY-250, 17, 252, 9); ctx.fill();
+    ctx.fillStyle = 'rgba(92,166,128,.97)';
+    ctx.beginPath(); ctx.arc(x2+70+sway, groundY-282, 58, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x2+36+sway, groundY-244, 34, 0, Math.PI*2); ctx.fill();
   }
   // 반짝이는 이슬
   for (var d=0; d<14; d++){
