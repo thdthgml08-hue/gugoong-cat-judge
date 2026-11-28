@@ -38,6 +38,20 @@
     overflow:hidden; box-shadow:inset 0 0 0 1px rgba(255,240,214,.25); }
   .bar i{ display:block; height:100%; width:0%; border-radius:999px;
     background:linear-gradient(90deg,#ffb3c6,#ffd9a3); transition:width .2s ease; }
+  .controls{
+    position:absolute; left:0; right:0; bottom:calc(16px + env(safe-area-inset-bottom));
+    padding:0 16px; display:flex; justify-content:space-between; pointer-events:none;
+  }
+  .controls[hidden]{ display:none; }
+  .ctrl-btn{
+    pointer-events:auto; width:110px; height:64px; border-radius:18px;
+    border:2px solid rgba(255,246,228,.45); background:rgba(24,20,38,.45);
+    color:#fff6e4; font-family:inherit; font-size:15px; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+    touch-action:none; -webkit-user-select:none; user-select:none;
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+  }
+  .ctrl-btn.active{ background:rgba(224,138,60,.75); border-color:#fff6e4; transform:scale(.96); }
   .helper{ margin:8px auto 0; width:max-content; max-width:100%; font-size:11.5px; color:#efe3cf;
     background:rgba(24,20,38,.45); border-radius:999px; padding:4px 10px; transition:opacity .6s ease; }
   .helper.gone{ opacity:0; }
@@ -91,7 +105,12 @@
       <div class="pill hearts"><span class="hh">♥</span><span id="heartText">0 / 12</span></div>
     </div>
     <div class="bar"><i id="barFill"></i></div>
-    <div class="helper" id="helper">위쪽 탭 = 점프 · 아래쪽 탭 = 슬라이드</div>
+    <div class="helper" id="helper">점프 · 슬라이드(꾹 누르면 계속 숙여요)</div>
+  </div>
+
+  <div class="controls" id="controls" hidden>
+    <button class="ctrl-btn" id="jumpBtn" type="button">점프</button>
+    <button class="ctrl-btn" id="slideBtn" type="button">슬라이드</button>
   </div>
 
   <!-- 첫 화면 -->
@@ -977,7 +996,9 @@ function startStage(i){
   bannerT = 2.0;
   state = 'run';
   tState = 0;
+  slideHeld = false;
   hudEl.hidden = false;
+  syncControls();
   helperEl.classList.remove('gone');
   setTimeout(function(){ helperEl.classList.add('gone'); }, 3600);
   titleScreen.hidden = true;
@@ -1003,7 +1024,9 @@ function stageClear(){
     state = 'outro';
     tState = 0;
     totalRun = gameTime + (tState||0);
+    slideHeld = false;
     hudEl.hidden = true;
+    syncControls();
   }
 }
 
@@ -1023,7 +1046,9 @@ function showFail(){
   failScreen.hidden = false;
   document.getElementById('failTitle').textContent = (stageIdx+1) + '단계에서 부딪혔어';
   document.getElementById('failDesc').textContent = '괜찮아. 이 단계 처음부터 다시 달리면 돼.';
+  slideHeld = false;
   hudEl.hidden = true;
+  syncControls();
 }
 
 /* =========================================================
@@ -1123,7 +1148,9 @@ function showEnd(){
   document.getElementById('endHearts').textContent = totalHearts;
   var s = Math.max(1, Math.round(totalRun));
   document.getElementById('endTime').textContent = Math.floor(s/60) + ':' + ('0' + (s%60)).slice(-2);
+  slideHeld = false;
   hudEl.hidden = true;
+  syncControls();
 }
 
 function update(dt){
@@ -1913,13 +1940,87 @@ function startStory(){
   tState = 0;
   totalHearts = 0;
   gameTime = 0;
+  slideHeld = false;
   titleScreen.hidden = true;
   failScreen.hidden = true;
   endScreen.hidden = true;
   hudEl.hidden = true;
+  document.getElementById('controls').hidden = true;
 }
 
+var controlsEl = document.getElementById('controls');
+var jumpBtn = document.getElementById('jumpBtn');
+var slideBtn = document.getElementById('slideBtn');
+
+function syncControls(){
+  if (controlsEl) controlsEl.hidden = (state !== 'run');
+}
+
+function bindHoldBtn(btn, onDown, onUp){
+  btn.addEventListener('touchstart', function(e){
+    e.preventDefault(); e.stopPropagation();
+    btn.classList.add('active');
+    onDown();
+  }, {passive:false});
+  btn.addEventListener('touchend', function(e){
+    e.preventDefault(); e.stopPropagation();
+    btn.classList.remove('active');
+    if (onUp) onUp();
+  }, {passive:false});
+  btn.addEventListener('touchcancel', function(e){
+    btn.classList.remove('active');
+    if (onUp) onUp();
+  });
+  btn.addEventListener('mousedown', function(e){
+    e.preventDefault(); e.stopPropagation();
+    btn.classList.add('active');
+    onDown();
+  });
+  btn.addEventListener('mouseup', function(e){
+    btn.classList.remove('active');
+    if (onUp) onUp();
+  });
+  btn.addEventListener('mouseleave', function(){
+    btn.classList.remove('active');
+    if (onUp) onUp();
+  });
+}
+
+bindHoldBtn(jumpBtn, function(){ slideHeld = false; jump(); });
+bindHoldBtn(slideBtn, function(){ slideHeld = true; slide(); }, function(){ slideHeld = false; });
+
+app.addEventListener('touchstart', function(e){
+  if (e.target === jumpBtn || e.target === slideBtn) return;
+  if (state === 'run'){
+    e.preventDefault();
+    var r = app.getBoundingClientRect();
+    var y = e.touches[0].clientY - r.top;
+    downY = y; downT = Date.now(); swiped = false;
+    if (y > r.height * 0.55){ slideHeld = true; slide(); }
+    else { slideHeld = false; jump(); }
+    return;
+  }
+  if (state === 'intro' || state === 'baton' || state === 'outro'){
+    advanceStory();
+  }
+}, {passive:false});
+
+app.addEventListener('touchmove', function(e){
+  if (state !== 'run' || downY === null || swiped) return;
+  var r = app.getBoundingClientRect();
+  var y = e.touches[0].clientY - r.top;
+  if (y - downY > 24){ swiped = true; slideHeld = true; slide(); }
+}, {passive:false});
+
+app.addEventListener('touchend', function(e){
+  if (e.target === jumpBtn || e.target === slideBtn) return;
+  downY = null; slideHeld = false;
+});
+app.addEventListener('touchcancel', function(){ downY = null; slideHeld = false; });
+
 app.addEventListener('pointerdown', function(e){
+  if (e.pointerType === 'touch') return;
+  if (e.target === jumpBtn || e.target === slideBtn) return;
   if (state === 'run'){
     var r = app.getBoundingClientRect();
     var y = e.clientY - r.top;
@@ -1931,17 +2032,10 @@ app.addEventListener('pointerdown', function(e){
   if (state === 'intro' || state === 'baton' || state === 'outro'){
     advanceStory();
   }
-}, {passive:true});
-
-app.addEventListener('pointermove', function(e){
-  if (state !== 'run' || downY === null || swiped) return;
-  var r = app.getBoundingClientRect();
-  var y = e.clientY - r.top;
-  if (y - downY > 26){ swiped = true; slideHeld = true; slide(); }
 });
 
-app.addEventListener('pointerup', function(){ downY = null; slideHeld = false; });
-app.addEventListener('pointercancel', function(){ downY = null; slideHeld = false; });
+app.addEventListener('pointerup', function(e){ if (e.pointerType !== 'touch'){ downY = null; slideHeld = false; } });
+app.addEventListener('pointercancel', function(e){ if (e.pointerType !== 'touch'){ downY = null; slideHeld = false; } });
 window.addEventListener('blur', function(){ slideHeld = false; });
 
 window.addEventListener('keydown', function(e){
@@ -1973,7 +2067,8 @@ document.getElementById('retryBtn').addEventListener('click', function(){
 });
 document.getElementById('quitBtn').addEventListener('click', function(){
   failScreen.hidden = true;
-  state = 'title'; tState = 0; hudEl.hidden = true;
+  slideHeld = false;
+  state = 'title'; tState = 0; hudEl.hidden = true; syncControls();
   titleScreen.hidden = false;
 });
 document.getElementById('againBtn').addEventListener('click', function(){
@@ -1982,7 +2077,8 @@ document.getElementById('againBtn').addEventListener('click', function(){
 });
 document.getElementById('homeBtn').addEventListener('click', function(){
   endScreen.hidden = true;
-  state = 'title'; tState = 0; hudEl.hidden = true;
+  slideHeld = false;
+  state = 'title'; tState = 0; hudEl.hidden = true; syncControls();
   titleScreen.hidden = false;
 });
 
