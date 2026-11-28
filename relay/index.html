@@ -268,8 +268,8 @@ function drawGlyph(g, x, y, w, h, opt){
 
   if (opt.glow){
     var gl = ctx.createRadialGradient(w*0.5, h*0.45, m*0.1, w*0.5, h*0.5, m*1.05);
-    gl.addColorStop(0, 'rgba(255,236,190,' + (0.42*opt.glow) + ')');
-    gl.addColorStop(0.55, 'rgba(255,224,160,' + (0.16*opt.glow) + ')');
+    gl.addColorStop(0, 'rgba(255,236,190,' + (0.30*opt.glow) + ')');
+    gl.addColorStop(0.55, 'rgba(255,224,160,' + (0.11*opt.glow) + ')');
     gl.addColorStop(1, 'rgba(255,224,160,0)');
     ctx.fillStyle = gl;
     ctx.beginPath(); ctx.arc(w*0.5, h*0.5, m*1.05, 0, Math.PI*2); ctx.fill();
@@ -619,6 +619,53 @@ function bgNight(time, camX){
   drawGround('night', camX);
 }
 
+/* 화면 위쪽을 마무리하는 층: 천장 등, 늘어진 나뭇잎, 구름 */
+function drawTopLayer(theme, time, camX){
+  if (theme === 'server'){
+    ctx.fillStyle = 'rgba(7,10,24,.92)';
+    ctx.fillRect(0, 0, VW, 34);
+    var off = (camX*0.55) % 132;
+    for (var i=-1;i<5;i++){
+      var x = i*132 - off + 46;
+      ctx.strokeStyle = 'rgba(10,14,32,.95)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x, 34); ctx.quadraticCurveTo(x + 16, 78, x + 4, 108); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,226,166,.20)';
+      ctx.beginPath(); ctx.arc(x + 4, 112, 9, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,226,166,.045)';
+      ctx.beginPath();
+      ctx.moveTo(x - 12, 120); ctx.lineTo(x + 20, 120);
+      ctx.lineTo(x + 58, vh*0.62); ctx.lineTo(x - 46, vh*0.62);
+      ctx.closePath(); ctx.fill();
+    }
+  } else if (theme === 'forest'){
+    var off2 = (camX*0.42) % 96;
+    for (var j=-1;j<6;j++){
+      var x2 = j*96 - off2;
+      var sway = Math.sin(time*0.9 + j)*4;
+      ctx.fillStyle = 'rgba(64,104,76,.85)';
+      ctx.beginPath(); ctx.ellipse(x2 + 34 + sway, -14, 52, 42, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(86,132,94,.8)';
+      ctx.beginPath(); ctx.ellipse(x2 + 74 + sway, -26, 34, 30, 0, 0, Math.PI*2); ctx.fill();
+    }
+  } else if (theme === 'dawn'){
+    ctx.fillStyle = 'rgba(46,30,58,.35)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(VW, 0); ctx.lineTo(VW, 56);
+    ctx.quadraticCurveTo(VW*0.6, 76, 0, 50);
+    ctx.closePath(); ctx.fill();
+  } else if (theme === 'river'){
+    var off3 = (camX*0.1) % 190;
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    for (var k=-1;k<3;k++){
+      var x3 = k*190 - off3;
+      ctx.beginPath(); ctx.arc(x3 + 50, 56, 30, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x3 + 84, 48, 38, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x3 + 120, 58, 26, 0, Math.PI*2); ctx.fill();
+    }
+  }
+}
+
 function drawBackground(theme, time, camX){
   if (theme === 'server') bgServer(time, camX);
   else if (theme === 'dawn') bgDawn(time, camX);
@@ -632,8 +679,8 @@ function drawForeground(theme, camX){
   var off = (camX * 1.3) % 132;
   ctx.save();
   if (theme === 'server'){
-    ctx.strokeStyle = 'rgba(7,10,24,.9)';
-    ctx.lineWidth = 10;
+    ctx.strokeStyle = 'rgba(7,10,24,.55)';
+    ctx.lineWidth = 6;
     for (var i=-1;i<5;i++){
       var x = i*132 - off;
       ctx.beginPath();
@@ -720,6 +767,7 @@ var player = newPlayer('ㅋ');
 var bannerT = 0, shake = 0, flash = 0;
 var lastAdvance = 0;
 var lastHit = null;
+var previewFrozen = false;
 
 function newPlayer(g){
   return {h:0, vy:0, onGround:true, slideT:0, runPhase:0, landT:0, blink:0, blinkT:2.5, g:g, mood:'open'};
@@ -1055,6 +1103,7 @@ function showEnd(){
 
 function update(dt){
   time += dt;
+  if (previewFrozen){ updateParts(dt); return; }
   if (state === 'title'){
     tState += dt;
   } else if (state === 'intro'){
@@ -1222,6 +1271,7 @@ function renderRunScene(){
     ctx.translate(rnd(-4,4)*shake*2.6, rnd(-4,4)*shake*2.6);
   }
   drawBackground(st.theme, time, camX);
+  drawTopLayer(st.theme, time, camX);
   drawEntities();
   drawParts();
   drawPlayer();
@@ -1918,8 +1968,9 @@ window.__relay = {
   startStage: function(i){ startStage(i); },
   tick: function(dt){ update(dt); render(); },
   scene: function(name, arg){
-    if (name === 'baton'){ startStage(0); state = 'baton'; tState = (arg === undefined ? 1.2 : arg); }
-    else if (name === 'outro'){ totalHearts = 170; hudEl.hidden = true; state = 'outro'; tState = (arg === undefined ? 1.5 : arg); }
+    previewFrozen = false;
+    if (name === 'baton'){ startStage(0); state = 'baton'; tState = (arg === undefined ? 1.2 : arg); previewFrozen = true; }
+    else if (name === 'outro'){ totalHearts = 170; hudEl.hidden = true; state = 'outro'; tState = (arg === undefined ? 1.5 : arg); previewFrozen = true; }
     else if (name === 'fail'){ startStage(0); failStage(); }
     else if (name === 'run'){ startStage(arg || 0); }
     render();
