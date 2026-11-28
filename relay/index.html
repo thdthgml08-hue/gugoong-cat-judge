@@ -233,7 +233,7 @@ function wrapLines(text, maxW){
 var CHARS = {
   'ㅋ': {name:'쿠아', body:'#e8bd84', light:'#f9e2bb', dark:'#c68f4b', cheek:'#eda78e', spark:'#ffe6ac'},
   'ㅁ': {name:'콩이', body:'#e05f5c', light:'#f4908a', dark:'#b63c3a', cheek:'#f4a79f', spark:'#ffc9c4'},
-  'ㄴ': {name:'민트', body:'#8cd0b3', light:'#bdebd6', dark:'#5fa587', cheek:'#f2a7ae', spark:'#d8ffe9'},
+  'ㄴ': {name:'민트', body:'#7ec9a7', light:'#b3e9cf', dark:'#55a185', cheek:'#f2a7ae', spark:'#d8ffe9'},
   'ㅇ': {name:'라라', body:'#c3ade0', light:'#e3d5f4', dark:'#9a80c0', cheek:'#efa4bf', spark:'#f0e2ff'},
   'ㅅ': {name:'하늘', body:'#80b1e0', light:'#b1d5f4', dark:'#5684b8', cheek:'#f0a8b6', spark:'#dbeeff'}
 };
@@ -241,7 +241,7 @@ var CHARS = {
 var GLYPH = {
   'ㅋ': { strokes:[ [[0.20,0.97],[0.20,0.15],[0.80,0.15]], [[0.20,0.585],[0.74,0.585]] ],
           eyes:[[0.47,0.26],[0.68,0.26]], eyeR:0.072 },
-  'ㅁ': { ring:true, eyes:[[0.33,0.27],[0.67,0.27]], eyeR:0.078 },
+  'ㅁ': { ring:true, eyes:[[0.33,0.19],[0.67,0.19]], eyeR:0.070 },
   'ㄴ': { strokes:[ [[0.17,0.13],[0.17,0.85],[0.85,0.85]] ],
           eyes:[[0.10,0.31],[0.30,0.31]], eyeR:0.066 },
   'ㅇ': { ellipse:true, eyes:[[0.34,0.24],[0.66,0.24]], eyeR:0.072 },
@@ -279,6 +279,16 @@ function drawGlyph(g, x, y, w, h, opt){
   grd.addColorStop(0, ch.light);
   grd.addColorStop(0.5, ch.body);
   grd.addColorStop(1, ch.dark);
+
+  // 배경과 분리되는 부드러운 테두리
+  ctx.strokeStyle = 'rgba(46,32,38,.17)';
+  ctx.lineWidth = lw + 3.5;
+  if (d.strokes){
+    for (var s=0;s<d.strokes.length;s++){ tracePoly(d.strokes[s], w, h); ctx.stroke(); }
+  }
+  if (d.ring){ rrPath(w*0.5 - w*0.33, h*0.5 - h*0.33, w*0.66, h*0.66, m*0.20); ctx.stroke(); }
+  if (d.ellipse){ ctx.beginPath(); ctx.ellipse(w*0.5, h*0.5, w*0.335, h*0.35, 0, 0, Math.PI*2); ctx.stroke(); }
+
   ctx.strokeStyle = grd;
   ctx.lineWidth = lw;
 
@@ -365,7 +375,7 @@ function drawCharAt(g, cx, feetY, w, h, opt){
 var THEMES = {
   server: {sky:['#0e1530','#1a2350','#26315f'], ground:'#171f3d', ground2:'#0e1631', accent:'#78e4ff'},
   dawn:   {sky:['#3a2a58','#8d5a7a','#f0a073'], ground:'#5c4457', ground2:'#422f40', accent:'#ffd39b'},
-  forest: {sky:['#c7ead9','#a9dcc6','#8fcbb4'], ground:'#5f9269', ground2:'#45714f', accent:'#f4ffd8'},
+  forest: {sky:['#bfe7d3','#96d2b6','#79bd9f'], ground:'#4f8560', ground2:'#39664a', accent:'#f4ffd8'},
   river:  {sky:['#ffd2e2','#e7b6dd','#c0a6e4'], ground:'#8a7ab4', ground2:'#6a5c92', accent:'#ffe1f0'},
   night:  {sky:['#0a1236','#1a2650','#33406e'], ground:'#1d2a4e', ground2:'#121b36', accent:'#cfd8ff'}
 };
@@ -509,14 +519,14 @@ function bgForest(time, camX){
 
   // 먼 숲 (여러 겹)
   var off0 = (camX*0.07) % 110;
-  ctx.fillStyle = 'rgba(150,200,170,.35)';
+  ctx.fillStyle = 'rgba(104,166,136,.45)';
   for (var a=-1;a<5;a++){
     var ax = a*110 - off0;
     ctx.beginPath(); ctx.arc(ax+50, groundY-150, 62, 0, Math.PI*2); ctx.fill();
     ctx.beginPath(); ctx.arc(ax+92, groundY-118, 44, 0, Math.PI*2); ctx.fill();
   }
   var off1 = (camX*0.14) % 84;
-  ctx.fillStyle = 'rgba(118,178,142,.62)';
+  ctx.fillStyle = 'rgba(94,158,122,.62)';
   for (var i=-1;i<6;i++){
     var x = i*84 - off1;
     ctx.beginPath(); ctx.arc(x+34, groundY-112, 46, 0, Math.PI*2); ctx.fill();
@@ -527,11 +537,11 @@ function bgForest(time, camX){
   for (var j=-1;j<4;j++){
     var x2 = j*148 - off2;
     var sway = Math.sin(time*1.1 + j)*2.4;
-    ctx.fillStyle = 'rgba(86,120,88,.92)';
+    ctx.fillStyle = 'rgba(72,104,82,.95)';
     rrPath(x2+46, groundY-268, 18, 270, 9); ctx.fill();
-    ctx.fillStyle = 'rgba(122,196,148,.95)';
+    ctx.fillStyle = 'rgba(96,168,130,.96)';
     ctx.beginPath(); ctx.arc(x2+55+sway, groundY-300, 62, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = 'rgba(146,216,170,.92)';
+    ctx.fillStyle = 'rgba(122,192,152,.92)';
     ctx.beginPath(); ctx.arc(x2+22+sway, groundY-246, 40, 0, Math.PI*2); ctx.fill();
     ctx.beginPath(); ctx.arc(x2+92+sway, groundY-240, 38, 0, Math.PI*2); ctx.fill();
   }
