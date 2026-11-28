@@ -66,7 +66,7 @@
   .btn.ghost{ background:var(--paper); color:#5a3a20; font-size:15px; padding:10px 20px; box-shadow:0 3px 0 #b79773; border-color:#a8835c; }
   .btn.ghost:active{ box-shadow:0 1px 0 #b79773; }
   .btnrow{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
-  .foot{ font-size:11px; color:#9c8564; margin:10px 0 0; }
+  .foot{ font-size:11px; color:#f6e7d0; text-shadow:0 1px 3px rgba(40,24,10,.45); margin:10px 0 0; }
 
   .card{ width:100%; max-width:330px; background:var(--paper); border:3px solid var(--brown);
     border-radius:18px; padding:20px 18px 18px; box-shadow:0 6px 0 rgba(60,36,18,.35); }
@@ -175,7 +175,7 @@ function resize(){
   cvs.style.height = h + 'px';
   S = w / VW;
   vh = h / S;
-  groundY = Math.round(Math.min(vh * 0.695, vh - 120));
+  groundY = Math.round(Math.min(vh * 0.775, vh - 120));
   ctx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -240,7 +240,7 @@ var CHARS = {
 
 var GLYPH = {
   'ㅋ': { strokes:[ [[0.20,0.97],[0.20,0.15],[0.80,0.15]], [[0.20,0.585],[0.74,0.585]] ],
-          eyes:[[0.55,0.26],[0.77,0.26]], eyeR:0.075 },
+          eyes:[[0.47,0.26],[0.68,0.26]], eyeR:0.072 },
   'ㅁ': { ring:true, eyes:[[0.33,0.27],[0.67,0.27]], eyeR:0.078 },
   'ㄴ': { strokes:[ [[0.17,0.13],[0.17,0.85],[0.85,0.85]] ],
           eyes:[[0.10,0.31],[0.30,0.31]], eyeR:0.066 },
@@ -644,7 +644,7 @@ function drawTopLayer(theme, time, camX){
       ctx.beginPath(); ctx.moveTo(x, 34); ctx.quadraticCurveTo(x + 16, 78, x + 4, 108); ctx.stroke();
       ctx.fillStyle = 'rgba(255,226,166,.20)';
       ctx.beginPath(); ctx.arc(x + 4, 112, 9, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,226,166,.045)';
+      ctx.fillStyle = 'rgba(255,226,166,.03)';
       ctx.beginPath();
       ctx.moveTo(x - 12, 120); ctx.lineTo(x + 20, 120);
       ctx.lineTo(x + 58, vh*0.62); ctx.lineTo(x - 46, vh*0.62);
@@ -1799,13 +1799,13 @@ function renderTitle(){
 
   // 언덕
   ctx.fillStyle = '#4b4266';
-  ctx.beginPath(); ctx.ellipse(VW*0.3, vh*0.84, 220, 120, 0, Math.PI, 0); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(VW*0.3, vh*0.84, 220, 108, 0, Math.PI, 0); ctx.fill();
   ctx.fillStyle = '#3d3557';
-  ctx.beginPath(); ctx.ellipse(VW*0.85, vh*0.88, 190, 110, 0, Math.PI, 0); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(VW*0.86, vh*0.90, 190, 100, 0, Math.PI, 0); ctx.fill();
 
   // 다섯 친구들
   var glyphs = ['ㅋ','ㅁ','ㄴ','ㅇ','ㅅ'];
-  var baseY = vh*0.735;
+  var baseY = vh*0.70;
   for (var k=0;k<glyphs.length;k++){
     var cx = 48 + k*81;
     var bob = Math.sin(time*1.8 + k*0.8)*5;
