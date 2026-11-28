@@ -34,6 +34,14 @@
     border:1px solid rgba(255,240,214,.35); border-radius:999px; padding:5px 11px; letter-spacing:-.2px; }
   .pill.hearts{ color:#ffe7ef; }
   .pill.hearts .hh{ color:#ff9fb6; margin-right:4px; font-size:13px; }
+  .hud-right{ display:flex; align-items:center; gap:6px; flex:0 0 auto; }
+  .sfx-btn{ pointer-events:auto; flex:0 0 auto; width:32px; height:32px; padding:0;
+    border-radius:999px; border:1px solid rgba(255,240,214,.35);
+    background:rgba(24,20,38,.55); color:#fdf3e2; font-family:inherit; font-size:14px;
+    line-height:1; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+  .sfx-btn.active{ background:rgba(224,138,60,.75); }
+  .sfx-btn.off{ opacity:.6; }
   .bar{ margin:8px 4px 0; height:7px; border-radius:999px; background:rgba(24,20,38,.5);
     overflow:hidden; box-shadow:inset 0 0 0 1px rgba(255,240,214,.25); }
   .bar i{ display:block; height:100%; width:0%; border-radius:999px;
@@ -102,7 +110,10 @@
   <div class="hud" id="hud" hidden>
     <div class="hud-top">
       <div class="pill" id="stagePill">1단계 · 서버 속</div>
-      <div class="pill hearts"><span class="hh">♥</span><span id="heartText">0 / 12</span></div>
+      <div class="hud-right">
+        <div class="pill hearts"><span class="hh">♥</span><span id="heartText">0 / 12</span></div>
+        <button class="sfx-btn" id="soundBtn" type="button" aria-label="소리 끄기" aria-pressed="true" title="소리 켜기/끄기 (M)">🔊</button>
+      </div>
     </div>
     <div class="bar"><i id="barFill"></i></div>
     <div class="helper" id="helper">점프 · 슬라이드(꾹 누르면 계속 숙여요)</div>
@@ -245,6 +256,256 @@ function wrapLines(text, maxW){
   if (cur) lines.push(cur);
   return lines;
 }
+
+/* =========================================================
+   1.5 소리 — 오디오 파일 없이 Web Audio API 로 만들어 내는 BGM·효과음
+   ========================================================= */
+var Sound = (function(){
+  var AC = window.AudioContext || window.webkitAudioContext || null;
+  var ac = null, master = null, bgmBus = null, sfxBus = null, noiseBuf = null;
+  var enabled = true;
+  var bgm = { playing:false, step:0, next:0, timer:null, bpm:116, tune:0 };
+  var heartChain = 0;
+
+  try {
+    if (localStorage.getItem('relay_sound') === 'off') enabled = false;
+  } catch(e){}
+
+  function supported(){ return !!AC; }
+  function ready(){ return !!ac; }
+  function playing(){ return !!(bgm.playing && ac); }
+
+  /* 첫 사용자 터치에서 만들어야 모바일에서도 소리가 난다 */
+  function ensure(){
+    if (!AC) return null;
+    if (!ac){
+      try { ac = new AC(); } catch(e){ ac = null; return null; }
+      master = ac.createGain();
+      master.gain.value = enabled ? 0.9 : 0.0001;
+      master.connect(ac.destination);
+      bgmBus = ac.createGain(); bgmBus.gain.value = 0.0001; bgmBus.connect(master);
+      sfxBus = ac.createGain(); sfxBus.gain.value = 0.55; sfxBus.connect(master);
+    }
+    if (ac.state === 'suspended' && ac.resume){
+      try { ac.resume(); } catch(e){}
+    }
+    return ac;
+  }
+
+  function setEnabled(on){
+    enabled = !!on;
+    try { localStorage.setItem('relay_sound', enabled ? 'on' : 'off'); } catch(e){}
+    if (ac && master){
+      var t = ac.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), t);
+      master.gain.linearRampToValueAtTime(enabled ? 0.9 : 0.0001, t + 0.06);
+      if (enabled && ac.state === 'suspended'){ try { ac.resume(); } catch(e){} }
+    }
+  }
+  function toggle(){ setEnabled(!enabled); return enabled; }
+  function isOn(){ return enabled; }
+
+  function pageHidden(){
+    if (ac && ac.state === 'running'){ try { ac.suspend(); } catch(e){} }
+  }
+  function pageShown(){
+    if (ac && ac.state === 'suspended'){ try { ac.resume(); } catch(e){} }
+  }
+
+  function nfreq(semi){ return 523.2511306 * Math.pow(2, semi/12); }
+
+  function tone(o){
+    if (!ac || !enabled) return;
+    var t0 = o.t0 || (ac.currentTime + 0.003);
+    var dur = o.dur || 0.2;
+    var vol = o.vol === undefined ? 0.25 : o.vol;
+    var atk = o.attack === undefined ? 0.008 : o.attack;
+    var end = t0 + Math.max(atk + 0.03, dur);
+    var osc = ac.createOscillator();
+    var g = ac.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(Math.max(20, o.freq), t0);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(24, o.to), t0 + dur*0.9);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    osc.connect(g); g.connect(o.bus || sfxBus);
+    osc.start(t0); osc.stop(end + 0.06);
+  }
+
+  function getNoise(){
+    if (!ac) return null;
+    if (!noiseBuf){
+      var n = Math.floor(ac.sampleRate * 0.5);
+      noiseBuf = ac.createBuffer(1, n, ac.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i=0;i<n;i++) d[i] = (Math.random()*2 - 1) * (1 - i/n);
+    }
+    return noiseBuf;
+  }
+
+  function noiseBurst(o){
+    if (!ac || !enabled) return;
+    var buf = getNoise(); if (!buf) return;
+    var t0 = o.t0 || (ac.currentTime + 0.003);
+    var dur = o.dur || 0.2;
+    var src = ac.createBufferSource(); src.buffer = buf;
+    var f = ac.createBiquadFilter();
+    f.type = o.filter || 'bandpass';
+    f.frequency.setValueAtTime(Math.max(60, o.freq || 1200), t0);
+    if (o.to) f.frequency.exponentialRampToValueAtTime(Math.max(60, o.to), t0 + dur);
+    f.Q.value = o.q === undefined ? 0.9 : o.q;
+    var g = ac.createGain();
+    var vol = o.vol === undefined ? 0.2 : o.vol;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(o.bus || sfxBus);
+    src.start(t0); src.stop(t0 + dur + 0.03);
+  }
+
+  /* ---- BGM: 다장조 펜타토닉 8마디 루프 (단계가 오르면 조금 밝고 빨라진다) ---- */
+  var MELODY = [
+    4, 7, 9, 7,  4, 2, 0, 2,
+    4, 7, 12, 9, 7, 4, 2, -99,
+    2, 4, 7, 9,  12, 9, 7, 4,
+    2, 0, -3, 0, 2, 4, 7, 9
+  ];
+  var CHORDS = [[0,4,7], [-3,0,4], [-7,-3,0], [-5,-1,2]];
+  var BASS = [0, -3, -7, -5];
+
+  function bgmStep(step, t, dur, tune){
+    var bar = Math.floor(step/8) % 4;
+    var semi = MELODY[step % 32];
+    var ch = CHORDS[bar];
+
+    if (semi !== -99){
+      tone({freq:nfreq(semi + tune), t0:t, dur:dur*1.55, type:'triangle', vol:0.20, attack:0.012, bus:bgmBus});
+      tone({freq:nfreq(semi + tune + 12), t0:t, dur:dur*0.75, type:'sine', vol:0.055, attack:0.012, bus:bgmBus});
+    }
+    if (step % 4 === 0){
+      tone({freq:nfreq(BASS[bar] + tune - 24), t0:t, dur:dur*1.7, type:'sine', vol:0.26, attack:0.014, bus:bgmBus});
+    }
+    if (step % 4 === 2){
+      for (var i=0;i<ch.length;i++){
+        tone({freq:nfreq(ch[i] + tune - 12), t0:t, dur:dur*0.7, type:'triangle', vol:0.05, attack:0.008, bus:bgmBus});
+      }
+    }
+    if (step % 2 === 1){
+      noiseBurst({t0:t, dur:0.05, freq:5200, q:0.6, vol:0.05, filter:'highpass', bus:bgmBus});
+    }
+  }
+
+  function bgmClock(){
+    if (!ac || !bgm.playing) return;
+    var stepDur = 30 / bgm.bpm;
+    var guard = 0;
+    while (bgm.next < ac.currentTime + 0.35 && guard++ < 24){
+      bgmStep(bgm.step, bgm.next, stepDur, bgm.tune);
+      bgm.next += stepDur;
+      bgm.step = (bgm.step + 1) % 32;
+    }
+  }
+
+  function startBgm(stage){
+    if (!ensure()) return;
+    if (bgm.playing) return;
+    bgm.playing = true;
+    bgm.step = 0;
+    bgm.bpm = 112 + Math.min(4, stage || 0) * 5;
+    bgm.tune = Math.min(4, stage || 0) * 2;
+    bgm.next = ac.currentTime + 0.07;
+    var t = ac.currentTime;
+    bgmBus.gain.cancelScheduledValues(t);
+    bgmBus.gain.setValueAtTime(0.0001, t);
+    bgmBus.gain.linearRampToValueAtTime(0.26, t + 0.6);
+    if (!bgm.timer) bgm.timer = setInterval(bgmClock, 70);
+  }
+
+  function stopBgm(fade){
+    if (!ac) return;
+    bgm.playing = false;
+    if (bgm.timer){ clearInterval(bgm.timer); bgm.timer = null; }
+    var t = ac.currentTime;
+    bgmBus.gain.cancelScheduledValues(t);
+    bgmBus.gain.setValueAtTime(Math.max(0.0001, bgmBus.gain.value), t);
+    bgmBus.gain.linearRampToValueAtTime(0.0001, t + (fade === undefined ? 0.3 : fade));
+  }
+
+  /* ---- 효과음 ---- */
+  function sfxJump(){
+    if (!ac || !enabled) return;
+    var t = ac.currentTime + 0.002;
+    tone({freq:392, to:784, t0:t, dur:0.16, type:'sine', vol:0.22, attack:0.006});
+    tone({freq:196, to:392, t0:t, dur:0.12, type:'triangle', vol:0.10, attack:0.006});
+  }
+
+  function sfxSlide(){
+    noiseBurst({t0:(ac ? ac.currentTime : 0) + 0.002, dur:0.26, freq:2600, to:520, q:0.7, vol:0.17, filter:'bandpass'});
+  }
+
+  function sfxHeart(){
+    if (!ac || !enabled) return;
+    var penta = [0, 2, 4, 7, 9];
+    var semi = penta[heartChain % 5] + (heartChain % 10 >= 5 ? 12 : 0);
+    heartChain++;
+    var t = ac.currentTime + 0.002;
+    var f = nfreq(semi + 24);
+    tone({freq:f, t0:t, dur:0.34, type:'sine', vol:0.19, attack:0.004});
+    tone({freq:f*2, t0:t, dur:0.22, type:'sine', vol:0.07, attack:0.004});
+    tone({freq:f*3, t0:t, dur:0.13, type:'sine', vol:0.028, attack:0.004});
+  }
+
+  function sfxBaton(){
+    if (!ac || !enabled) return;
+    var notes = [0, 4, 7, 12];
+    var t = ac.currentTime + 0.01;
+    for (var i=0;i<notes.length;i++){
+      tone({freq:nfreq(notes[i] + 12), t0:t + i*0.085, dur:0.44, type:'triangle', vol:0.16, attack:0.006});
+      tone({freq:nfreq(notes[i] + 24), t0:t + i*0.085, dur:0.3, type:'sine', vol:0.05, attack:0.006});
+    }
+  }
+
+  function sfxHit(){
+    if (!ac || !enabled) return;
+    var t = ac.currentTime + 0.002;
+    tone({freq:220, to:70, t0:t, dur:0.34, type:'sawtooth', vol:0.15, attack:0.004});
+    tone({freq:110, to:55, t0:t, dur:0.42, type:'sine', vol:0.24, attack:0.008});
+    noiseBurst({t0:t, dur:0.18, freq:900, to:130, q:0.8, vol:0.18, filter:'lowpass'});
+  }
+
+  /* 엔딩 - '다행이다' 따뜻한 화음 */
+  function sfxWarm(){
+    if (!ac || !enabled) return;
+    var chord = [0, 4, 7, 11, 14];
+    var t = ac.currentTime + 0.02;
+    for (var i=0;i<chord.length;i++){
+      tone({freq:nfreq(chord[i]), t0:t + i*0.10, dur:3.2, type:'sine', vol:0.12, attack:0.55});
+      tone({freq:nfreq(chord[i] + 12), t0:t + i*0.10, dur:2.2, type:'triangle', vol:0.035, attack:0.55});
+    }
+    tone({freq:nfreq(-12), t0:t, dur:3.6, type:'sine', vol:0.15, attack:0.7});
+  }
+
+  function sfxBell(){
+    if (!ac || !enabled) return;
+    var t = ac.currentTime + 0.02;
+    tone({freq:nfreq(28), t0:t, dur:1.2, type:'sine', vol:0.11, attack:0.006});
+    tone({freq:nfreq(31), t0:t + 0.18, dur:1.5, type:'sine', vol:0.09, attack:0.006});
+    tone({freq:nfreq(35), t0:t + 0.36, dur:1.8, type:'sine', vol:0.07, attack:0.006});
+  }
+
+  function resetChain(){ heartChain = 0; }
+
+  return {
+    supported: supported, ready: ready, playing: playing, ensure: ensure,
+    toggle: toggle, setEnabled: setEnabled, isOn: isOn,
+    pageHidden: pageHidden, pageShown: pageShown,
+    startBgm: startBgm, stopBgm: stopBgm,
+    jump: sfxJump, slide: sfxSlide, heart: sfxHeart, baton: sfxBaton,
+    hit: sfxHit, warm: sfxWarm, bell: sfxBell, resetChain: resetChain
+  };
+})();
 
 /* =========================================================
    2. 캐릭터 (자음 모양 점토 친구들)
@@ -807,6 +1068,7 @@ var lastAdvance = 0;
 var lastHit = null;
 var previewFrozen = false;
 var slideHeld = false;
+var warmBellDone = false;
 
 function newPlayer(g){
   return {h:0, vy:0, onGround:true, slideT:0, runPhase:0, landT:0, blink:0, blinkT:2.5, g:g, mood:'open'};
@@ -821,16 +1083,28 @@ function spawn(kind, x, d){
   } else if (kind === 'spike'){
     ent.push({kind:'spike', x:x, w:d.w||66, ht:d.ht||60});
   } else if (kind === 'cloud'){
-    ent.push({kind:'cloud', x:x, w:d.w||108, hBot:52, hTop:114});
+    ent.push({kind:'cloud', x:x, w:d.w||108, hBot:d.hBot||52, hTop:d.hTop||114});
+  } else if (kind === 'tunnel'){
+    // 긴 구름 터널: 꾹 눌러 슬라이드해야만 지나갈 수 있다
+    ent.push({kind:'tunnel', x:x, w:d.w||260, hBot:d.hBot||52, hTop:d.hTop||126});
+  } else if (kind === 'tall'){
+    // 2단 가시: 높은 바닥 장애물 (점프로 충분히 넘을 수 있는 높이)
+    ent.push({kind:'tall', x:x, w:d.w||60, ht:d.ht||96});
+  } else if (kind === 'spark'){
+    // 위아래로 흔들리는 불티: 낮게 떠 있어 점프로만 피할 수 있다
+    ent.push({kind:'spark', x:x, h:d.h||36, amp:d.amp||6, r:14, ph:Math.random()*6.28});
   }
 }
 
-function patternMake(){
-  var useObstacle = chunkN > 0 && runTime > 1.2;
+function patternMake(force){
+  var useObstacle = force || (chunkN > 0 && runTime > 1.2);
   var weights = useObstacle ? [
     ['hearts', 3], ['arc', 3], ['spike', 3], ['cloud', 2],
     ['double', stageIdx >= 1 ? 2 : 0],
     ['cloudspike', stageIdx >= 2 ? 2 : 0],
+    ['tunnel', stageIdx >= 1 ? 2 : 0],
+    ['tall', stageIdx >= 2 ? 2 : (stageIdx === 1 ? 1 : 0)],
+    ['spark', stageIdx >= 2 ? 2 : 0],
     ['breather', 1.4]
   ] : [['hearts', 1]];
 
@@ -879,6 +1153,29 @@ function patternMake(){
     items.push({kind:'heart', off:56 + speed*1.15, h:22});
     items.push({kind:'heart', off:56, h:150});
     w = speed*1.15 + 108;
+  } else if (name === 'tunnel'){
+    // 폭이 넓은 먹구름 터널 + 터널 안 낮은 하트 (슬라이드로 줍는 보상)
+    var lead = 56;
+    var tw = clamp(speed * 0.95, 240, 336);
+    items.push({kind:'tunnel', off:lead + tw*0.5, w:tw, hBot:52, hTop:126});
+    var tn = Math.max(2, Math.round(tw/70));
+    for (k=0;k<tn;k++){
+      items.push({kind:'heart', off:lead + tw*(k + 0.5)/tn, h:24 + Math.sin(k*1.2)*4});
+    }
+    items.push({kind:'heart', off:lead + tw + 48, h:78});
+    w = lead + tw + 104;
+  } else if (name === 'tall'){
+    items.push({kind:'heart', off:0, h:48});
+    items.push({kind:'tall', off:92, w:60, ht:96});
+    items.push({kind:'heart', off:92, h:196});
+    items.push({kind:'heart', off:174, h:50});
+    w = 198;
+  } else if (name === 'spark'){
+    items.push({kind:'heart', off:0, h:50});
+    items.push({kind:'spark', off:112, h:36, amp:6});
+    items.push({kind:'heart', off:112, h:152});
+    items.push({kind:'heart', off:194, h:52});
+    w = 216;
   }
   return {w:w, items:items};
 }
@@ -956,6 +1253,7 @@ function jump(){
   var p = player;
   if (p.onGround){
     p.vy = JUMP_V; p.onGround = false; p.slideT = 0; p.landT = 0;
+    Sound.jump();
     for (var i=0;i<4;i++) addPart({kind:'dust', x:PX + rnd(-16,16), y:groundY, vx:rnd(-60,-10), vy:rnd(-40,0), life:0, max:0.4, size:rnd(2,4)});
   }
 }
@@ -963,6 +1261,7 @@ function jump(){
 function slide(){
   if (state !== 'run') return;
   var p = player;
+  Sound.slide();
   if (p.onGround){
     p.slideT = SLIDE_TIME;
     for (var i=0;i<3;i++) addPart({kind:'dust', x:PX - 18, y:groundY, vx:rnd(-50,0), vy:rnd(-30,0), life:0, max:0.35, size:rnd(2,4)});
@@ -997,6 +1296,8 @@ function startStage(i){
   state = 'run';
   tState = 0;
   slideHeld = false;
+  Sound.resetChain();
+  Sound.startBgm(i);
   hudEl.hidden = false;
   syncControls();
   helperEl.classList.remove('gone');
@@ -1020,6 +1321,8 @@ function stageClear(){
     tState = 0;
     player.mood = 'happy';
     sparkBurst(PX, groundY - 60, '#ffe6ac', 26);
+    Sound.stopBgm(0.25);
+    Sound.baton();
   } else {
     state = 'outro';
     tState = 0;
@@ -1027,6 +1330,9 @@ function stageClear(){
     slideHeld = false;
     hudEl.hidden = true;
     syncControls();
+    warmBellDone = false;
+    Sound.stopBgm(0.5);
+    Sound.warm();
   }
 }
 
@@ -1036,6 +1342,8 @@ function failStage(info){
   shake = 0.35;
   lastHit = info || null;
   player.mood = 'sad';
+  Sound.stopBgm(0.12);
+  Sound.hit();
   for (var i=0;i<12;i++){
     addPart({kind:'spark', x:PX, y:groundY - 40, vx:rnd(-120,120), vy:rnd(-160,-20), life:0, max:rnd(0.4,0.7), size:rnd(2,4), color:'#c9a0e0'});
   }
@@ -1090,7 +1398,7 @@ function updateRun(dt){
   for (var i=ent.length-1;i>=0;i--){
     var e = ent[i];
     e.x -= speed*dt;
-    if (e.x < -90){ ent.splice(i,1); continue; }
+    if (e.x < -100 - (e.w || 0) * 0.5){ ent.splice(i,1); continue; }
 
     if (e.kind === 'heart' && !e.got){
       var hx = e.x, hy = groundY - e.h;
@@ -1101,6 +1409,7 @@ function updateRun(dt){
         heartsGot++;
         sparkBurst(hx, hy, '#ffd9e6', 6);
         heartPop(hx, hy - 6);
+        Sound.heart();
         updateHud();
         ent.splice(i,1);
         if (heartsGot >= heartsGoal){ stageClear(); return; }
@@ -1112,9 +1421,19 @@ function updateRun(dt){
       var sb = {x:e.x - e.w/2 + 7, y:groundY - e.ht, w:e.w - 14, h:e.ht};
       if (overlap(box, sb)){ failStage({kind:'spike', x:e.x, ht:e.ht, h:player.h, slide:player.slideT}); return; }
     }
-    if (e.kind === 'cloud'){
+    if (e.kind === 'cloud' || e.kind === 'tunnel'){
       var cb = {x:e.x - e.w/2 + 8, y:groundY - e.hTop, w:e.w - 16, h:e.hTop - e.hBot};
-      if (overlap(box, cb)){ failStage({kind:'cloud', x:e.x, h:player.h, slide:player.slideT}); return; }
+      if (overlap(box, cb)){ failStage({kind:e.kind, x:e.x, h:player.h, slide:player.slideT}); return; }
+    }
+    if (e.kind === 'tall'){
+      var tb = {x:e.x - e.w/2 + 8, y:groundY - e.ht, w:e.w - 16, h:e.ht};
+      if (overlap(box, tb)){ failStage({kind:'tall', x:e.x, ht:e.ht, h:player.h, slide:player.slideT}); return; }
+    }
+    if (e.kind === 'spark'){
+      var sy = e.h + Math.sin(time*2.6 + e.ph)*e.amp;
+      var sr = e.r*0.9;
+      var kb = {x:e.x - sr, y:groundY - sy - sr, w:sr*2, h:sr*2};
+      if (overlap(box, kb)){ failStage({kind:'spark', x:e.x, h:player.h, slide:player.slideT}); return; }
     }
   }
 
@@ -1131,13 +1450,14 @@ function updateBaton(dt){
   camX += speed*dt;
   genX -= speed*dt;
   updateParts(dt);
-  for (var i=ent.length-1;i>=0;i--){ ent[i].x -= speed*dt; if (ent[i].x < -90) ent.splice(i,1); }
+  for (var i=ent.length-1;i>=0;i--){ ent[i].x -= speed*dt; if (ent[i].x < -100 - (ent[i].w || 0) * 0.5) ent.splice(i,1); }
   if (tState > 2.8) startStage(stageIdx + 1);
 }
 
 function updateOutro(dt){
   tState += dt;
   updateParts(dt);
+  if (tState > 8.5 && !warmBellDone){ warmBellDone = true; Sound.bell(); }
   var END = 11.2;
   if (tState > END && state === 'outro') showEnd();
 }
@@ -1304,12 +1624,176 @@ function drawCloud(e){
   ctx.restore();
 }
 
+/* 긴 구름 터널: 아래 틈(52)으로만 지나갈 수 있는 먹구름 */
+function drawTunnel(e){
+  var x = e.x, w = e.w;
+  var yb = groundY - e.hBot, yt = groundY - e.hTop;
+  var bandH = yb - yt;
+  var cy = (yb + yt) / 2;
+  var r = bandH*0.5 - 2;
+  var puffN = Math.max(4, Math.round(w / 46));
+  ctx.save();
+
+  // 아래쪽 옅은 그늘 (지나갈 틈을 보여 준다)
+  var shg = ctx.createLinearGradient(0, yb, 0, groundY);
+  shg.addColorStop(0, 'rgba(52,42,82,.30)');
+  shg.addColorStop(1, 'rgba(52,42,82,0)');
+  ctx.fillStyle = shg;
+  ctx.fillRect(x - w*0.5, yb, w, groundY - yb);
+
+  var gd = ctx.createLinearGradient(0, yt, 0, yb);
+  gd.addColorStop(0, 'rgba(112,104,146,.97)');
+  gd.addColorStop(0.55, 'rgba(86,78,118,.98)');
+  gd.addColorStop(1, 'rgba(60,53,90,.99)');
+  ctx.fillStyle = gd;
+
+  // 위쪽 복슬복슬한 봉우리
+  for (var i=0;i<puffN;i++){
+    var px = x - w*0.5 + r + (w - 2*r) * (i/(puffN-1));
+    var pr = r * (0.84 + 0.16*Math.abs(Math.sin(i*1.7)));
+    ctx.beginPath(); ctx.arc(px, yt + r*0.9, pr, 0, Math.PI*2); ctx.fill();
+  }
+  // 몸통
+  ctx.beginPath();
+  rrPath(x - w*0.5, yt + r*0.6, w, bandH - r*0.6 + 2, r*0.5);
+  ctx.fill();
+
+  // 지나갈 틈의 밝은 경계
+  ctx.strokeStyle = 'rgba(255,214,228,.22)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - w*0.5 + 10, yb - 1); ctx.lineTo(x + w*0.5 - 10, yb - 1);
+  ctx.stroke();
+
+  // 잠든 얼굴
+  ctx.strokeStyle = 'rgba(220,210,248,.8)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(x - 16, cy - 3); ctx.lineTo(x - 6, cy - 3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 6, cy - 3); ctx.lineTo(x + 16, cy - 3); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, cy + 8, 6, Math.PI*0.15, Math.PI*0.85); ctx.stroke();
+
+  // 새근새근 z
+  var zt = (time*0.55) % 1;
+  ctx.globalAlpha = 0.55*(1 - zt);
+  ctx.fillStyle = 'rgba(230,222,255,.9)';
+  ctx.font = '800 12px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('z', x + 30 + zt*18, yt + 12 - zt*26);
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+/* 걱정 덩어리 모양 (가시·2단 가시 공통) */
+function drawWorryBlob(x, base, w, h, top, bot){
+  var gd = ctx.createLinearGradient(0, base - h, 0, base);
+  gd.addColorStop(0, top);
+  gd.addColorStop(1, bot);
+  ctx.fillStyle = gd;
+  ctx.beginPath();
+  ctx.moveTo(x - w*0.5, base);
+  ctx.quadraticCurveTo(x - w*0.52, base - h*0.55, x - w*0.16, base - h*0.92);
+  ctx.quadraticCurveTo(x, base - h*1.02, x + w*0.16, base - h*0.92);
+  ctx.quadraticCurveTo(x + w*0.52, base - h*0.55, x + w*0.5, base);
+  ctx.closePath(); ctx.fill();
+}
+
+/* 2단 가시: 뒤쪽에 한 겹 더 겹친 높은 걱정 덩어리 */
+function drawTall(e){
+  var x = e.x, base = groundY, w = e.w, hh = e.ht;
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,8,20,.25)';
+  ctx.beginPath(); ctx.ellipse(x, base + 2, w*0.55, 5, 0, 0, Math.PI*2); ctx.fill();
+
+  // 뒤쪽 봉우리
+  drawWorryBlob(x + w*0.30, base, w*0.70, hh*0.60, '#7d739c', '#575073');
+  // 앞쪽 큰 봉우리
+  drawWorryBlob(x - w*0.04, base, w, hh, '#6b6288', '#4b4463');
+
+  // 얼굴
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.arc(x - 12, base - hh*0.62, 2.6, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 6, base - hh*0.62, 2.6, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - 12, base - hh*0.40);
+  ctx.quadraticCurveTo(x - 6, base - hh*0.44, x - 1, base - hh*0.40);
+  ctx.quadraticCurveTo(x + 4, base - hh*0.36, x + 9, base - hh*0.40);
+  ctx.stroke();
+
+  // 두 겹이라는 표시
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x - w*0.42, base - hh*0.30);
+  ctx.quadraticCurveTo(x, base - hh*0.24, x + w*0.42, base - hh*0.30);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* 위아래로 흔들리는 불티: 낮게 떠 있어 점프로만 피할 수 있다 */
+function drawSpark(e){
+  var cy = e.h + Math.sin(time*2.6 + e.ph)*e.amp;
+  var y = groundY - cy;
+  var r = e.r || 14;
+  ctx.save();
+
+  // 열기 글로우
+  var gl = ctx.createRadialGradient(e.x, y, 2, e.x, y, r*3.2);
+  gl.addColorStop(0, 'rgba(255,196,120,.50)');
+  gl.addColorStop(0.45, 'rgba(255,150,120,.20)');
+  gl.addColorStop(1, 'rgba(255,150,120,0)');
+  ctx.fillStyle = gl;
+  ctx.beginPath(); ctx.arc(e.x, y, r*3.2, 0, Math.PI*2); ctx.fill();
+
+  // 위로 흔들리는 불꼬리
+  var wob = Math.sin(time*6 + e.ph)*4;
+  ctx.beginPath();
+  ctx.moveTo(e.x - 6, y - 2);
+  ctx.quadraticCurveTo(e.x + wob, y - 30, e.x + 3, y - 46);
+  ctx.quadraticCurveTo(e.x + 10 + wob, y - 26, e.x + 6, y - 2);
+  ctx.closePath();
+  var tg = ctx.createLinearGradient(0, y - 48, 0, y);
+  tg.addColorStop(0, 'rgba(255,238,170,0)');
+  tg.addColorStop(0.5, 'rgba(255,196,110,.5)');
+  tg.addColorStop(1, 'rgba(255,150,96,.85)');
+  ctx.fillStyle = tg; ctx.fill();
+
+  // 별 몸통
+  ctx.beginPath();
+  for (var i=0;i<8;i++){
+    var ang = -Math.PI/2 + i*Math.PI/4 + Math.sin(time*1.7 + e.ph)*0.18;
+    var rad = (i%2 === 0) ? r : r*0.44;
+    var px = e.x + Math.cos(ang)*rad;
+    var py = y + Math.sin(ang)*rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  var sg = ctx.createRadialGradient(e.x, y - 3, 1, e.x, y, r*1.2);
+  sg.addColorStop(0, '#fff6d4');
+  sg.addColorStop(1, '#ff9a5c');
+  ctx.fillStyle = sg; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,240,200,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+  // 떨어지는 불티
+  for (var s=0;s<3;s++){
+    var t2 = (time*0.9 + s*0.33 + e.ph) % 1;
+    ctx.fillStyle = 'rgba(255,206,140,' + (0.7*(1 - t2)).toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.arc(e.x + Math.sin(t2*6 + s)*12, y - 8 - t2*30, 2.2*(1 - t2) + 0.7, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawEntities(){
   for (var i=0;i<ent.length;i++){
     var e = ent[i];
     if (e.kind === 'heart') drawHeart(e);
     else if (e.kind === 'spike') drawSpike(e);
     else if (e.kind === 'cloud') drawCloud(e);
+    else if (e.kind === 'tunnel') drawTunnel(e);
+    else if (e.kind === 'tall') drawTall(e);
+    else if (e.kind === 'spark') drawSpark(e);
   }
 }
 
@@ -1941,6 +2425,9 @@ function startStory(){
   totalHearts = 0;
   gameTime = 0;
   slideHeld = false;
+  warmBellDone = false;
+  Sound.resetChain();
+  Sound.stopBgm(0.2);
   titleScreen.hidden = true;
   failScreen.hidden = true;
   endScreen.hidden = true;
@@ -1951,6 +2438,42 @@ function startStory(){
 var controlsEl = document.getElementById('controls');
 var jumpBtn = document.getElementById('jumpBtn');
 var slideBtn = document.getElementById('slideBtn');
+var soundBtn = document.getElementById('soundBtn');
+
+/* 음소거 토글: 점프·슬라이드로 새어 나가지 않게 막는다 */
+function syncSoundBtn(){
+  if (!soundBtn) return;
+  var on = Sound.isOn();
+  soundBtn.textContent = on ? '🔊' : '🔇';
+  if (on) soundBtn.classList.remove('off'); else soundBtn.classList.add('off');
+  soundBtn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
+  soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+function onSoundBtnDown(e){
+  if (e){ e.preventDefault(); e.stopPropagation(); }
+  Sound.toggle();
+  syncSoundBtn();
+  if (soundBtn) soundBtn.classList.add('active');
+  setTimeout(function(){ if (soundBtn) soundBtn.classList.remove('active'); }, 140);
+}
+
+if (soundBtn){
+  soundBtn.addEventListener('touchstart', onSoundBtnDown, {passive:false});
+  soundBtn.addEventListener('mousedown', onSoundBtnDown);
+  soundBtn.addEventListener('click', function(e){ e.stopPropagation(); });
+  syncSoundBtn();
+}
+
+/* 첫 터치에서 오디오 잠금 해제 (iOS Safari·웰뷰) */
+function unlockAudio(){ if (Sound.supported()) Sound.ensure(); }
+document.addEventListener('touchstart', unlockAudio, {passive:true, capture:true});
+document.addEventListener('pointerdown', unlockAudio, {capture:true});
+document.addEventListener('click', unlockAudio, {capture:true});
+document.addEventListener('keydown', unlockAudio, {capture:true});
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) Sound.pageHidden(); else Sound.pageShown();
+});
 
 function syncControls(){
   if (controlsEl) controlsEl.hidden = (state !== 'run');
@@ -1990,7 +2513,7 @@ bindHoldBtn(jumpBtn, function(){ slideHeld = false; jump(); });
 bindHoldBtn(slideBtn, function(){ slideHeld = true; slide(); }, function(){ slideHeld = false; });
 
 app.addEventListener('touchstart', function(e){
-  if (e.target === jumpBtn || e.target === slideBtn) return;
+  if (e.target === jumpBtn || e.target === slideBtn || e.target === soundBtn) return;
   if (state === 'run'){
     e.preventDefault();
     var r = app.getBoundingClientRect();
@@ -2013,14 +2536,14 @@ app.addEventListener('touchmove', function(e){
 }, {passive:false});
 
 app.addEventListener('touchend', function(e){
-  if (e.target === jumpBtn || e.target === slideBtn) return;
+  if (e.target === jumpBtn || e.target === slideBtn || e.target === soundBtn) return;
   downY = null; slideHeld = false;
 });
 app.addEventListener('touchcancel', function(){ downY = null; slideHeld = false; });
 
 app.addEventListener('pointerdown', function(e){
   if (e.pointerType === 'touch') return;
-  if (e.target === jumpBtn || e.target === slideBtn) return;
+  if (e.target === jumpBtn || e.target === slideBtn || e.target === soundBtn) return;
   if (state === 'run'){
     var r = app.getBoundingClientRect();
     var y = e.clientY - r.top;
@@ -2040,6 +2563,12 @@ window.addEventListener('blur', function(){ slideHeld = false; });
 
 window.addEventListener('keydown', function(e){
   var k = e.key;
+  if (k === 'm' || k === 'M'){
+    e.preventDefault();
+    Sound.toggle();
+    syncSoundBtn();
+    return;
+  }
   if (k === ' ' || k === 'Spacebar' || k === 'ArrowUp' || k === 'w' || k === 'W' || k === 'Enter'){
     e.preventDefault();
     if (state === 'run'){ slideHeld = false; jump(); }
@@ -2068,6 +2597,7 @@ document.getElementById('retryBtn').addEventListener('click', function(){
 document.getElementById('quitBtn').addEventListener('click', function(){
   failScreen.hidden = true;
   slideHeld = false;
+  Sound.stopBgm(0.2);
   state = 'title'; tState = 0; hudEl.hidden = true; syncControls();
   titleScreen.hidden = false;
 });
@@ -2078,6 +2608,7 @@ document.getElementById('againBtn').addEventListener('click', function(){
 document.getElementById('homeBtn').addEventListener('click', function(){
   endScreen.hidden = true;
   slideHeld = false;
+  Sound.stopBgm(0.2);
   state = 'title'; tState = 0; hudEl.hidden = true; syncControls();
   titleScreen.hidden = false;
 });
@@ -2100,12 +2631,18 @@ window.__relay = {
   get goal(){ return heartsGoal; },
   get total(){ return totalHearts; },
   get ents(){ return ent.length; },
-  get list(){ return ent.map(function(e){ return {k:e.kind, x:e.x, h:e.h, w:e.w, ht:e.ht, hBot:e.hBot, hTop:e.hTop}; }); },
+  get list(){ return ent.map(function(e){ return {k:e.kind, x:e.x, h:e.h, w:e.w, ht:e.ht, hBot:e.hBot, hTop:e.hTop, amp:e.amp}; }); },
   get lastHit(){ return lastHit; },
   get ph(){ return player.h; },
   get pvy(){ return player.vy; },
   get onGround(){ return player.onGround; },
   get speed(){ return speed; },
+  get sound(){ return Sound.isOn(); },
+  get audioReady(){ return Sound.ready(); },
+  get bgmOn(){ return Sound.playing(); },
+  mute: function(){ var on = Sound.toggle(); syncSoundBtn(); return on; },
+  spawnAt: function(kind, x, d){ spawn(kind, (x === undefined ? VW*0.62 : x), d || {}); render(); },
+  pattern: function(){ var p = patternMake(true); return {w:p.w, kinds:p.items.map(function(i){ return i.kind; }), items:p.items}; },
   jump:jump, slide:slide, advance:advanceStory, start:startStory,
   startStage: function(i){ startStage(i); },
   tick: function(dt){ update(dt); render(); },
