@@ -787,6 +787,7 @@ var bannerT = 0, shake = 0, flash = 0;
 var lastAdvance = 0;
 var lastHit = null;
 var previewFrozen = false;
+var slideHeld = false;
 
 function newPlayer(g){
   return {h:0, vy:0, onGround:true, slideT:0, runPhase:0, landT:0, blink:0, blinkT:2.5, g:g, mood:'open'};
@@ -1039,7 +1040,11 @@ function updateRun(dt){
   if (p.blinkT <= 0){ p.blink = 1; p.blinkT = rnd(1.8, 4.2); }
   p.blink = Math.max(0, p.blink - dt*6);
   if (p.landT > 0) p.landT = Math.max(0, p.landT - dt);
-  if (p.slideT > 0) p.slideT = Math.max(0, p.slideT - dt);
+  if (slideHeld && state === 'run'){
+    if (p.onGround) p.slideT = Math.max(p.slideT, 0.14);
+  } else if (p.slideT > 0){
+    p.slideT = Math.max(0, p.slideT - dt);
+  }
 
   if (!p.onGround){
     p.vy -= GRAV*dt;
@@ -1919,8 +1924,8 @@ app.addEventListener('pointerdown', function(e){
     var r = app.getBoundingClientRect();
     var y = e.clientY - r.top;
     downY = y; downT = Date.now(); swiped = false;
-    if (y > r.height * 0.58) slide();
-    else jump();
+    if (y > r.height * 0.55){ slideHeld = true; slide(); }
+    else { slideHeld = false; jump(); }
     return;
   }
   if (state === 'intro' || state === 'baton' || state === 'outro'){
@@ -1932,17 +1937,18 @@ app.addEventListener('pointermove', function(e){
   if (state !== 'run' || downY === null || swiped) return;
   var r = app.getBoundingClientRect();
   var y = e.clientY - r.top;
-  if (y - downY > 26){ swiped = true; slide(); }
+  if (y - downY > 26){ swiped = true; slideHeld = true; slide(); }
 });
 
-app.addEventListener('pointerup', function(){ downY = null; });
-app.addEventListener('pointercancel', function(){ downY = null; });
+app.addEventListener('pointerup', function(){ downY = null; slideHeld = false; });
+app.addEventListener('pointercancel', function(){ downY = null; slideHeld = false; });
+window.addEventListener('blur', function(){ slideHeld = false; });
 
 window.addEventListener('keydown', function(e){
   var k = e.key;
   if (k === ' ' || k === 'Spacebar' || k === 'ArrowUp' || k === 'w' || k === 'W' || k === 'Enter'){
     e.preventDefault();
-    if (state === 'run') jump();
+    if (state === 'run'){ slideHeld = false; jump(); }
     else if (state === 'intro' || state === 'baton' || state === 'outro') advanceStory();
     else if (state === 'title') startStory();
     else if (state === 'fail') startStage(stageIdx);
@@ -1951,8 +1957,13 @@ window.addEventListener('keydown', function(e){
   }
   if (k === 'ArrowDown' || k === 's' || k === 'S'){
     e.preventDefault();
-    if (state === 'run') slide();
+    if (state === 'run'){ slideHeld = true; slide(); }
   }
+});
+
+window.addEventListener('keyup', function(e){
+  var k = e.key;
+  if (k === 'ArrowDown' || k === 's' || k === 'S') slideHeld = false;
 });
 
 document.getElementById('startBtn').addEventListener('click', function(){ startStory(); });
