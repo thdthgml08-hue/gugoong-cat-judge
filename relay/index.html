@@ -240,13 +240,13 @@ var CHARS = {
 
 var GLYPH = {
   'ㅋ': { strokes:[ [[0.20,0.97],[0.20,0.15],[0.80,0.15]], [[0.20,0.585],[0.74,0.585]] ],
-          eyes:[[0.55,0.26],[0.77,0.26]], eyeR:0.058 },
-  'ㅁ': { ring:true, eyes:[[0.35,0.33],[0.65,0.33]], eyeR:0.060 },
+          eyes:[[0.55,0.26],[0.77,0.26]], eyeR:0.075 },
+  'ㅁ': { ring:true, eyes:[[0.33,0.27],[0.67,0.27]], eyeR:0.078 },
   'ㄴ': { strokes:[ [[0.17,0.13],[0.17,0.85],[0.85,0.85]] ],
-          eyes:[[0.10,0.31],[0.30,0.31]], eyeR:0.052 },
-  'ㅇ': { ellipse:true, eyes:[[0.35,0.26],[0.65,0.26]], eyeR:0.056 },
+          eyes:[[0.10,0.31],[0.30,0.31]], eyeR:0.066 },
+  'ㅇ': { ellipse:true, eyes:[[0.34,0.24],[0.66,0.24]], eyeR:0.072 },
   'ㅅ': { strokes:[ [[0.50,0.13],[0.13,0.87]], [[0.50,0.13],[0.87,0.87]] ],
-          eyes:[[0.40,0.33],[0.60,0.33]], eyeR:0.050 }
+          eyes:[[0.40,0.33],[0.60,0.33]], eyeR:0.062 }
 };
 
 function tracePoly(pts, w, h){
@@ -394,6 +394,18 @@ function drawGround(th, camX){
   ctx.strokeStyle = 'rgba(255,255,255,.30)';
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(VW, groundY); ctx.stroke();
+
+  // 바닥 타일 선
+  ctx.strokeStyle = 'rgba(255,255,255,.07)';
+  ctx.lineWidth = 2;
+  for (var t=1;t<=3;t++){
+    var yy2 = groundY + t*t*34;
+    var o2 = (camX * (1 + t*0.12)) % 90;
+    for (var x2=-1; x2<7; x2++){
+      var bx = x2*90 - o2;
+      ctx.beginPath(); ctx.moveTo(bx, yy2); ctx.lineTo(bx + 46, yy2); ctx.stroke();
+    }
+  }
 
   // 스크롤 점
   var spacing = 46;
@@ -977,6 +989,7 @@ function stageClear(){
   if (stageIdx < STAGES.length - 1){
     state = 'baton';
     tState = 0;
+    player.mood = 'happy';
     sparkBurst(PX, groundY - 60, '#ffe6ac', 26);
   } else {
     state = 'outro';
@@ -1185,11 +1198,11 @@ function drawHeart(e){
   var pulse = 1 + Math.sin(time*5 + e.ph)*0.09;
   var s = e.r*2.1*pulse;
   ctx.save();
-  var gl = ctx.createRadialGradient(x, y, 1, x, y, s*1.5);
-  gl.addColorStop(0, 'rgba(255,214,228,.55)');
+  var gl = ctx.createRadialGradient(x, y, 1, x, y, s*1.2);
+  gl.addColorStop(0, 'rgba(255,214,228,.30)');
   gl.addColorStop(1, 'rgba(255,214,228,0)');
   ctx.fillStyle = gl;
-  ctx.beginPath(); ctx.arc(x, y, s*1.5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, s*1.2, 0, Math.PI*2); ctx.fill();
 
   heartPath(x, y, s);
   var gd = ctx.createLinearGradient(x, y - s*0.6, x, y + s*0.6);
@@ -1311,23 +1324,19 @@ function drawBaton(){
   var prevG = STAGES[stageIdx].glyph;
   var nextG = STAGES[stageIdx+1].glyph;
 
-  // 이전 캐릭터
-  var px = 168 - Math.min(1, t/1.6)*22;
-  drawCharAt(prevG, px, groundY, 58, 72, {mood:'happy', glow: prevG === 'ㅋ' ? 0.8 : 0});
-
   // 새 캐릭터 입장
   var inT = clamp(t/1.15, 0, 1);
-  var nx = lerp(VW + 80, 252, easeOut(inT));
-  drawCharAt(nextG, nx, groundY, 58, 72, {mood:'happy'});
+  var nx = lerp(VW + 90, 186, easeOut(inT));
+  drawCharAt(nextG, nx, groundY, 74, 96, {mood:'happy'});
 
   // 터치 순간
-  if (t > 1.1 && t < 2.3){
-    var k = (t - 1.1);
-    var r = 18 + k*90;
+  if (t > 1.05 && t < 2.3){
+    var k = (t - 1.05);
+    var r = 16 + k*90;
     ctx.save();
     ctx.globalAlpha = clamp(1 - k/1.2, 0, 1);
     ctx.strokeStyle = '#ffe6ac'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(210, groundY - 34, r, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(146, groundY - 46, r, 0, Math.PI*2); ctx.stroke();
     ctx.restore();
   }
 
@@ -1617,37 +1626,38 @@ function drawBedroom(t){
   }
 
   // 침대
-  var bedTop = groundY - 26;
-  ctx.fillStyle = warm > 0.5 ? '#c99a78' : '#4c4566';
-  rrPath(168, bedTop - 6, 244, 22, 10); ctx.fill();
-  ctx.fillStyle = warm > 0.5 ? '#e0b795' : '#5c5478';
-  rrPath(180, bedTop, 20, vh - bedTop - 10, 6); ctx.fill();
-  rrPath(380, bedTop, 20, vh - bedTop - 10, 6); ctx.fill();
+  var bedTop = groundY - 6;
+  var bx0 = 148, bx1 = 398;
+  // 다리/몸체
+  ctx.fillStyle = warm > 0.5 ? '#c69a78' : '#3b3554';
+  rrPath(bx0, bedTop + 8, bx1 - bx0, vh - bedTop - 4, 10); ctx.fill();
+  // 머리판
+  ctx.fillStyle = warm > 0.5 ? '#b78662' : '#332e4c';
+  rrPath(bx1 - 20, bedTop - 78, 20, 104, 9); ctx.fill();
   // 매트리스
   ctx.fillStyle = '#fff6ea';
-  rrPath(172, bedTop - 26, 236, 26, 12); ctx.fill();
+  rrPath(bx0 + 2, bedTop - 12, bx1 - bx0 - 8, 26, 12); ctx.fill();
   // 베개
   ctx.fillStyle = '#fffaef';
-  rrPath(186, bedTop - 46, 76, 24, 12); ctx.fill();
+  rrPath(bx0 + 26, bedTop - 30, 74, 24, 12); ctx.fill();
 
   // 이불
   var breath = Math.sin(time*1.6)*1.6;
-  var blTop = bedTop - 46 + wake*10 - breath*0.4;
+  var blTop = bedTop - 42 + wake*12 - breath*0.4;
   var bl = ctx.createLinearGradient(0, blTop, 0, bedTop - 2);
   bl.addColorStop(0, '#dccdf2'); bl.addColorStop(1, '#b6a2d8');
   ctx.fillStyle = bl;
-  rrPath(262, blTop, 148, 44, 18); ctx.fill();
+  rrPath(bx0 + 104, blTop, bx1 - bx0 - 112, 52 + (bedTop - blTop)*0, 20); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.28)';
-  rrPath(268, blTop + 2, 136, 12, 6); ctx.fill();
+  rrPath(bx0 + 110, blTop + 3, bx1 - bx0 - 124, 12, 6); ctx.fill();
 
   // 사람 머리
-  var hx = 236, hy = bedTop - 34 - wake*20;
+  var hx = bx0 + 62, hy = bedTop - 40 - wake*18;
   ctx.fillStyle = '#f7ddc8';
   ctx.beginPath(); ctx.arc(hx, hy, 21, 0, Math.PI*2); ctx.fill();
   ctx.fillStyle = '#4a3628';
   ctx.beginPath(); ctx.arc(hx, hy - 3, 21.5, Math.PI*0.98, Math.PI*2.02); ctx.fill();
   ctx.beginPath(); ctx.arc(hx - 15, hy - 17, 9, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(hx, hy - 22, 19, Math.PI*1.05, Math.PI*1.95); ctx.fill();
   // 얼굴
   ctx.strokeStyle = '#5a4030'; ctx.lineWidth = 2.4;
   if (wake < 0.55){
@@ -1677,10 +1687,10 @@ function drawBedroom(t){
   }
 
   // 쿠아
-  var kx = 84, ky = vh - 44;
+  var kx = 84, ky = groundY - 4;
   var hop = Math.abs(Math.sin(time*2.2))*4*(t > 7 ? 1 : 0.35);
   drawServerGlow(kx, ky - 60);
-  drawCharAt('ㅋ', kx, ky - hop, 76, 98, {mood: t > 8.2 ? 'happy' : 'open', glow: 0.9});
+  drawCharAt('ㅋ', kx, ky - hop, 72, 94, {mood: t > 8.2 ? 'happy' : 'open', glow: 0.9});
 
   // 다행이다 말풍선
   if (t > 8.6){
