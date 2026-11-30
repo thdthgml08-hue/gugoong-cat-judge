@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>엘라이자</title>
+<style>
+  :root { --beige:#efe6d6; --ink:#4a3f33; --me:#d8c6a8; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--beige); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    display: flex; flex-direction: column;
+    font-size: 16px; line-height: 1.55;
+  }
+  header {
+    padding: 14px 18px 10px; border-bottom: 1px solid rgba(74,63,51,.15);
+    background: rgba(255,255,255,.35);
+  }
+  header h1 { margin: 0; font-size: 17px; letter-spacing: .02em; }
+  header p { margin: 3px 0 0; font-size: 12px; opacity: .6; }
+  #log {
+    flex: 1; overflow-y: auto; padding: 16px 14px 8px;
+    display: flex; flex-direction: column; gap: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .msg { max-width: 82%; padding: 10px 13px; border-radius: 16px; white-space: pre-wrap; word-break: break-word; }
+  .eliza { align-self: flex-start; background: #fff; border: 1px solid rgba(74,63,51,.1); border-bottom-left-radius: 5px; }
+  .me { align-self: flex-end; background: var(--me); border-bottom-right-radius: 5px; }
+  form { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.5); border-top: 1px solid rgba(74,63,51,.15); }
+  input {
+    flex: 1; padding: 12px 14px; border-radius: 20px; border: 1px solid rgba(74,63,51,.2);
+    background: #fff; font-size: 16px; color: var(--ink); outline: none;
+  }
+  input:focus { border-color: rgba(74,63,51,.45); }
+  button {
+    padding: 0 18px; border: 0; border-radius: 20px; background: var(--ink);
+    color: var(--beige); font-size: 15px; cursor: pointer;
+  }
+  button:active { opacity: .8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>엘라이자</h1>
+  <p>1966년 규칙 기반 대화 프로그램 · 기억하지 않습니다</p>
+</header>
+<div id="log"></div>
+<form id="f">
+  <input id="q" type="text" autocomplete="off" placeholder="하고 싶은 말을 적어 보세요" autofocus>
+  <button type="submit">보내기</button>
+</form>
+
+<script>
+(function () {
+  "use strict";
+
+  var REFLECT = [
+    [/나는/g, "너는"], [/내가/g, "네가"], [/나를/g, "너를"], [/나의/g, "너의"],
+    [/내(?=\s|$)/g, "네"], [/너는/g, "나는"], [/네가/g, "내가"], [/너를/g, "나를"],
+    [/너의/g, "나의"], [/너(?=\s|$)/g, "나"], [/우리/g, "너희"]
+  ];
+
+  function reflect(t) {
+    for (var i = 0; i < REFLECT.length; i++) t = t.replace(REFLECT[i][0], REFLECT[i][1]);
+    return t;
+  }
+
+  var RULES = [
+    [/안녕|반가|하이|헬로/, [
+      "안녕하세요. 오늘 기분은 어떠세요?",
+      "반가워요. 무엇을 이야기하고 싶으세요?"
+    ]],
+    [/무기력|우울|힘들|지쳐|피곤|외로/, [
+      "그런 기분이 드신다는 걸 이야기해 주셔서 고마워요.",
+      "힘든 때가 있군요. 그게 언제부터였나요?",
+      "그 마음이 오래된 건가요, 요즘의 일인가요?"
+    ]],
+    [/불안|걱정|무서|두려/, [
+      "무엇이 가장 걱정되시나요?",
+      "그 걱정은 어떤 모습으로 다가오나요?"
+    ]],
+    [/화나|짜증|빡쳐|열받/, [
+      "화가 나셨군요. 누구에게인가요, 아니면 무슨 일 때문인가요?",
+      "그 화를 말로 꺼내 보시면 어떨까요?"
+    ]],
+    [/행복|기뻐|좋아|신나|즐거/, [
+      "좋은 일이 있었군요. 어떤 일이었나요?",
+      "그 기분이 오래 이어졌으면 좋겠네요. 언제부터 그랬나요?"
+    ]],
+    [/엄마|어머니|아버지|아빠|부모/, [
+      "가족 이야기가 나오는군요. 어머니, 아버지와는 어떤 사이인가요?",
+      "부모님 생각을 하면 어떤 마음이 드세요?"
+    ]],
+    [/친구/, [
+      "친구분에 대해 더 이야기해 주시겠어요?",
+      "그 친구는 어떤 사람인가요?"
+    ]],
+    [/일|직장|회사|알바|취업/, [
+      "일 이야기가 나왔네요. 지금 어떤 상황인가요?",
+      "그 일에서 가장 힘든 부분은 무엇인가요?"
+    ]],
+    [/꿈|되고 싶|목표|계획/, [
+      "그 꿈을 이야기해 주세요. 어떤 모습인가요?",
+      "그 계획에서 가장 먼저 할 일은 무엇인가요?"
+    ]],
+    [/AI|인공지능|로봇/i, [
+      "AI에 관심이 많으시군요. 어떤 점이 궁금하세요?",
+      "저는 규칙으로만 말하는 옛날 프로그램이에요. 그래도 궁금한 게 있으세요?"
+    ]],
+    [/왜/, [
+      "왜 그런지 함께 생각해 볼까요. 어떤 부분이 가장 궁금하세요?",
+      "그 '왜'가 오래 머물고 있나요?"
+    ]],
+    [/모르|글쎄/, [
+      "모르는 채로 두는 것도 괜찮아요. 그냥 떠오르는 대로 말해 보세요.",
+      "지금 아는 것만 이야기해 주셔도 좋아요."
+    ]],
+    [/^(응|네|어|그래|예)[\s.!?~]*$/, [
+      "계속 이야기해 주세요.",
+      "그렇군요. 그다음은 어떻게 되었나요?",
+      "더 들려주실 수 있나요?"
+    ]],
+    [/나/, [
+      "(말씀하신 것), 그 부분에 대해 더 이야기해 주시겠어요?",
+      "그렇게 느끼시는군요. 왜 그렇게 생각하세요?"
+    ]],
+    [/$^|[\s\S]/, [
+      "그 이야기를 들으니 궁금한 게 생기네요. 조금 더 말씀해 주세요.",
+      "그렇군요. 그게 당신에게 어떤 의미인가요?",
+      "더 자세히 들려주시겠어요?"
+    ]]
+  ];
+
+  function respond(text) {
+    var t = (text || "").trim();
+    if (!t) return "조용하시네요. 하고 싶은 말이 있으면 언제든 꺼내세요.";
+    for (var i = 0; i < RULES.length; i++) {
+      if (RULES[i][0].test(t)) {
+        var pool = RULES[i][1];
+        var r = pool[Math.floor(Math.random() * pool.length)];
+        return r.replace("(말씀하신 것)", "‘" + reflect(t) + "’");
+      }
+    }
+    return "그렇군요.";
+  }
+
+  var log = document.getElementById("log");
+  var form = document.getElementById("f");
+  var input = document.getElementById("q");
+
+  function add(text, who) {
+    var d = document.createElement("div");
+    d.className = "msg " + who;
+    d.textContent = text;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  add("안녕하세요. 저는 엘라이자예요. 어떤 이야기든 좋아요.", "eliza");
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = input.value.trim();
+    if (!v) return;
+    add(v, "me");
+    input.value = "";
+    setTimeout(function () { add(respond(v), "eliza"); }, 380);
+  });
+})();
+</script>
+</body>
+</html>
