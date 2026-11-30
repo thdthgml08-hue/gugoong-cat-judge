@@ -191,14 +191,21 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .friends .bot { width: 36px; height: 42px; }
 .friends .minis { display: flex; }
 .friends .minis .bot + .bot { margin-left: -6px; }
-.pal.both .bot { width: 50px; height: 59px; }
-.pal.both .bot + .bot { margin-left: -14px; }
+.pal.group .bot { width: 50px; height: 59px; }
+.pal.group .bot + .bot { margin-left: -14px; }
+.pal.trio .bot { width: 42px; height: 49px; }
+.pal.trio .bot + .bot { margin-left: -12px; }
 .pal-bots { display: flex; align-items: flex-end; flex: none; }
 .bot .ear-in, .bot .nose { fill: var(--bot-cheek); }
 .bot .whisk { stroke: var(--bot-line); stroke-width: 1.6; stroke-linecap: round; fill: none; }
 .bot .tail-out { stroke: var(--bot-line); stroke-width: 10; stroke-linecap: round; fill: none; }
 .bot .tail-in { stroke: var(--bot-body); stroke-width: 5; stroke-linecap: round; fill: none; }
-.bot.cat .face { stroke: var(--bot-screen); }
+.bot.cat .face, .bot.pig .face { stroke: var(--bot-screen); }
+.bot.pig .head, .bot.pig .body, .bot.pig .ear, .bot.pig .hand { fill: #ffdbe5; }
+.bot.pig .tail-in { stroke: #ffdbe5; }
+.bot.pig .ear-in { fill: #ff9fbb; }
+.bot .snout { fill: #ffb3c8; stroke: var(--bot-line); stroke-width: 2.5; }
+.bot .nostril { fill: var(--bot-screen); }
 .swatch { width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(0,0,0,.08); }
 
 .sound { border: 1px solid var(--line); background: var(--paper); color: var(--accent); width: 38px; height: 38px; border-radius: 12px; cursor: pointer; padding: 0; display: grid; place-items: center; }
@@ -221,6 +228,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .buddy.second { right: auto; left: max(12px, env(safe-area-inset-left, 0px)); align-items: flex-start; }
 .buddy.second .bot { margin-right: 0; margin-left: 6px; }
 .buddy.second .bubble::after { right: auto; left: 40px; }
+.buddy.third { right: 0; left: 0; margin-inline: auto; width: max-content; align-items: center; bottom: calc(env(safe-area-inset-bottom, 0px) + 175px); }
+.buddy.third .bot { margin: 0; }
+.buddy.third .bubble::after { left: 50%; right: auto; transform: translateX(-50%) rotate(45deg); }
+body.trio .buddy .bubble { font-size: 18px; padding: 6px 12px; }
 body.duo .buddy .bubble { max-width: calc(50vw - 18px); white-space: normal; }
 .buddy.show { animation: buddy-in 1.8s cubic-bezier(.2,.9,.3,1.2) both; }
 .buddy .bot { width: 84px; height: 98px; margin-right: 6px; }
@@ -350,6 +361,7 @@ li.done .badge { opacity: .6; }
 @keyframes float-up { to { transform: translateY(-56px) scale(1.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pal .bot.boing, .pal .bot .eyes, .float-heart { animation: none; } .float-heart { display: none; } }
 .buddy.second.show, .buddy.second.show.wow { animation-delay: .18s; }
+.buddy.third.show, .buddy.third.show.wow { animation-delay: .36s; }
 @media (prefers-reduced-motion: reduce) { li { animation: none; } .ring .bar { transition: none; } }
 </style>
 </head>
@@ -389,11 +401,11 @@ li.done .badge { opacity: .6; }
     <button type="button" data-skin="diary"><span class="swatch" style="background:linear-gradient(135deg,#fff1a8 50%,#3f6db3 50%)"></span>다이어리</button>
     <button type="button" data-skin="night"><span class="swatch" style="background:linear-gradient(135deg,#141a33 50%,#ffd36b 50%)"></span>밤하늘</button>
   </div>
-  <div class="panel-title">친구</div>
+  <div class="panel-title">친구 <small style="font-weight:400">· 여러 명 골라도 돼요</small></div>
   <div class="friends" id="friends" role="group" aria-label="친구">
     <button type="button" data-buddy="robot"><svg class="bot" viewBox="0 0 120 140" aria-hidden="true"></svg>삐익이</button>
     <button type="button" data-buddy="cat"><svg class="bot cat" viewBox="0 0 120 140" aria-hidden="true"></svg>냥이</button>
-    <button type="button" data-buddy="both"><span class="minis"><svg class="bot" viewBox="0 0 120 140" aria-hidden="true"></svg><svg class="bot cat" viewBox="0 0 120 140" aria-hidden="true"></svg></span>둘 다</button>
+    <button type="button" data-buddy="pig"><svg class="bot pig" viewBox="0 0 120 140" aria-hidden="true"></svg>꿀꿀이</button>
   </div>
   <div class="set-row"><span>효과음</span><button type="button" class="toggle" id="sound" aria-pressed="true">켜짐</button></div>
   <div class="set-row">
@@ -403,7 +415,7 @@ li.done .badge { opacity: .6; }
   </div>
 
   <section class="pal" id="pal" aria-label="삐익이">
-    <span class="pal-bots" id="pal-bots"><span id="pal-bot-slot"></span></span>
+    <span class="pal-bots" id="pal-bots"></span>
     <div class="pal-info">
       <div class="pal-top"><b><span id="pal-name">삐익이</span><span class="lv" id="pal-lv">Lv.1</span></b><span class="streak off" id="streak">🔥 0일</span></div>
       <div class="xpbar" role="progressbar" aria-label="다음 레벨까지" id="xpbar"><span id="xp-fill"></span></div>
@@ -433,7 +445,7 @@ li.done .badge { opacity: .6; }
   <p class="hint">글자를 길게 누르거나 두 번 누르면 고치거나 매일 반복으로 바꿀 수 있어요.</p>
 </div>
 <div id="buddy" class="buddy" hidden aria-live="polite">
-  <div class="bubble"><span id="buddy-say">장하다!!!</span><small id="buddy-sub">삐익!</small></div>
+  <div class="bubble"><span id="buddy-say" class="say">장하다!!!</span><small id="buddy-sub" class="sub">삐익!</small></div>
   <svg class="bot" id="buddy-bot" viewBox="0 0 120 140" aria-hidden="true">
     <g class="acc acc-4"><path class="wing" d="M40 104 q-34 -16 -30 12 q14 6 30 -4 z M80 104 q34 -16 30 12 q-14 6 -30 -4 z"/></g>
     <line class="stick" x1="60" y1="24" x2="60" y2="10"/>
@@ -457,28 +469,32 @@ li.done .badge { opacity: .6; }
     <g class="acc acc-5"><path class="crown" d="M44 31 l3 -12 l7 6 l6 -9 l6 9 l7 -6 l3 12 z"/></g>
   </svg>
 </div>
-<div id="buddy-cat" class="buddy second" hidden aria-live="polite">
-  <div class="bubble"><span id="buddy-cat-say"></span><small id="buddy-cat-sub"></small></div>
-  <svg class="bot cat" id="buddy-cat-bot" viewBox="0 0 120 140" aria-hidden="true"></svg>
-</div>
 
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const BKEY = "today-check:buddy";
-  let buddyKind = "robot";
-  try { const v = localStorage.getItem(BKEY); buddyKind = v === "cat" || v === "both" ? v : "robot"; } catch {}
-  const mainKind = () => (buddyKind === "cat" ? "cat" : "robot");
-  // 냥이일 때는 말투를 고양이로
+  const KINDS = ["robot", "cat", "pig"];
+  let friends = ["robot"]; // 켜 둔 친구들 (첫 번째가 말 대표)
+  try {
+    const v = localStorage.getItem(BKEY);
+    if (v === "cat") friends = ["cat"];
+    else if (v === "both") friends = ["robot", "cat"];
+    else if (v && v.startsWith("[")) { const a = JSON.parse(v).filter(k => KINDS.includes(k)); if (a.length) friends = a; }
+  } catch {}
+  const mainKind = () => friends[0];
+  // 친구마다 말투: 삐익이 문장을 냥이·꿀꿀이 말투로 바꿈
+  const VOICE = {
+    cat: [[/삐삐빅/g, "냐냐냥"], [/삐빅 삐빅/g, "냥냥"], [/삐비빅/g, "냐아앙"], [/삐빅/g, "냥"], [/^삐익!$/, "야옹!"], [/삐익이/g, "냥이"],
+      [/([!?.…]) 삐익/g, "$1 냥"], [/ 삐익/g, "냥"], [/삐익/g, "냥"],
+      [/장하다!!!/g, "장하다냥!!!"], [/다 끝냈다!!!/g, "다 끝냈다냥!!!"], [/레벨 업!!!/g, "레벨 업이다냥!!!"], [/충전 완료!/g, "골골송 완료!"]],
+    pig: [[/삐삐빅/g, "꿀꿀꿀"], [/삐빅 삐빅/g, "꿀꿀"], [/삐비빅/g, "꾸에엑"], [/삐빅/g, "꿀"], [/^삐익!$/, "꿀꿀!"], [/삐익이/g, "꿀꿀이"],
+      [/([!?.…]) 삐익/g, "$1 꿀꿀"], [/ 삐익/g, " 꿀꿀"], [/삐익/g, "꿀꿀"],
+      [/장하다!!!/g, "장하다꿀!!!"], [/다 끝냈다!!!/g, "다 끝냈다꿀!!!"], [/레벨 업!!!/g, "레벨 업이다꿀!!!"], [/충전 완료!/g, "배부르다꿀!"]],
+  };
   function voice(text, who = mainKind()) {
-    if (who !== "cat") return text;
-    return text
-      .replace(/삐삐빅/g, "냐냐냥").replace(/삐빅 삐빅/g, "냥냥").replace(/삐비빅/g, "냐아앙").replace(/삐빅/g, "냥")
-      .replace(/^삐익!$/, "야옹!").replace(/삐익이/g, "냥이")
-      .replace(/([!?.…]) 삐익/g, "$1 냥").replace(/ 삐익/g, "냥").replace(/삐익/g, "냥")
-      .replace(/장하다!!!/g, "장하다냥!!!").replace(/다 끝냈다!!!/g, "다 끝냈다냥!!!").replace(/레벨 업!!!/g, "레벨 업이다냥!!!")
-      .replace(/충전 완료!/g, "골골송 완료!");
+    return (VOICE[who] || []).reduce((t, [re, to]) => t.replace(re, to), text);
   }
   const REPEAT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
   const KEY = "today-check:v1";
@@ -634,9 +650,10 @@ li.done .badge { opacity: .6; }
   const LEVEL_TEXT = {
     robot: ["", "안테나에 꽃이 피었어", "리본을 맸어", "날개가 생겼어", "왕관을 썼어"],
     cat: ["", "귀에 꽃을 꽂았어", "리본을 맸어", "날개가 생겼어", "왕관을 썼어"],
-    both: ["", "둘 다 꽃을 달았어", "둘 다 리본을 맸어", "둘 다 날개가 생겼어", "둘 다 왕관을 썼어"],
+    pig: ["", "귀에 꽃을 꽂았어", "리본을 맸어", "날개가 생겼어", "왕관을 썼어"],
+    group: ["", "다 같이 꽃을 달았어", "다 같이 리본을 맸어", "다 같이 날개가 생겼어", "다 같이 왕관을 썼어"],
   };
-  const levelText = n => LEVEL_TEXT[buddyKind][n - 1];
+  const levelText = n => LEVEL_TEXT[friends.length > 1 ? "group" : friends[0]][n - 1];
   const levelOf = xp => LEVELS.reduce((lv, [need], i) => (xp >= need ? i + 1 : lv), 1);
   const ymd = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   const today = () => ymd(new Date());
@@ -691,8 +708,7 @@ li.done .badge { opacity: .6; }
     if (Date.now() < petUntil) return;
     $("pal-msg").textContent = voice(msg);
     $("pal").classList.toggle("risk", risk);
-    dressBot($("pal-bot"), face);
-    if (buddyKind === "both") dressBot($("pal-cat"), face);
+    document.querySelectorAll("#pal-bots .bot").forEach(svg => dressBot(svg, face));
   }
 
   // ---- 상황에 맞는 칭찬 ----
@@ -738,7 +754,7 @@ li.done .badge { opacity: .6; }
         osc.frequency.setValueAtTime(freq, now + at);
         if (to) osc.frequency.exponentialRampToValueAtTime(to, now + at + len);
         gain.gain.setValueAtTime(0.0001, now + at);
-        gain.gain.exponentialRampToValueAtTime(type === "square" ? 0.12 : 0.24, now + at + 0.01);
+        gain.gain.exponentialRampToValueAtTime(type === "square" ? 0.12 : type === "sawtooth" ? 0.09 : 0.24, now + at + 0.01);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + at + len);
         osc.connect(gain).connect(audio.destination);
         osc.start(now + at); osc.stop(now + at + len + 0.02);
@@ -776,16 +792,21 @@ li.done .badge { opacity: .6; }
     if (levelUp) { say = "레벨 업!!!"; sub = `Lv.${levelUp} ${levelText(levelUp)}! 삐삐빅!`; }
     else if (allDone) { say = "다 끝냈다!!!"; sub = pal.streak > 1 ? `🔥 ${pal.streak}일 연속! 삐빅 삐빅!` : "삐빅 삐빅! 오늘 최고!"; }
     else [say, sub] = praiseFor(text);
-    $("buddy-say").textContent = voice(say);
-    $("buddy-sub").textContent = voice(sub);
-    dressBot($("buddy-bot"), big ? "wow" : "happy");
-    const pops = [buddy];
-    if (buddyKind === "both") {
-      $("buddy-cat-say").textContent = voice(say, "cat");
-      $("buddy-cat-sub").textContent = voice(sub, "cat");
-      dressBot($("buddy-cat-bot"), big ? "wow" : "happy");
-      pops.push($("buddy-cat"));
-    }
+    // 하나 체크하면 친구가 한 명씩 번갈아, 다 끝내거나 레벨 업이면 다 같이
+    const who = big ? friends : [friends[cheerTurn++ % friends.length]];
+    const pops = who.map((k, n) => {
+      const el = POPS[k];
+      el.classList.remove("second", "third");
+      if (n === 1) el.classList.add("second");
+      if (n === 2) el.classList.add("third");
+      el.querySelector(".say").textContent = voice(say, k);
+      el.querySelector(".sub").textContent = voice(sub, k);
+      dressBot(el.querySelector(".bot"), big ? "wow" : "happy");
+      return el;
+    });
+    for (const el of Object.values(POPS)) if (!pops.includes(el)) { el.hidden = true; el.classList.remove("show", "wow"); }
+    document.body.classList.toggle("duo", pops.length > 1);
+    document.body.classList.toggle("trio", pops.length > 2);
     for (const el of pops) {
       el.hidden = false;
       el.classList.remove("show", "wow"); void el.offsetWidth;
@@ -793,22 +814,28 @@ li.done .badge { opacity: .6; }
       el.classList.toggle("wow", big);
     }
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => { for (const el of pops) { el.hidden = true; el.classList.remove("show", "wow"); } }, big ? 3650 : 2050);
+    hideTimer = setTimeout(() => { for (const el of pops) { el.hidden = true; el.classList.remove("show", "wow"); } }, big ? 3900 : 2050);
     if (big) { confetti(); haptic("success"); }
-    const robotOn = buddyKind !== "cat", catOn = buddyKind !== "robot";
-    // 삐- 익! (짧은 음 하나 + 위로 올라가는 음) · 레벨 업은 다섯 음
-    if (robotOn) beep(levelUp
-      ? [[784, 0, .08], [988, .1, .08], [1175, .2, .08], [1568, .3, .08], [2093, .42, .3, 3136]]
-      : allDone
-      ? [[988, 0, .09], [1319, .11, .09], [1568, .22, .09], [2093, .33, .22, 2637]]
-      : [[1047, 0, .09], [1175, .12, .2, 1976]]);
-    // 야~옹 (올라갔다 내려오는 부드러운 소리), 다 끝내면 두 번, 레벨 업은 세 번 · 둘 다면 삐익 다음에
-    if (catOn) {
-      const o = robotOn ? (levelUp ? .8 : allDone ? .6 : .38) : 0;
-      const meow = at => [[640, o + at, .14, 980], [980, o + at + .14, .26, 540]];
-      beep(levelUp ? [...meow(0), ...meow(.42), [760, o + .84, .14, 1200], [1200, o + .98, .34, 620]]
-        : allDone ? [...meow(0), [740, o + .45, .12, 1120], [1120, o + .57, .28, 600]]
-        : meow(0), "triangle");
+    let o = 0;
+    for (const k of who) { friendSound(k, { levelUp, allDone }, o); o += levelUp ? .85 : allDone ? .65 : .4; }
+  }
+  let cheerTurn = 0;
+  // 친구마다 소리: 삐익이는 삐-익, 냥이는 야~옹, 꿀꿀이는 꿀꿀
+  function friendSound(k, { levelUp, allDone }, o) {
+    const sh = notes => notes.map(([f, a, l, t]) => [f, a + o, l, t]);
+    if (k === "cat") {
+      const meow = at => [[640, at, .14, 980], [980, at + .14, .26, 540]];
+      beep(sh(levelUp ? [...meow(0), ...meow(.42), [760, .84, .14, 1200], [1200, .98, .34, 620]]
+        : allDone ? [...meow(0), [740, .45, .12, 1120], [1120, .57, .28, 600]] : meow(0)), "triangle");
+    } else if (k === "pig") {
+      const oink = at => [[310, at, .07, 230], [310, at + .1, .1, 205]];
+      beep(sh(levelUp ? [...oink(0), ...oink(.3), [360, .62, .22, 250]] : allDone ? [...oink(0), ...oink(.32)] : oink(0)), "sawtooth");
+    } else {
+      beep(sh(levelUp
+        ? [[784, 0, .08], [988, .1, .08], [1175, .2, .08], [1568, .3, .08], [2093, .42, .3, 3136]]
+        : allDone
+        ? [[988, 0, .09], [1319, .11, .09], [1568, .22, .09], [2093, .33, .22, 2637]]
+        : [[1047, 0, .09], [1175, .12, .2, 1976]]));
     }
   }
   paintSound();
@@ -956,6 +983,10 @@ li.done .badge { opacity: .6; }
   $("noti-time").onchange = () => { if ($("noti-time").value) { noti.time = $("noti-time").value; saveNoti(); paintNoti(); scheduleReminder(); } };
 
   // ---- 삐익이 쓰다듬기 ----
+  const PIG_PETS = [
+    "꿀꿀~ 좋아 🐷", "코 만져 줘서 고마워꿀!", "꿀? 나 불렀어?", "오늘도 같이 힘내자 꿀꿀!",
+    "자기가 최고야 꿀 💗", "간식 주는 거야? 꿀꿀", "한 번 더 쓰다듬어 줘꿀", "기분 최고 꿀꿀!",
+  ];
   const CAT_PETS = [
     "골골골… 😽", "거기 좋아냥~", "냥? 불렀냥?", "오늘도 같이 힘내자냥!",
     "자기가 최고다냥 💗", "꾹꾹이 해 줄까냥?", "에헤헤… 한 번 더 쓰다듬어 줘냥", "기분 최고다냥!",
@@ -966,20 +997,21 @@ li.done .badge { opacity: .6; }
   ];
   let petUntil = 0, petCount = 0, petReset;
   function pet(e) {
-    const bot = e && e.currentTarget instanceof Element ? e.currentTarget : $("pal-bot");
-    const who = bot.classList.contains("cat") ? "cat" : "robot";
+    const bot = e && e.currentTarget instanceof Element ? e.currentTarget : $("pal-bots").querySelector(".bot");
+    const who = bot.dataset.kind || mainKind();
     petCount += 1;
     clearTimeout(petReset); petReset = setTimeout(() => { petCount = 0; }, 2500);
     const dizzy = petCount >= 8;
-    const lines = who === "cat" ? CAT_PETS : PETS;
+    const lines = { robot: PETS, cat: CAT_PETS, pig: PIG_PETS }[who];
     $("pal-msg").textContent = dizzy
-      ? (who === "cat" ? "어지럽다냥… 빙글빙글 @_@" : "어, 어지러워… 삐비빅 @_@")
+      ? { robot: "어, 어지러워… 삐비빅 @_@", cat: "어지럽다냥… 빙글빙글 @_@", pig: "꾸에엑… 어지러워 @_@" }[who]
       : lines[Math.floor(Math.random() * lines.length)];
     bot.dataset.face = dizzy ? "wow" : "happy";
     petUntil = Date.now() + 2600;
     setTimeout(() => { if (Date.now() >= petUntil) paintPal(); }, 2650);
     bot.classList.remove("boing"); void bot.getBoundingClientRect(); bot.classList.add("boing");
     if (who === "cat") beep(dizzy ? [[900, 0, .35, 380]] : [[520, 0, .09, 760], [760, .09, .12, 600]], "triangle");
+    else if (who === "pig") beep(dizzy ? [[440, 0, .3, 170]] : [[330, 0, .06, 250], [330, .09, .08, 220]], "sawtooth");
     else beep(dizzy ? [[1568, 0, .06], [1175, .07, .06], [880, .14, .12, 600]] : [[1319, 0, .06], [1760, .07, .08]]);
     haptic("soft");
     if (dizzy) petCount = 0;
@@ -1017,18 +1049,7 @@ li.done .badge { opacity: .6; }
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => applySkin(document.documentElement.dataset.skin));
   applySkin(document.documentElement.dataset.skin || "pink");
 
-  const palBot = $("buddy-bot").cloneNode(true);
-  palBot.id = "pal-bot";
-  $("pal-bot-slot").replaceWith(palBot);
-  palBot.addEventListener("click", pet);
-  palBot.setAttribute("role", "button");
-  palBot.removeAttribute("aria-hidden");
-  const palCat = palBot.cloneNode(false);
-  palCat.id = "pal-cat"; palCat.classList.add("cat");
-  palBot.after(palCat);
-  palCat.addEventListener("click", pet);
-
-  // ---- 친구 고르기: 삐익이(기본) · 냥이 ----
+  // ---- 친구들: 삐익이(기본) · 냥이 · 꿀꿀이 ----
   const ROBOT_SVG = $("buddy-bot").innerHTML;
   const CAT_SVG = `<g class="acc acc-4"><path class="wing" d="M40 104 q-34 -16 -30 12 q14 6 30 -4 z M80 104 q34 -16 30 12 q-14 6 -30 -4 z"/></g>
     <path class="tail-out" d="M80 118 q28 6 26 -20 q-1 -9 -9 -8"/><path class="tail-in" d="M80 118 q28 6 26 -20 q-1 -9 -9 -8"/>
@@ -1048,36 +1069,76 @@ li.done .badge { opacity: .6; }
     <g class="acc acc-2"><circle class="petal" cx="88" cy="17" r="3.6"/><circle class="petal" cx="93" cy="21" r="3.6"/><circle class="petal" cx="91" cy="27" r="3.6"/><circle class="petal" cx="85" cy="27" r="3.6"/><circle class="petal" cx="83" cy="21" r="3.6"/><circle class="pistil" cx="88" cy="22.5" r="2.8"/></g>
     <g class="acc acc-3"><path class="bow" d="M60 93 l-11 -6 v12 z M60 93 l11 -6 v12 z"/><circle class="bow-knot" cx="60" cy="93" r="3"/></g>
     <g class="acc acc-5"><path class="crown" d="M45 28 l3 -12 l7 6 l5 -9 l5 9 l7 -6 l3 12 z"/></g>`;
-  const BUDDY_NAME = { robot: "삐익이", cat: "냥이", both: "삐익이 & 냥이" };
-  const friendBtn = kind => document.querySelector(`#friends button[data-buddy="${kind}"]`);
-  friendBtn("robot").querySelector("svg").innerHTML = ROBOT_SVG;
-  friendBtn("cat").querySelector("svg").innerHTML = CAT_SVG;
-  friendBtn("both").querySelectorAll("svg")[0].innerHTML = ROBOT_SVG;
-  friendBtn("both").querySelectorAll("svg")[1].innerHTML = CAT_SVG;
-  $("buddy-cat-bot").innerHTML = CAT_SVG;
-  palCat.innerHTML = CAT_SVG;
-  function applyBuddy(kind) {
-    buddyKind = kind;
-    for (const svg of [$("buddy-bot"), palBot]) {
-      svg.innerHTML = kind === "cat" ? CAT_SVG : ROBOT_SVG;
-      svg.classList.toggle("cat", kind === "cat");
-    }
-    palCat.toggleAttribute("hidden", kind !== "both"); // svg에는 .hidden 속성이 없어서 속성으로 직접
-    $("pal").classList.toggle("both", kind === "both");
-    document.body.classList.toggle("duo", kind === "both");
-    $("pal-name").textContent = BUDDY_NAME[kind];
-    $("pal").setAttribute("aria-label", BUDDY_NAME[kind]);
-    palBot.setAttribute("aria-label", BUDDY_NAME[mainKind()] + " 쓰다듬기");
-    palCat.setAttribute("aria-label", "냥이 쓰다듬기");
-    document.querySelectorAll("#friends button").forEach(b => b.setAttribute("aria-pressed", b.dataset.buddy === kind));
+  const PIG_SVG = `<g class="acc acc-4"><path class="wing" d="M40 104 q-34 -16 -30 12 q14 6 30 -4 z M80 104 q34 -16 30 12 q-14 6 -30 -4 z"/></g>
+    <path class="tail-out" d="M82 116 q13 2 11 -8 q-2 -6 -7 -2 q-3 5 4 6"/><path class="tail-in" d="M82 116 q13 2 11 -8 q-2 -6 -7 -2 q-3 5 4 6"/>
+    <path class="ear" d="M20 42 L17 11 L47 26 Z"/><path class="ear" d="M100 42 L103 11 L73 26 Z"/>
+    <path class="ear-in" d="M24 33 L23 19 L38 26 Z"/><path class="ear-in" d="M96 33 L97 19 L82 26 Z"/>
+    <rect class="head" x="14" y="22" width="92" height="68" rx="32"/>
+    <g class="face face-happy"><path class="eyes" d="M36 50 q6 -8 12 0 M72 50 q6 -8 12 0"/><path d="M54 79 q6 5 12 0"/></g>
+    <g class="face face-wow"><circle cx="42" cy="48" r="5"/><circle cx="78" cy="48" r="5"/><path d="M55 76 v8 h10 v-8 M55 80 h10"/></g>
+    <g class="face face-sad"><path d="M36 46 l11 4 M84 46 l-11 4 M54 82 q6 -5 12 0"/><path class="tear" d="M40 55 q-3 5 0 7 q3 -2 0 -7 z"/></g>
+    <ellipse class="snout" cx="60" cy="64" rx="14" ry="9.5"/>
+    <ellipse class="nostril" cx="55" cy="64" rx="2.2" ry="3.2"/><ellipse class="nostril" cx="65" cy="64" rx="2.2" ry="3.2"/>
+    <ellipse class="cheek" cx="29" cy="65" rx="6" ry="3.5"/><ellipse class="cheek" cx="91" cy="65" rx="6" ry="3.5"/>
+    <path class="arm" d="M40 100 L22 80 M80 100 L98 80"/>
+    <circle class="hand" cx="20" cy="77" r="6"/><circle class="hand" cx="100" cy="77" r="6"/>
+    <rect class="body" x="38" y="90" width="44" height="38" rx="16"/>
+    <path class="heart" d="M60 118 l-8 -8 a4.5 4.5 0 0 1 8 -5 a4.5 4.5 0 0 1 8 5 z"/>
+    <g class="acc acc-2"><circle class="petal" cx="30" cy="13" r="3.6"/><circle class="petal" cx="35" cy="17" r="3.6"/><circle class="petal" cx="33" cy="23" r="3.6"/><circle class="petal" cx="27" cy="23" r="3.6"/><circle class="petal" cx="25" cy="17" r="3.6"/><circle class="pistil" cx="30" cy="18.5" r="2.8"/></g>
+    <g class="acc acc-3"><path class="bow" d="M60 93 l-11 -6 v12 z M60 93 l11 -6 v12 z"/><circle class="bow-knot" cx="60" cy="93" r="3"/></g>
+    <g class="acc acc-5"><path class="crown" d="M45 25 l3 -12 l7 6 l5 -9 l5 9 l7 -6 l3 12 z"/></g>`;
+  const FRIEND = {
+    robot: { name: "삐익이", svg: ROBOT_SVG },
+    cat: { name: "냥이", svg: CAT_SVG },
+    pig: { name: "꿀꿀이", svg: PIG_SVG },
+  };
+  function makeBot(kind) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 120 140");
+    svg.setAttribute("class", "bot " + kind);
+    svg.dataset.kind = kind;
+    svg.innerHTML = FRIEND[kind].svg;
+    return svg;
+  }
+  // 튀어나오는 친구들: 삐익이는 원래 있던 것, 냥이·꿀꿀이는 복제해서 만듦
+  const POPS = { robot: $("buddy") };
+  $("buddy-bot").classList.add("robot"); $("buddy-bot").dataset.kind = "robot";
+  for (const k of ["cat", "pig"]) {
+    const el = $("buddy").cloneNode(true);
+    el.removeAttribute("id");
+    el.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+    el.querySelector(".bot").replaceWith(makeBot(k));
+    el.hidden = true;
+    document.body.append(el);
+    POPS[k] = el;
+  }
+  document.querySelectorAll("#friends button").forEach(b => b.querySelector("svg").replaceWith(makeBot(b.dataset.buddy)));
+  function applyFriends() {
+    $("pal-bots").replaceChildren(...friends.map(k => {
+      const svg = makeBot(k);
+      svg.setAttribute("role", "button");
+      svg.setAttribute("aria-label", FRIEND[k].name + " 쓰다듬기");
+      svg.addEventListener("click", pet);
+      return svg;
+    }));
+    $("pal").classList.toggle("group", friends.length > 1);
+    $("pal").classList.toggle("trio", friends.length > 2);
+    const names = friends.map(k => FRIEND[k].name);
+    $("pal-name").textContent = names.join(friends.length > 2 ? "·" : " & ");
+    $("pal").setAttribute("aria-label", names.join(", "));
+    document.querySelectorAll("#friends button").forEach(b => b.setAttribute("aria-pressed", friends.includes(b.dataset.buddy)));
   }
   document.querySelectorAll("#friends button").forEach(b => b.onclick = () => {
-    applyBuddy(b.dataset.buddy);
-    try { localStorage.setItem(BKEY, b.dataset.buddy); } catch {}
+    const k = b.dataset.buddy;
+    if (friends.includes(k)) { if (friends.length === 1) return; friends = friends.filter(x => x !== k); }
+    else friends = KINDS.filter(x => friends.includes(x) || x === k);
+    try { localStorage.setItem(BKEY, JSON.stringify(friends)); } catch {}
+    applyFriends();
     paintPal();
-    pet(); // 새 친구가 인사
+    const greet = $("pal-bots").querySelector(`[data-kind="${friends.includes(k) ? k : friends[0]}"]`);
+    pet({ currentTarget: greet }); // 새로 온 친구가 인사
   });
-  applyBuddy(buddyKind);
+  applyFriends();
 
   rollover();
   paintNoti();
