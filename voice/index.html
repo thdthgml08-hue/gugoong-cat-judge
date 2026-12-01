@@ -661,7 +661,10 @@
     var avgNote = noteInfo(avg);
 
     lines.push("[쿠아의 귀] 목소리 분석 " + dur.toFixed(0) + "초");
-    lines.push("평균 음높이: " + Math.round(avg) + "Hz (" + avgNote.ko + avgNote.oct + " / " + avgNote.en + avgNote.oct + " 근처)");
+    var avgTag = (Math.abs(avgNote.cents) <= 30)
+      ? " (" + avgNote.ko + avgNote.oct + " " + avgNote.en + avgNote.oct + " 근처)"
+      : " (음과 음 사이)";
+    lines.push("평균 음높이: " + Math.round(avg) + "Hz" + avgTag);
 
     if (S.maxF > 0 && isFinite(S.minF)){
       var semi = 12 * Math.log2(S.maxF / S.minF);
@@ -672,13 +675,17 @@
     }
 
     if (S.notes.length){
-      var seq = [];
-      for (var i = 0; i < S.notes.length; i++){
+      var seq = [], counts = {}, bestName = "", bestN = 0, i, key;
+      for (i = 0; i < S.notes.length; i++){
         var nt = S.notes[i];
-        seq.push(nt.ko + nt.oct);
+        key = nt.ko + nt.oct;
+        counts[key] = (counts[key] || 0) + 1;
+        if (counts[key] > bestN){ bestN = counts[key]; bestName = key; }
+        seq.push(key);
         if (seq.length >= 16){ seq.push("…"); break; }
       }
-      lines.push("잡은 음: " + seq.join(" "));
+      var extra = (S.notes.length >= 3) ? " (가장 많이 낸 음: " + bestName + ")" : "";
+      lines.push("잡은 음: " + seq.join(" ") + extra);
     } else {
       lines.push("잡은 음: 아직 없어 (한 음을 0.3초 넘게 길게 내 보면 잡혀)");
     }
