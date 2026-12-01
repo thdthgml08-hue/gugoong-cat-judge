@@ -13,6 +13,7 @@
     --me:#2d2650;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  [hidden]{display:none !important;}
   html,body{height:100%;margin:0;}
   body{
     background:
@@ -796,9 +797,9 @@
       }
 
       if (!points.length) {
-        ctx.fillStyle = "rgba(162,154,192,.6)";
+        ctx.fillStyle = "rgba(162,154,192,.65)";
         ctx.font = "11.5px -apple-system, sans-serif";
-        ctx.fillText("‘분석 시작’을 누르면 여기에 음높이 선이 그려진다", 10, h / 2);
+        ctx.fillText("‘분석 시작’을 누르면 여기에 음높이 선이 그려진다", 10, h * 0.36);
         return;
       }
 
