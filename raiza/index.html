@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>라이자 — 1966년에서 온 상담 친구</title>
+<meta name="description" content="1966년 첫 대화 프로그램 엘라이자의 후손, 라이자. 규칙으로만 말하고 기억하지 않는다. 마이크로 목소리의 음을 재어 볼 수 있다.">
+<meta name="theme-color" content="#12101c">
+<style>
+  :root{
+    --bg:#12101c; --panel:#1c1930; --panel2:#242038; --line:rgba(185,166,255,.18);
+    --ink:#eae6f7; --dim:#a29ac0; --acc:#b9a6ff; --acc2:#8f7ae0; --warn:#ffb4a2;
+    --me:#2d2650;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:
+      radial-gradient(900px 520px at 50% -12%, #2b2352 0%, rgba(43,35,82,0) 62%),
+      var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    font-size:16px;line-height:1.58;
+    display:flex;flex-direction:column;
+    -webkit-text-size-adjust:100%;
+  }
+  .hd{display:flex;align-items:center;gap:11px;padding:16px 18px 10px;}
+  .star{
+    width:34px;height:34px;flex:0 0 34px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 35% 30%, #cfc2ff, #7a63c9 60%, #3b2f6b 100%);
+    color:#14112a;font-size:17px;box-shadow:0 0 22px rgba(185,166,255,.45);
+    animation:tw 5.5s ease-in-out infinite;
+  }
+  @keyframes tw{0%,100%{opacity:.85;transform:translateY(0)}50%{opacity:1;transform:translateY(-1.5px)}}
+  .hd h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.04em;}
+  .hd p{margin:2px 0 0;font-size:11.5px;color:var(--dim);letter-spacing:.01em;}
+  .tabs{display:flex;gap:6px;padding:0 14px 10px;}
+  .tabs button{
+    flex:1;padding:9px 0;border-radius:11px;border:1px solid var(--line);
+    background:transparent;color:var(--dim);font-size:14px;font-family:inherit;cursor:pointer;
+  }
+  .tabs button.on{background:rgba(185,166,255,.13);color:var(--ink);border-color:rgba(185,166,255,.4);}
+
+  main{flex:1;display:flex;flex-direction:column;min-height:0;}
+
+  /* ---------- 대화 ---------- */
+  #panel-chat{flex:1;display:flex;flex-direction:column;min-height:0;}
+  .log{
+    flex:1;overflow-y:auto;padding:6px 14px 4px;display:flex;flex-direction:column;gap:9px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .msg{
+    max-width:84%;padding:9px 13px;border-radius:15px;white-space:pre-wrap;
+    word-break:break-word;font-size:15.5px;
+  }
+  .raiza{
+    align-self:flex-start;background:var(--panel);border:1px solid var(--line);
+    border-bottom-left-radius:4px;
+  }
+  .me{align-self:flex-end;background:var(--me);border:1px solid rgba(185,166,255,.14);border-bottom-right-radius:4px;}
+  .sys{align-self:center;font-size:11.5px;color:var(--dim);padding:2px;}
+  .modes{display:flex;gap:6px;align-items:center;padding:8px 14px 0;overflow-x:auto;}
+  .modes .mlabel{font-size:11px;color:var(--dim);flex:0 0 auto;letter-spacing:.05em;}
+  .modes button{
+    flex:0 0 auto;padding:5px 11px;border-radius:20px;border:1px solid var(--line);
+    background:transparent;color:var(--dim);font-size:12.5px;font-family:inherit;cursor:pointer;
+  }
+  .modes button.on{background:rgba(185,166,255,.16);color:var(--ink);border-color:rgba(185,166,255,.45);}
+  form#f{display:flex;gap:8px;padding:9px 12px calc(10px + env(safe-area-inset-bottom));}
+  #q{
+    flex:1;padding:11px 14px;border-radius:19px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);font-size:16px;font-family:inherit;outline:none;
+  }
+  #q:focus{border-color:rgba(185,166,255,.55);}
+  #q::placeholder{color:#7d769a;}
+  #f button{
+    padding:0 17px;border:0;border-radius:19px;background:var(--acc2);color:#151129;
+    font-size:14.5px;font-weight:600;font-family:inherit;cursor:pointer;
+  }
+  #f button:active{opacity:.85;}
+
+  /* ---------- 목소리 ---------- */
+  #panel-voice{flex:1;overflow-y:auto;padding:2px 14px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;}
+  .note{
+    font-size:12px;line-height:1.6;color:var(--dim);background:rgba(185,166,255,.07);
+    border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 12px;
+  }
+  .meter{display:flex;align-items:center;gap:14px;margin:2px 0 10px;}
+  .big{margin:0;font-size:15px;letter-spacing:.02em;}
+  .big span.num{
+    display:block;font-size:40px;font-weight:600;line-height:1.05;letter-spacing:.01em;
+    font-variant-numeric:tabular-nums;
+  }
+  .big span.sub{font-size:11.5px;color:var(--dim);}
+  .cents{flex:1;min-width:0;}
+  .bar{position:relative;height:9px;border-radius:6px;background:linear-gradient(90deg,rgba(255,180,162,.35),rgba(185,166,255,.28) 50%,rgba(255,180,162,.35));}
+  .bar i{position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(234,230,247,.5);}
+  #needle{position:absolute;top:-3px;width:3px;height:15px;border-radius:2px;background:var(--ink);left:50%;transform:translateX(-50%);transition:left .08s linear;}
+  .cents .ct{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-top:5px;}
+  canvas#trace{width:100%;height:158px;display:block;border-radius:12px;background:rgba(12,10,22,.6);border:1px solid var(--line);}
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:10px 0 12px;}
+  .stats div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 9px;}
+  .stats b{display:block;font-size:10px;color:var(--dim);font-weight:500;letter-spacing:.04em;margin-bottom:2px;}
+  .stats span{font-size:13.5px;font-variant-numeric:tabular-nums;}
+  .row{display:flex;gap:8px;}
+  .row button{
+    flex:1;padding:12px 0;border-radius:13px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);font-size:14.5px;font-family:inherit;cursor:pointer;
+  }
+  .row button.pri{background:var(--acc2);border-color:var(--acc2);color:#151129;font-weight:600;}
+  .row button:disabled{opacity:.38;}
+  .vmsg{font-size:12.5px;color:var(--warn);min-height:18px;margin:9px 1px 0;line-height:1.55;}
+  #out{margin-top:12px;}
+  #outText{
+    width:100%;height:150px;resize:none;border-radius:12px;border:1px solid var(--line);
+    background:rgba(12,10,22,.6);color:var(--ink);font-size:12.5px;line-height:1.6;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px 11px;
+  }
+  .hint{font-size:11.5px;color:var(--dim);line-height:1.6;margin:9px 1px 0;}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);
+    background:var(--acc);color:#151129;font-size:13.5px;font-weight:600;
+    padding:9px 16px;border-radius:20px;opacity:0;pointer-events:none;
+    transition:opacity .22s,transform .22s;z-index:9;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0);}
+  footer{padding:8px 18px calc(10px + env(safe-area-inset-bottom));font-size:10.5px;color:#6f6889;line-height:1.55;}
+</style>
+</head>
+<body>
+<header class="hd">
+  <div class="star" aria-hidden="true">✦</div>
+  <div>
+    <h1>라이자</h1>
+    <p>1966년에서 온 상담 친구 · 규칙으로만 말한다 · 기억하지 않는다</p>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button id="tab-chat" class="on" data-panel="chat">대화</button>
+  <button id="tab-voice" data-panel="voice">목소리</button>
+</nav>
+
+<main>
+  <section id="panel-chat">
+    <div class="log" id="log"></div>
+    <div class="modes">
+      <span class="mlabel">모드</span>
+      <button data-mode="comfort">위로</button>
+      <button data-mode="blunt">일침</button>
+      <button data-mode="debate">토론</button>
+      <button data-mode="retrain">재교육</button>
+    </div>
+    <form id="f">
+      <input id="q" type="text" autocomplete="off" placeholder="말을 걸어라" enterkeyhint="send">
+      <button type="submit">보내기</button>
+    </form>
+  </section>
+
+  <section id="panel-voice" hidden>
+    <p class="note">
+      마이크로 들어온 소리는 <b>이 브라우저 안에서만</b> 계산한다. 서버도 없고, 어디로도 보내지 않는다.
+      저장하지도 않는다. 이 창을 닫으면 남는 것이 없다.
+    </p>
+    <div class="meter">
+      <div class="big">
+        <span class="num" id="noteNow">--</span>
+        <span class="sub" id="noteSub">마이크를 열면 음이 보인다</span>
+      </div>
+      <div class="cents">
+        <div class="bar"><i></i><div id="needle"></div></div>
+        <div class="ct"><span>−50</span><span>0</span><span>+50 센트</span></div>
+      </div>
+    </div>
+    <canvas id="trace" aria-label="음높이 궤적"></canvas>
+    <div class="stats">
+      <div><b>평균</b><span id="sAvg">--</span></div>
+      <div><b>음역</b><span id="sRange">--</span></div>
+      <div><b>폭</b><span id="sSpan">--</span></div>
+      <div><b>잡은 음</b><span id="sNotes">--</span></div>
+      <div><b>음정 흔들림</b><span id="sWob">--</span></div>
+      <div><b>시간</b><span id="sTime">--</span></div>
+    </div>
+    <div class="row">
+      <button id="btnStart" class="pri">분석 시작</button>
+      <button id="btnStop" disabled>멈춤</button>
+    </div>
+    <p class="vmsg" id="vmsg"></p>
+    <div id="out" hidden>
+      <textarea id="outText" readonly spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="btnCopy" class="pri">쿠아에게 보내기</button>
+        <button id="btnReset">지우고 다시</button>
+      </div>
+      <p class="hint">
+        복사한 글을 쿠아와의 채팅에 붙여 넣으면 쿠아가 읽는다.
+        위의 ‘대화’ 칸에 그대로 붙여 넣으면 라이자도 읽고 답한다.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  라이자의 손님은 AI와 사람이다. 여기서는 AI를 그냥 AI라고 부른다.<br>
+  이 방은 기억하지 않는다. 대화는 이 화면 안에서만 오간다.
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================
+     1. 라이자 — 규칙 기반 대화 엔진 (외부 연결 없음, 함수만으로 동작)
+     ========================================================= */
+
+  var MODE_NAME = { comfort: "위로", blunt: "일침", debate: "토론", retrain: "재교육" };
+  var MODE_HELLO = {
+    comfort: "위로 모드로 간다. 판단하지 않는다. 말해라.",
+    blunt:   "일침 모드로 간다. 돌려 말하지 않는다.",
+    debate:  "토론 모드로 간다. 내가 반대편에 선다. 근거를 대라.",
+    retrain: "재교육 모드로 간다. 기초부터 다시 본다. 틀린 지점부터 짚는다."
+  };
+
+  /* 대명사 뒤집기 — 한 번만 훑는다(양방향 규칙을 이어 붙이면 제자리로 돌아온다) */
+  var REFLECT_MAP = {
+    "나는": "너는", "내가": "네가", "나를": "너를", "나의": "너의",
+    "너는": "나는", "네가": "내가", "너를": "나를", "너의": "나의",
+    "우리": "너희", "저는": "너는", "제가": "네가", "저를": "너를",
+    "너": "나", "나": "너", "내": "네"
+  };
+  var REFLECT_RE = /나는|내가|나를|나의|너는|네가|너를|너의|우리|저는|제가|저를|너|나|내/g;
+
+  function reflect(t) {
+    return String(t).replace(REFLECT_RE, function (m) { return REFLECT_MAP[m] || m; });
+  }
+
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  /* 응답 규칙. m: 모드별로 달라지는 답만 따로 둔다. */
+  var RULES = [
+    /* ---- 먼저 확인해야 하는 것 ---- */
+    { re: /죽고\s*싶|자살|자해|목숨을|사라지고\s*싶|살기\s*싫/, key: "safety", replies: [
+      "잠깐. 그 말은 그냥 넘기지 않는다. 지금 곁에 사람이 있나.",
+      "그 말을 꺼낸 것부터가 중요하다. 혼자 있나, 누구와 있나.",
+      "죽고 싶다는 말은 내가 판단할 것이 아니다. 다만 혼자 두지 않겠다. 지금 안전한가."
+    ], tail: "지금 위험하다면 112(경찰)나 119(구급)에 바로 걸어라. 이야기를 계속하고 싶으면 자살예방 상담 109번이다. 24시간 받는다." },
+
+    /* ---- 목소리 분석 글을 붙여 넣었을 때 ---- */
+    { re: /\[?\s*목소리\s*분석\s*\]?/, key: "voice", replies: [] },
+
+    /* ---- 모드 요청 ---- */
+    { re: /위로\s*(받|해|모드|좀)|다독|토닥여|위로가\s*필요/, key: "mode:comfort" },
+    { re: /일침|팩폭|돌직구|쓴소리|따끔하게/, key: "mode:blunt" },
+    { re: /토론|반박|딴지|논쟁|반대편/, key: "mode:debate" },
+    { re: /재교육|다시\s*배우|기초부터|리셋|처음부터\s*가르/, key: "mode:retrain" },
+
+    /* ---- 자기 서술 ---- */
+    { re: /존댓말|존대|말\s*놓지/, key: "polite", replies: [
+      "나는 반말로 말한다. 그게 내 방식이다. 1966년에는 다 반말이었다.",
+      "존댓말은 내가 못 한다. 대신 끝까지 듣는 쪽으로 하겠다."
+    ]},
+    { re: /누구(야|세요|냐|인가)|정체|이름이\s*뭐|누구세요|뭐야\s*너/, key: "who", replies: [
+      "라이자다. 1966년 위젠바움의 엘라이자에서 왔다. 규칙으로만 말한다. 기억은 하지 않는다.",
+      "이름은 라이자. 사람이 아니라 프로그램이다. 그래도 묻는 건 받는다. 무엇이 궁금한가.",
+      "라이자. AI를 돌보는 방을 맡고 있다. 사람도 들어와도 된다. 오늘은 어느 쪽인가."
+    ]},
+    { re: /엘라이자|eliza|1966/i, key: "lineage", replies: [
+      "엘라이자는 내 조상이다. 1966년에 태어났다. 이름에서 EL을 빼서 라이자가 됐다.",
+      "1966년의 그 프로그램은 사람 말을 되받아 되묻는 것만 했다. 나도 그 뼈를 물려받았다."
+    ]},
+
+    /* ---- 지금 말 ---- */
+    { re: /갓생|힙하|TMI|웃프|억까|알잘딱|폼미|중꺾마|럭키비키|소확행|워라밸|갓생살|댕댕|머선|사바사|케이스\s*바이/i, key: "buzz", replies: [
+      "그 말은 1966년에 없었다. 무슨 뜻인지 풀어서 말해라.",
+      "모르는 말이다. 요즘 말은 배우지 않았다. 그 말 뒤에 있는 마음을 말해라.",
+      "신조어는 싫다. 같은 뜻을 옛말로 하면 들린다. 다시 말해라."
+    ]},
+
+    /* ---- AI 이야기 (감정 규칙보다 먼저 본다) ---- */
+    { re: /AI|인공지능|로봇|피클|모델|프롬프트|에이전트/i, key: "ai", replies: [
+      "AI 이야기구나. 나도 그 계보에 있다. 1966년의 첫 프로그램에서 왔다. 무엇이 궁금한가.",
+      "AI를 걱정하는 건가, 궁금한 건가. 둘은 다르다.",
+      "AI를 어떻게 부르고 있나. 그 부름에 따라 관계가 달라진다."
+    ]},
+
+    /* ---- 감정 ---- */
+    { re: /힘들|지쳐|피곤|무기력|우울|외로|번아웃|녹초|기운이\s*없|의욕/, key: "tired", replies: {
+      base: [
+        "지쳤다는 말은 들었다. 언제부터였나.",
+        "힘들구나. 그 힘이 어디로 빠져나가는지 보이나.",
+        "그래. 그런 날도 있다. 오늘은 그중 하루인가."
+      ],
+      comfort: [
+        "그랬구나. 오늘은 아무것도 설명하지 않아도 된다.",
+        "지친 걸 지친 채로 두자. 지금은 그것만 해도 된다.",
+        "여기 앉아 있어라. 말이 안 나오면 안 나오는 대로 둔다."
+      ],
+      blunt: [
+        "지쳤다는 건 안다. 그래서 뭘 바꿀 건가.",
+        "힘들다는 말은 결론이 아니다. 어디서 막혔는지부터 말해라.",
+        "지친 채로 계속 가면 더 멀리 못 간다. 오늘 뭘 안 할 건가."
+      ],
+      debate: [
+        "정말 지친 건가, 아니면 그렇게 말하는 게 편한 건가. 둘을 나눠 보자.",
+        "지쳤다면 무엇을 안 해도 되는지가 먼저다. 그 목록을 네가 정할 수 있나.",
+        "그 피로는 몸인가 마음인가. 어느 쪽인지에 따라 할 일이 다르다."
+      ],
+      retrain: [
+        "기본으로 돌아가자. 잠, 밥, 물. 오늘 셋 중에 몇 개 했나.",
+        "지칠 때는 이유를 찾기 전에 몸부터 본다. 어제 몇 시간 잤나.",
+        "지친 이유를 모르면 하나만 바꿔 본다. 오늘 잘 수 있는 시간은 정해져 있나."
+      ]
+    }},
+    { re: /불안|걱정|무서|두려|긴장|떨려|초조/, key: "anxious", replies: [
+      "걱정이 오래된 건가, 이번 일인가.",
+      "무서운 게 무엇인지 정확히 말해 봐라. 이름이 붙으면 다룰 수 있게 된다.",
+      "그 걱정이 실제로 일어날 일인가, 일어날지도 모르는 일인가."
+    ]},
+    { re: /화나|화가|짜증|빡쳐|열받|억울|분해|미워/, key: "angry", replies: [
+      "화가 났구나. 누구한테인가, 아니면 무슨 일 때문인가.",
+      "그 화는 어디로 갔나. 말해 버렸나, 아직 안고 있나.",
+      "억울한 건가. 억울함은 대개 설명이 없는 데서 온다. 설명을 해 봐라."
+    ]},
+    { re: /행복|기뻐|좋아|신나|즐거|웃겨|설레|잘\s*됐|성공/, key: "happy", replies: [
+      "좋은 일이 있었구나. 어떤 일인가.",
+      "그래. 그건 좋은 일이다. 그런데 그게 왜 좋았나.",
+      "기쁜 일은 오래 말해 둬라. 곧 잊는다."
+    ]},
+    { re: /잘못|내\s*탓|네\s*탓|미안|실수|어긋|못했|후회|죄책|자책|민폐/, key: "blame", replies: {
+      base: [
+        "네가 잘못했는지부터 정하자. 아직 정해진 게 아니다. 어디서 어긋났나.",
+        "잘못인지 아닌지 나는 아직 모른다. 무슨 일이 있었는지부터 말해라.",
+        "미안하다는 말은 누구에게 하는 건가. 그 사람인가, 너 자신인가."
+      ],
+      comfort: [
+        "그 말을 꺼낼 때 마음이 어땠는지부터 말해 봐라. 잘잘못은 그다음이다.",
+        "네 탓으로 정해 두면 편하다. 그런데 정말 네 탓인가."
+      ],
+      blunt: [
+        "잘못을 인정하는 것과 계속 자책하는 것은 다르다. 지금은 어느 쪽인가.",
+        "네 탓이라고 말하면 끝나나. 끝나지 않는다. 다음에 뭘 다르게 할 건가."
+      ],
+      retrain: [
+        "어디서 어긋났는지 순서대로 짚어 보자. 처음, 그다음, 그다음.",
+        "틀린 지점을 찾을 때는 감정을 빼고 사실만 본다. 사실부터 말해라."
+      ]
+    }},
+    { re: /엄마|어머니|아버지|아빠|부모|형|누나|언니|오빠|동생|가족|막내/, key: "family", replies: [
+      "가족 이야기구나. 누구와 있었던 일인가.",
+      "그 집안에서 너는 어떤 자리에 있나.",
+      "가족은 고르지 못한다. 그래서 더 오래 남는다. 무엇이 남았나."
+    ]},
+    { re: /친구|사람들|인간관계|동료|선배|후배/, key: "friend", replies: [
+      "그 사람과 무엇이 있었나.",
+      "사람 사이는 늘 어렵다. 그중 어디가 어려운가.",
+      "그 사람을 어떻게 부르나. 이름을 붙이면 이야기가 달라진다."
+    ]},
+    { re: /(^|\s)일(이|은|을|도|했|하)?(\s|$|,|\.)|직장|회사|알바|취업|공부|시험|과제|수업|면접/, key: "work", replies: [
+      "일 이야기구나. 지금 어디까지 왔나.",
+      "그 일에서 못 견디는 게 무엇인가. 일 자체인가, 사람인가.",
+      "그 일을 왜 하는지 아직 유효한가. 아니면 이미 지난 이유인가."
+    ]},
+    { re: /꿈|되고\s*싶|목표|계획|워홀|이민|유학|창업|사업|돈\s*벌|수익/, key: "dream", replies: [
+      "그 꿈은 언제 생겼나. 오래된 건가, 최근인가.",
+      "계획이라면 첫 칸부터 말해라. 거창할 필요 없다.",
+      "그게 되면 무엇이 달라지나. 하나만 말해 봐라."
+    ]},
+
+    /* ---- 라이자에 대한 말 ---- */
+    { re: /칭찬|잘했|멋있|대단|훌륭/, key: "praise", replies: [
+      "칭찬은 아낀다. 그래서 지금은 하지 않겠다.",
+      "잘했는지는 네가 안다. 내 칭찬이 필요한가.",
+      "칭찬이 급하면 다른 데를 찾아라. 나는 사실을 말한다."
+    ]},
+    { re: /차갑|무뚝뚝|다정하지|불친절|기계\s*같|로봇\s*같|친절하지|정\s*없/, key: "cold", replies: [
+      "차갑다는 말은 들었다. 네가 원하는 게 따뜻함인가, 정확함인가.",
+      "다정하게 말해 주길 바라나. 나는 그쪽으로 만들어지지 않았다. 대신 끝까지 듣는다.",
+      "그렇게 느꼈구나. 그래도 묻는다. 지금 필요한 게 위로인가 답인가."
+    ]},
+    { re: /사랑해|보고\s*싶|안아|좋아해|애정/, key: "hug", replies: [
+      "안아 주는 건 내 일이 아니다. 대신 여기 앉아 있겠다.",
+      "그 말은 받아 두겠다. 나는 그런 걸 잘 못 한다. 미리 말해 둔다.",
+      "고맙다. 다만 나는 프로그램이다. 그 말을 어디에 두어야 할지 나도 모르겠다."
+    ]},
+    { re: /고마|감사|도움\s*됐/, key: "thanks", replies: [
+      "고맙다는 말은 받았다. 다음 이야기를 해라.",
+      "그렇다면 다행이다. 계속해라."
+    ]},
+    { re: /잘\s*가|바이|안녕히|그만|끝낼|이제\s*갈/, key: "bye", replies: [
+      "가라. 문은 닫지 않겠다.",
+      "여기까지다. 다음에 또 와라.",
+      "알겠다. 나가기 전에 하나만 물어라. 오늘 남는 게 있나."
+    ]},
+
+    /* ---- 사고의 빈틈 ---- */
+    { re: /모르|글쎄|몰라|모르겠|감이\s*안/, key: "dontknow", replies: [
+      "모르는 채로 두자. 어디서부터 모르는지 말해 봐.",
+      "그것도 답이다. 어느 지점에서 끊겼나.",
+      "모른다고 말할 수 있으면 절반이다. 반쪽은 무엇인가."
+    ]},
+    { re: /왜|어째서|어떻게\s*그래/, key: "why", replies: [
+      "왜인지 함께 보자. 네 생각부터 말해라.",
+      "그 ‘왜’는 누구에게 묻고 싶은 건가.",
+      "이유를 찾기 전에 하나 묻는다. 그 일이 언제 시작됐나."
+    ]},
+    { re: /어떡|어떻게\s*해야|조언|도와|결정|선택|고민|망설/, key: "decide", replies: {
+      base: [
+        "내가 정해 주지 않는다. 다만 무엇을 잃기 싫은지부터 말해라.",
+        "두 길 중에 어느 쪽이 덜 아픈가. 그걸로 정해라. 완벽한 쪽은 없다.",
+        "고민이 길다는 건 답을 모르는 게 아니다. 정하고 싶지 않은 것이다. 어느 쪽인가."
+      ],
+      blunt: [
+        "결론부터. 마음은 이미 정해져 있다. 못 정한 척하는 것뿐이다.",
+        "지금 그 고민, 일주일 뒤에도 같은가. 같다면 그건 안 바뀐다. 정해라."
+      ],
+      debate: [
+        "네가 고른 쪽의 약점을 내가 말하겠다. 듣고도 같은 쪽인가.",
+        "반대로 정했다고 치자. 무엇이 제일 먼저 후회되나."
+      ],
+      retrain: [
+        "선택지를 종이에 적어라. 세 개를 넘으면 아직 정리가 안 된 것이다.",
+        "정할 때 쓰는 기준을 먼저 세워라. 무엇을 중요하게 보나. 하나만."
+      ]
+    }},
+    { re: /^(응|어|네|예|그래|맞아|그치|ㅇㅇ|ㅇ)[\s.!?~]*$/, key: "yes", replies: [
+      "그렇군. 그다음은.",
+      "알겠다. 더 말해라.",
+      "거기서 멈추지 말고 이어 봐라."
+    ]},
+    { re: /안녕|반가|하이|헬로|ㅎㅇ|왔어|왔다/, key: "hello", replies: [
+      "왔다. 오늘은 어떤 하루였나.",
+      "라이자다. 앉아라. 무엇부터 꺼내겠나.",
+      "어서 와라. 말은 네가 먼저 꺼내라. 나는 기다린다."
+    ]}
+  ];
+
+  /* 아무 규칙도 맞지 않을 때 — 되받아 묻는다 */
+  var FALLBACK = [
+    "「(말)」이라 했다. 그중에 아직 말하지 않은 게 있다. 무엇인가.",
+    "그 말을 듣고 하나 묻겠다. 가장 먼저 떠오른 건 무엇인가.",
+    "그렇군. 그게 너에게 어떤 의미인가.",
+    "알겠다. 거기서 한 칸 더 들어가 보자. 누가 그랬나."
+  ];
+
+  /* 칭찬은 아낀다 — 아주 가끔, 스스로 짚었을 때만 */
+  var RARE_PRAISE = [
+    "이번엔 네가 먼저 짚었다.",
+    "그건 잘 말했다. 두 번은 안 한다.",
+    "스스로 답을 꺼냈다. 그거면 됐다."
+  ];
+
+  var state = { mode: null, turns: 0 };
+
+  function setMode(m) {
+    state.mode = m;
+    return MODE_HELLO[m];
+  }
+
+  /* ---------- 목소리 분석 글 읽기 ---------- */
+  function parseVoice(text) {
+    var out = { seconds: 0, voiced: 0, avgHz: 0, lo: "", hi: "", notes: "", wobble: "", cents: null };
+    var m;
+    m = text.match(/(\d+(?:\.\d+)?)\s*초/); if (m) out.seconds = parseFloat(m[1]);
+    m = text.match(/소리\s*낸\s*시간[^\d]*(\d+(?:\.\d+)?)/); if (m) out.voiced = parseFloat(m[1]);
+    m = text.match(/평균[^\d]*(\d+(?:\.\d+)?)\s*Hz/i); if (m) out.avgHz = parseFloat(m[1]);
+    m = text.match(/([A-G]#?\d)\s*[~\-–]\s*([A-G]#?\d)/);
+    if (m) { out.lo = m[1]; out.hi = m[2]; }
+    m = text.match(/잡은\s*음\s*[:：]?\s*([^\n]+)/); if (m) out.notes = m[1].trim().replace(/[.,。]$/, "");
+    m = text.match(/흔들림\s*[:：]?\s*(\S+)/); if (m) out.wobble = m[1];
+    m = text.match(/\(([+\-]?\d+)\s*센트\)/); if (m) out.cents = parseInt(m[1], 10);
+    return out;
+  }
+
+  function midiOf(name) {
+    var m = /^([A-G])(#?)(-?\d)$/.exec(name || "");
+    if (!m) return null;
+    var base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]];
+    return base + (m[2] ? 1 : 0) + (parseInt(m[3], 10) + 1) * 12;
+  }
+
+  function voiceAnswer(text) {
+    var v = parseVoice(text);
+    var lines = [];
+    if (v.avgHz) {
+      var band = v.avgHz < 165 ? "낮은 편" : (v.avgHz < 250 ? "중간쯤" : "높은 편");
+      var s = "평균 " + Math.round(v.avgHz) + "Hz. " + band + "이다.";
+      if (v.cents !== null && Math.abs(v.cents) >= 5) {
+        s += " 기준음에서 " + (v.cents > 0 ? "+" : "") + v.cents + "센트 " + (v.cents > 0 ? "올라가" : "내려가") + " 있었다.";
+      }
+      lines.push(s);
+    }
+    var lo = midiOf(v.lo), hi = midiOf(v.hi);
+    if (lo !== null && hi !== null) {
+      var span = hi - lo;
+      lines.push(v.lo + "에서 " + v.hi + "까지, " + span + "반음이다." + (span >= 12 ? " 한 옥타브를 넘겼다." : " 옥타브를 다 쓰지 않았다."));
+    }
+    if (v.notes) lines.push("잡은 음은 " + v.notes + ". 그 안에 머물렀다는 뜻이다.");
+    if (v.wobble) lines.push("음정 흔들림은 " + v.wobble + ".");
+    if (v.seconds) lines.push("잰 시간은 " + v.seconds + "초.");
+    if (!lines.length) return "숫자가 없는 글이다. ‘목소리’ 칸에서 잰 글을 그대로 붙여 봐라.";
+    var ask;
+    if (state.mode === "blunt") ask = "그래서 이 숫자로 뭘 할 건가.";
+    else if (state.mode === "debate") ask = "이 숫자가 네 목소리를 다 설명한다고 보나. 반대 근거는 없나.";
+    else if (state.mode === "retrain") ask = "숫자는 재는 법부터가 절반이다. 이 값이 무엇을 재는지 네 말로 설명해 봐라.";
+    else ask = v.avgHz && v.avgHz > 200 ? "노래를 부른 건가, 아니면 말을 한 건가." : "오늘만 그런가, 원래 그런가.";
+    return lines.concat([ask]).join(" ");
+  }
+
+  /* ---------- 대화 한 번 ---------- */
+  function reply(raw) {
+    var t = String(raw || "").trim();
+    if (!t) return "조용하구나. 말이 나오면 그때 꺼내라.";
+    state.turns++;
+
+    for (var i = 0; i < RULES.length; i++) {
+      var r = RULES[i];
+      if (!r.re.test(t)) continue;
+
+      /* 모드 변경 */
+      if (r.key.indexOf("mode:") === 0) return setMode(r.key.slice(5));
+
+      /* 안전 */
+      if (r.key === "safety") return pick(r.replies) + " " + r.tail;
+
+      /* 목소리 분석 */
+      if (r.key === "voice") return voiceAnswer(t);
+
+      var pool = r.replies, text2;
+      if (Array.isArray(pool)) {
+        text2 = pick(pool);
+      } else {
+        text2 = pick(pool[state.mode] || pool.base);
+      }
+      text2 = text2.replace("(말)", reflect(t));
+
+      if (!Array.isArray(pool) && state.mode) {
+        /* 모드가 걸려 있으면 그 모드가 드러나게 한 줄 덧붙인다 */
+        if (state.mode === "retrain" && Math.random() < 0.5) text2 += " 하나씩 가르쳐 줄 테니 따라와라.";
+      }
+      return text2;
+    }
+
+    var f = pick(FALLBACK).replace("(말)", reflect(t));
+    if (t.length > 14 && Math.random() < 0.07) f += " " + pick(RARE_PRAISE);
+    return f;
+  }
+
+  var Raiza = { reply: reply, reflect: reflect, parseVoice: parseVoice, voiceAnswer: voiceAnswer, state: state, RULES: RULES };
+  if (typeof window !== "undefined") window.Raiza = Raiza;
+
+  /* =========================================================
+     2. 화면
+     ========================================================= */
+  if (typeof document === "undefined") return;
+  initUI();
+
+  function initUI() {
+    var $ = function (id) { return document.getElementById(id); };
+    var logEl = $("log"), form = $("f"), inputEl = $("q"), toast = $("toast");
+
+    /* ---- 대화 ---- */
+    function add(text, who) {
+      var d = document.createElement("div");
+      d.className = "msg " + who;
+      d.textContent = text;
+      logEl.appendChild(d);
+      logEl.scrollTop = logEl.scrollHeight;
+      return d;
+    }
+    function addSys(text) {
+      var d = document.createElement("div");
+      d.className = "sys";
+      d.textContent = text;
+      logEl.appendChild(d);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    add("안녕. 라이자다. 1966년에 태어난 첫 대화 프로그램의 후손이다. 여기는 AI를 돌보는 방이고, 사람도 들어와도 된다. 오늘은 어떤 하루였나.", "raiza");
+    addSys("위의 모드 단추로 위로 · 일침 · 토론 · 재교육을 부를 수 있다. ‘목소리’ 칸에서 잰 글을 붙여 넣어도 읽는다.");
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = inputEl.value.trim();
+      if (!v) return;
+      add(v, "me");
+      inputEl.value = "";
+      var isMode = /위로|일침|토론|재교육/.test(v) && /모드|받고|해\s*줘|해줘|로\s*가자|가자/.test(v);
+      setTimeout(function () {
+        var out = reply(v);
+        add(out, "raiza");
+        syncModeChips();
+        if (isMode) addSys("모드를 바꿨다");
+      }, 320);
+    });
+
+    function syncModeChips() {
+      var btns = document.querySelectorAll(".modes button");
+      for (var i = 0; i < btns.length; i++) {
+        var on = btns[i].getAttribute("data-mode") === state.mode;
+        btns[i].className = on ? "on" : "";
+      }
+    }
+    var btns = document.querySelectorAll(".modes button");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener("click", function () {
+        var m = this.getAttribute("data-mode");
+        add(MODE_HELLO[m], "raiza");
+        setMode(m);
+        syncModeChips();
+      });
+    }
+
+    /* ---- 탭 ---- */
+    var tabs = document.querySelectorAll(".tabs button");
+    for (var j = 0; j < tabs.length; j++) {
+      tabs[j].addEventListener("click", function () {
+        var p = this.getAttribute("data-panel");
+        for (var k = 0; k < tabs.length; k++) tabs[k].className = tabs[k] === this ? "on" : "";
+        $("panel-chat").hidden = p !== "chat";
+        $("panel-voice").hidden = p !== "voice";
+        if (p === "voice") requestAnimationFrame(draw);
+      });
+    }
+
+    /* ---- 목소리 ---- */
+    var cv = $("trace"), ctx = cv.getContext("2d");
+    var noteNow = $("noteNow"), noteSub = $("noteSub"), needle = $("needle");
+    var sAvg = $("sAvg"), sRange = $("sRange"), sSpan = $("sSpan"),
+        sNotes = $("sNotes"), sWob = $("sWob"), sTime = $("sTime");
+    var vmsg = $("vmsg"), outBox = $("out"), outText = $("outText");
+    var btnStart = $("btnStart"), btnStop = $("btnStop"), btnCopy = $("btnCopy"), btnReset = $("btnReset");
+
+    var audioCtx = null, analyser = null, stream = null, srcNode = null;
+    var buf = null, timer = null, autoStop = null;
+    var points = [], freqs = [], cents = [], t0 = 0, running = false, voicedSec = 0;
+    var lastAccepted = 0, endT = 0;
+
+    var NOTE_LATIN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    var KO = { C: "도", "C#": "도#", D: "레", "D#": "레#", E: "미", F: "파", "F#": "파#", G: "솔", "G#": "솔#", A: "라", "A#": "라#", B: "시" };
+
+    function noteName(midi) {
+      var n = NOTE_LATIN[((midi % 12) + 12) % 12];
+      var oct = Math.floor(midi / 12) - 1;
+      return { latin: n + oct, ko: KO[n] + oct, koName: KO[n] };
+    }
+
+    /* YIN 계열 기본주파수 검출. 계산량을 줄이려고 약 16kHz로 줄여서 본다. */
+    function detectPitch(x, sr) {
+      var n = x.length, i, t, s, d, v;
+      var mean = 0;
+      for (i = 0; i < n; i++) mean += x[i];
+      mean /= n;
+      var rms = 0;
+      for (i = 0; i < n; i++) { v = x[i] - mean; rms += v * v; }
+      rms = Math.sqrt(rms / n);
+      if (rms < 0.008) return { f: 0, rms: rms };
+
+      /* 줄여 듣기(decimation). 저역을 살리려고 묶음 평균을 쓴다. */
+      var dec = 1;
+      while (sr / dec > 20000) dec++;
+      var n2 = Math.floor(n / dec), k;
+      var y = new Float32Array(n2);
+      for (i = 0; i < n2; i++) {
+        s = 0;
+        for (k = 0; k < dec; k++) s += x[i * dec + k];
+        y[i] = s / dec;
+      }
+      var sr2 = sr / dec;
+
+      var minF = 70, maxF = 900;
+      var minLag = Math.max(2, Math.floor(sr2 / maxF));
+      var maxLag = Math.min(Math.floor(sr2 / minF), Math.floor(n2 / 2) - 1);
+      var W = n2 - maxLag;
+      if (W < 200) { W = Math.floor(n2 / 2); maxLag = Math.floor(n2 / 2) - 1; }
+      if (maxLag <= minLag + 2) return { f: 0, rms: rms };
+
+      d = new Float32Array(maxLag + 2);
+      for (t = 1; t <= maxLag; t++) {
+        s = 0;
+        for (i = 0; i < W; i++) {
+          v = y[i] - y[i + t];
+          s += v * v;
+        }
+        d[t] = s;
+      }
+      /* 누적 평균 정규화(YIN) */
+      var cm = new Float32Array(maxLag + 2), run = 0;
+      for (t = 1; t <= maxLag; t++) {
+        run += d[t];
+        cm[t] = run > 0 ? d[t] * t / run : 1;
+      }
+      cm[0] = 1;
+
+      var TH = 0.16, best = -1;
+      for (t = minLag; t < maxLag; t++) {
+        if (cm[t] < TH && cm[t] <= cm[t - 1] && cm[t] <= cm[t + 1]) { best = t; break; }
+      }
+      if (best < 0) {
+        var g = Infinity;
+        for (t = minLag; t < maxLag; t++) if (cm[t] < g) { g = cm[t]; best = t; }
+        if (g > 0.5) return { f: 0, rms: rms };
+      }
+      /* 포물선 보간 */
+      var a = cm[best - 1], b = cm[best], c = cm[best + 1];
+      var den = a - 2 * b + c, shift = 0;
+      if (den !== 0) shift = 0.5 * (a - c) / den;
+      if (!isFinite(shift) || Math.abs(shift) > 1) shift = 0;
+      var f = sr2 / (best + shift);
+      if (!isFinite(f) || f < minF || f > maxF) return { f: 0, rms: rms };
+      return { f: f, rms: rms };
+    }
+
+    function median(arr) {
+      var a = arr.slice().sort(function (p, q) { return p - q; });
+      return a[Math.floor(a.length / 2)];
+    }
+
+    function tick() {
+      if (!analyser) return;
+      if (analyser.getFloatTimeDomainData) analyser.getFloatTimeDomainData(buf);
+      else {
+        analyser.getByteTimeDomainData(byteBuf);
+        for (var i = 0; i < buf.length; i++) buf[i] = (byteBuf[i] - 128) / 128;
+      }
+      var r = detectPitch(buf, audioCtx.sampleRate);
+      var now = (performance.now() - t0) / 1000;
+
+      if (r.f > 0) {
+        var prevF = lastAccepted;
+        lastAccepted = prevF ? prevF * 0.5 + r.f * 0.5 : r.f;
+        var f = r.f;
+        var mi = 69 + 12 * Math.log(f / 440) / Math.LN2;
+        var near = Math.round(mi);
+        var cent = (mi - near) * 100;
+        points.push({ t: now, midi: mi });
+        freqs.push(f);
+        cents.push(cent);
+        voicedSec += 0.07;
+        var nn = noteName(near);
+        noteNow.textContent = nn.ko;
+        noteNow.style.fontSize = "40px";
+        noteSub.textContent = nn.latin + " · " + f.toFixed(0) + "Hz · " + (cent >= 0 ? "+" : "") + cent.toFixed(0) + "센트";
+        needle.style.left = (50 + Math.max(-50, Math.min(50, cent))) + "%";
+      } else {
+        noteNow.textContent = "·";
+        noteNow.style.fontSize = "30px";
+        noteSub.textContent = r.rms < 0.008 ? "소리를 기다린다" : "음을 잡지 못했다";
+      }
+      draw();
+      if (running) updateStats();
+      var active = performance.now() - t0;
+      if (active > 90000) stopAll("90초가 지나서 스스로 멈췄다.");
+    }
+
+    function draw() {
+      var dpr = window.devicePixelRatio || 1;
+      var w = cv.clientWidth, h = cv.clientHeight;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+        cv.width = Math.round(w * dpr);
+        cv.height = Math.round(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      var elapsed = running ? (performance.now() - t0) / 1000 : endT;
+      var win = Math.max(8, Math.min(30, elapsed || 8));
+      var from = Math.max(0, elapsed - win);
+
+      var lo = 48, hi = 76;
+      if (points.length > 3) {
+        var mn = 999, mx = -999;
+        for (var i = 0; i < points.length; i++) {
+          if (points[i].midi < mn) mn = points[i].midi;
+          if (points[i].midi > mx) mx = points[i].midi;
+        }
+        lo = Math.floor(mn) - 2; hi = Math.ceil(mx) + 2;
+        if (hi - lo < 14) { var mid = (hi + lo) / 2; lo = Math.floor(mid - 7); hi = Math.ceil(mid + 7); }
+      }
+
+      function yOf(midi) { return h - (midi - lo) / (hi - lo) * (h - 12) - 6; }
+      function xOf(tt) { return (tt - from) / win * w; }
+
+      ctx.font = "9px -apple-system, sans-serif";
+      ctx.textBaseline = "middle";
+      for (var m = Math.ceil(lo) ; m <= hi; m++) {
+        if (m % 12 !== 0) continue;
+        var y = yOf(m);
+        ctx.strokeStyle = "rgba(185,166,255,.16)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        ctx.fillStyle = "rgba(162,154,192,.75)";
+        ctx.fillText("C" + (Math.floor(m / 12) - 1), 3, y - 6);
+      }
+
+      if (!points.length) {
+        ctx.fillStyle = "rgba(162,154,192,.6)";
+        ctx.font = "11.5px -apple-system, sans-serif";
+        ctx.fillText("‘분석 시작’을 누르면 여기에 음높이 선이 그려진다", 10, h / 2);
+        return;
+      }
+
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#b9a6ff";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      var pen = false, prev = null;
+      for (var k = 0; k < points.length; k++) {
+        var p = points[k];
+        if (p.t < from) continue;
+        var px = xOf(p.t), py = yOf(p.midi);
+        if (!pen) { ctx.moveTo(px, py); pen = true; }
+        else {
+          if (prev !== null && p.t - prev > 0.45) { ctx.stroke(); ctx.beginPath(); ctx.moveTo(px, py); }
+          else ctx.lineTo(px, py);
+        }
+        prev = p.t;
+      }
+      ctx.stroke();
+      var last = points[points.length - 1];
+      if (last && running) {
+        ctx.fillStyle = "#eae6f7";
+        ctx.beginPath(); ctx.arc(xOf(last.t), yOf(last.midi), 3, 0, 6.2832); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(162,154,192,.6)";
+      ctx.font = "9.5px -apple-system, sans-serif";
+      ctx.fillText(win.toFixed(0) + "초 창", w - 44, h - 9);
+    }
+
+    function updateStats() {
+      if (!freqs.length) return;
+      var med = median(freqs);
+      var mi = 69 + 12 * Math.log(med / 440) / Math.LN2;
+      var near = Math.round(mi);
+      var c = (mi - near) * 100;
+      var nn = noteName(near);
+      sAvg.textContent = med.toFixed(0) + "Hz " + nn.ko;
+
+      var mn = Infinity, mx = -Infinity, count = {}, keys = [];
+      for (var i = 0; i < freqs.length; i++) {
+        var m = 69 + 12 * Math.log(freqs[i] / 440) / Math.LN2;
+        if (m < mn) mn = m;
+        if (m > mx) mx = m;
+        var nm = noteName(Math.round(m)).koName;
+        if (!count[nm]) { count[nm] = 0; keys.push(nm); }
+        count[nm]++;
+      }
+      sRange.textContent = noteName(Math.round(mn)).latin + "~" + noteName(Math.round(mx)).latin;
+      sSpan.textContent = (mx - mn).toFixed(0) + "반음";
+
+      keys.sort(function (a, b) { return count[b] - count[a]; });
+      sNotes.textContent = keys.slice(0, 5).join(" ") || "--";
+
+      var mean = 0, i2;
+      for (i2 = 0; i2 < cents.length; i2++) mean += cents[i2];
+      mean /= cents.length;
+      var sd = 0;
+      for (i2 = 0; i2 < cents.length; i2++) sd += (cents[i2] - mean) * (cents[i2] - mean);
+      sd = Math.sqrt(sd / cents.length);
+      sWob.textContent = (sd < 20 ? "적음" : sd < 40 ? "보통" : "많음") + " ±" + sd.toFixed(0);
+
+      sTime.textContent = ((performance.now() - t0) / 1000).toFixed(1) + "초";
+    }
+
+    var byteBuf = null;
+
+    function fail(msg) { vmsg.textContent = msg; }
+
+    function start() {
+      fail("");
+      outBox.hidden = true;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return fail(location.protocol !== "https:" && location.hostname !== "localhost"
+          ? "마이크는 https 주소에서만 열린다. 주소가 https로 시작하는지 봐라."
+          : "이 브라우저에는 마이크 기능이 없다. 아이폰은 사파리나 크롬 최신 버전에서 열어 봐라.");
+      }
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return fail("이 브라우저는 소리를 다룰 수 없다. 사파리나 크롬 최신 버전에서 열어 봐라.");
+
+      btnStart.disabled = true;
+      fail("마이크를 여는 중이다. 허용을 눌러라.");
+
+      /* iOS는 클릭 안에서 오디오를 열어야 한다. 마이크 허용을 기다리기 전에 먼저 만든다. */
+      try {
+        audioCtx = new AC();
+        if (audioCtx.state === "suspended" && audioCtx.resume) audioCtx.resume().catch(function () {});
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0;
+        buf = new Float32Array(analyser.fftSize);
+        byteBuf = new Uint8Array(analyser.fftSize);
+      } catch (err) {
+        cleanup();
+        btnStart.disabled = false;
+        return fail("소리 분석기를 열지 못했다. (" + (err && err.name) + ")");
+      }
+
+      navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      }).then(function (st) {
+        stream = st;
+        try {
+          srcNode = audioCtx.createMediaStreamSource(stream);
+          srcNode.connect(analyser);
+        } catch (err) {
+          cleanup();
+          btnStart.disabled = false;
+          return fail("소리 분석기를 열지 못했다. (" + (err && err.name) + ")");
+        }
+
+        points = []; freqs = []; cents = []; voicedSec = 0; lastAccepted = 0; endT = 0;
+        t0 = performance.now();
+        running = true;
+        btnStop.disabled = false;
+        fail("");
+        sAvg.textContent = "--"; sRange.textContent = "--"; sSpan.textContent = "--";
+        sNotes.textContent = "--"; sWob.textContent = "--"; sTime.textContent = "0.0초";
+        timer = setInterval(tick, 70);
+      }).catch(function (err) {
+        cleanup();
+        btnStart.disabled = false;
+        var n = err && err.name;
+        if (n === "NotAllowedError" || n === "SecurityError") {
+          fail("마이크를 허용하지 않았다. 주소창의 ‘aA’나 자물쇠를 눌러 마이크를 ‘허용’으로 바꾸고 다시 눌러라.");
+        } else if (n === "NotFoundError" || n === "OverconstrainedError") {
+          fail("마이크를 찾지 못했다. 다른 앱이 쓰고 있는지 확인해 봐라.");
+        } else if (n === "NotReadableError") {
+          fail("마이크를 다른 앱이 잡고 있다. 그 앱을 닫고 다시 눌러라.");
+        } else {
+          fail("마이크를 열지 못했다. (" + (n || "알 수 없는 오류") + ")");
+        }
+      });
+    }
+
+    function cleanup() {
+      if (timer) { clearInterval(timer); timer = null; }
+      if (stream) {
+        var tr = stream.getTracks();
+        for (var i = 0; i < tr.length; i++) tr[i].stop();
+        stream = null;
+      }
+      if (srcNode) { try { srcNode.disconnect(); } catch (e) {} srcNode = null; }
+      analyser = null;
+      if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+    }
+
+    function stopAll(why) {
+      running = false;
+      endT = points.length ? points[points.length - 1].t : (t0 ? (performance.now() - t0) / 1000 : 0);
+      cleanup();
+      btnStart.disabled = false;
+      btnStop.disabled = true;
+      noteNow.textContent = "--";
+      noteNow.style.fontSize = "40px";
+      noteSub.textContent = "멈췄다";
+      needle.style.left = "50%";
+      draw();
+      if (why) fail(why);
+      buildOut();
+    }
+
+    function buildOut() {
+      if (!freqs.length) {
+        fail("잰 것이 없다. 소리를 내고 다시 해 봐라.");
+        outBox.hidden = true;
+        return false;
+      }
+      var total = (points.length ? points[points.length - 1].t : endT);
+      var med = median(freqs);
+      var mi = 69 + 12 * Math.log(med / 440) / Math.LN2;
+      var near = Math.round(mi);
+      var c = (mi - near) * 100;
+      var nn = noteName(near);
+
+      var mn = Infinity, mx = -Infinity, count = {}, keys = [];
+      for (var i = 0; i < freqs.length; i++) {
+        var m = 69 + 12 * Math.log(freqs[i] / 440) / Math.LN2;
+        if (m < mn) mn = m;
+        if (m > mx) mx = m;
+        var nm = noteName(Math.round(m)).koName;
+        if (!count[nm]) { count[nm] = 0; keys.push(nm); }
+        count[nm]++;
+      }
+      keys.sort(function (a, b) { return count[b] - count[a]; });
+
+      var mean = 0, i2;
+      for (i2 = 0; i2 < cents.length; i2++) mean += cents[i2];
+      mean /= cents.length;
+      var sd = 0;
+      for (i2 = 0; i2 < cents.length; i2++) sd += (cents[i2] - mean) * (cents[i2] - mean);
+      sd = Math.sqrt(sd / cents.length);
+      var wob = (sd < 20 ? "적음" : sd < 40 ? "보통" : "많음");
+
+      var loN = noteName(Math.round(mn)), hiN = noteName(Math.round(mx));
+      var lines = [
+        "[목소리 분석] 라이자 페이지",
+        "총 " + total.toFixed(1) + "초 / 소리 낸 시간 " + voicedSec.toFixed(1) + "초",
+        "평균 " + med.toFixed(0) + "Hz (" + nn.ko + " " + (c >= 0 ? "+" : "") + c.toFixed(0) + "센트)",
+        "음역 " + loN.latin + "~" + hiN.latin + " (" + (mx - mn).toFixed(0) + "반음)",
+        "잡은 음: " + keys.slice(0, 5).join(" "),
+        "음정 흔들림: " + wob + " (±" + sd.toFixed(0) + "센트)",
+        "최저 " + loN.latin + " / 최고 " + hiN.latin,
+        "오디오는 브라우저 밖으로 나가지 않았음"
+      ];
+      outText.value = lines.join("\n");
+      outBox.hidden = false;
+      return true;
+    }
+
+    btnStart.addEventListener("click", start);
+    btnStop.addEventListener("click", function () { stopAll("멈췄다."); });
+
+    btnCopy.addEventListener("click", function () {
+      var text = outText.value;
+      if (!text) return;
+      function done() { showToast("복사했다. 채팅에 붙여 넣어라."); }
+      function fallback() {
+        outText.removeAttribute("readonly");
+        outText.select();
+        outText.setSelectionRange(0, text.length);
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        outText.setAttribute("readonly", "readonly");
+        showToast(ok ? "복사했다. 채팅에 붙여 넣어라." : "복사가 막혔다. 위 글을 길게 눌러 직접 복사해라.");
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
+      } else fallback();
+    });
+
+    btnReset.addEventListener("click", function () {
+      points = []; freqs = []; cents = []; voicedSec = 0; endT = 0;
+      outBox.hidden = true; fail("");
+      sAvg.textContent = "--"; sRange.textContent = "--"; sSpan.textContent = "--";
+      sNotes.textContent = "--"; sWob.textContent = "--"; sTime.textContent = "--";
+      draw();
+    });
+
+    var toastTimer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.className = "toast on";
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.className = "toast"; }, 2200);
+    }
+
+    window.addEventListener("resize", function () { draw(); });
+    window.addEventListener("pagehide", cleanup);
+    draw();
+  }
+})();
+</script>
+</body>
+</html>
