@@ -354,16 +354,25 @@
     }
 
     btnToggle.disabled = true;
+
+    // iOS Safari는 '탭' 안에서 만든 AudioContext만 소리를 흘려보내. 그래서 마이크를 기다리기 전에 먼저 만든다.
+    try {
+      if (!ctx) ctx = new AudioCtx();
+      if (ctx.state === "suspended" && ctx.resume){
+        try { ctx.resume().catch(function(){}); } catch(e){}
+      }
+    } catch(e0){
+      ctx = null;
+    }
+
     setStatus("마이크를 켜는 중...");
 
     openMic().then(function(st){
       stream = st;
       if (!ctx){
-        ctx = new AudioCtx();
+        try { ctx = new AudioCtx(); } catch(e1){ ctx = null; }
       }
-      if (ctx.state === "suspended" && ctx.resume){
-        try { ctx.resume().catch(function(){}); } catch(e){}
-      }
+      if (!ctx){ throw new Error("no-audio-ctx"); }
 
       analyser = ctx.createAnalyser();
       analyser.fftSize = 4096;
@@ -854,6 +863,7 @@
     hzLine.textContent = "";
     centsDot.style.opacity = "0";
     levelBar.style.width = "0%";
+    btnToggle.textContent = "듣기 시작";
     setStatus("처음부터 다시 할 수 있어. 버튼을 눌러 줘.", "");
     drawGraph(performance.now());
   });
