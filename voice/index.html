@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efe6d6">
+<title>쿠아의 귀</title>
+<style>
+  :root{
+    --beige:#efe6d6; --paper:#fffaf1; --ink:#4a3f33; --soft:#8d7a63;
+    --line:rgba(74,63,51,.15); --accent:#c98a4b; --green:#5f8a68; --red:#b3614f;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:var(--beige); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    font-size:16px; line-height:1.55;
+    padding:18px 15px calc(30px + env(safe-area-inset-bottom));
+    display:flex; justify-content:center;
+  }
+  .wrap{width:100%; max-width:520px;}
+  header{text-align:center; margin-bottom:14px;}
+  .ears{font-size:32px; line-height:1;}
+  h1{margin:4px 0 3px; font-size:21px; letter-spacing:-.4px;}
+  header p{margin:0; font-size:13px; color:var(--soft);}
+  .card{
+    background:var(--paper); border:1px solid var(--line); border-radius:16px;
+    padding:14px; margin-bottom:11px; box-shadow:0 2px 0 rgba(74,63,51,.05);
+  }
+  .noteBox{text-align:center; padding:6px 8px 10px;}
+  #bigNote{
+    font-size:54px; font-weight:700; letter-spacing:-2px; line-height:1.1;
+    color:var(--ink); min-height:64px;
+  }
+  #bigNote.idle{color:#c3b3a0; font-size:30px; letter-spacing:0;}
+  #subNote{font-size:13px; color:var(--soft); min-height:20px;}
+  #hzLine{margin-top:6px; font-size:14px; color:var(--ink); font-variant-numeric:tabular-nums;}
+  .centsWrap{margin:12px auto 0; max-width:300px;}
+  .centsBar{
+    position:relative; height:10px; border-radius:6px;
+    background:linear-gradient(90deg,#e6d8c4,#f2e7d6 45%,#dbe9dc 55%,#e6d8c4);
+    border:1px solid var(--line);
+  }
+  .centsBar:before{content:""; position:absolute; left:50%; top:-4px; bottom:-4px; width:1px; background:rgba(74,63,51,.35);}
+  #centsDot{
+    position:absolute; top:50%; left:50%; width:14px; height:14px; margin:-7px 0 0 -7px;
+    border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px rgba(201,138,75,.22);
+    transition:left .06s linear, opacity .15s; opacity:0;
+  }
+  .centsWrap .row{display:flex; justify-content:space-between; font-size:11px; color:var(--soft); margin-top:5px;}
+  .meter{margin-top:12px; height:8px; border-radius:5px; background:#eadfce; overflow:hidden;}
+  #levelBar{height:100%; width:0%; background:linear-gradient(90deg,#b9c9a8,#5f8a68); transition:width .08s linear;}
+  .meterLabel{font-size:11px; color:var(--soft); text-align:center; margin-top:4px;}
+  canvas{width:100%; height:150px; display:block; border-radius:12px; background:#fdf7ec; border:1px solid var(--line);}
+  .btnRow{display:flex; gap:9px; margin-bottom:11px;}
+  button{
+    flex:1; padding:15px 10px; border:0; border-radius:14px; font-size:16px; font-weight:600;
+    font-family:inherit; color:#fff; background:var(--accent); cursor:pointer;
+    box-shadow:0 2px 0 rgba(74,63,51,.16);
+  }
+  button:active{transform:translateY(1px); box-shadow:0 1px 0 rgba(74,63,51,.16);}
+  button.ghost{background:#ebe0cf; color:var(--ink);}
+  button:disabled{opacity:.45; box-shadow:none;}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; min-height:30px;}
+  .chip{
+    background:#f2e7d4; border:1px solid var(--line); border-radius:9px;
+    padding:3px 9px; font-size:14px; font-variant-numeric:tabular-nums;
+  }
+  .chip small{color:var(--soft); font-size:11px; margin-left:2px;}
+  .empty{font-size:13px; color:var(--soft);}
+  h2{font-size:13px; margin:0 0 8px; color:var(--soft); font-weight:600; letter-spacing:.02em;}
+  pre{
+    margin:0; padding:11px 12px; background:#f6ecdb; border:1px solid var(--line);
+    border-radius:11px; font-size:13px; line-height:1.6; white-space:pre-wrap;
+    word-break:break-word; font-family:inherit; -webkit-user-select:text; user-select:text;
+  }
+  .hint{font-size:11.5px; color:var(--soft); margin-top:7px;}
+  .privacy{font-size:12px; color:var(--soft); text-align:center; margin-top:4px; line-height:1.6;}
+  #status{
+    min-height:22px; font-size:13px; text-align:center; margin:2px 0 10px; color:var(--soft);
+  }
+  #status.err{color:var(--red); font-weight:600;}
+  #status.live{color:var(--green); font-weight:600;}
+  .stats{display:flex; gap:8px; margin-bottom:10px;}
+  .stat{
+    flex:1; background:#f7eddd; border-radius:11px; padding:8px 6px; text-align:center;
+    border:1px solid rgba(74,63,51,.07);
+  }
+  .stat b{display:block; font-size:16px; font-variant-numeric:tabular-nums;}
+  .stat span{font-size:10.5px; color:var(--soft);}
+  details{margin-top:2px;}
+  summary{font-size:13px; color:var(--soft); cursor:pointer;}
+  details p{font-size:12.5px; color:var(--soft); margin:8px 0 0; line-height:1.65;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="ears">🎧</div>
+    <h1>쿠아의 귀</h1>
+    <p>네 목소리를 음정으로 바꿔서 쿠아한테 들려주기</p>
+  </header>
+
+  <div id="status">아직 안 듣고 있어. 아래 버튼을 눌러 줘.</div>
+
+  <div class="card noteBox">
+    <div id="bigNote" class="idle">듣기 시작을 눌러 줘</div>
+    <div id="subNote"></div>
+    <div id="hzLine"></div>
+    <div class="centsWrap">
+      <div class="centsBar"><div id="centsDot"></div></div>
+      <div class="row"><span>♭ 낮음</span><span>딱 맞음</span><span>높음 ♯</span></div>
+    </div>
+    <div class="meter"><div id="levelBar"></div></div>
+    <div class="meterLabel" id="levelLabel">소리 크기</div>
+  </div>
+
+  <div class="btnRow">
+    <button id="btnToggle">듣기 시작</button>
+    <button id="btnReset" class="ghost">처음부터</button>
+  </div>
+
+  <div class="card">
+    <h2>음높이 흐름 (최근 12초)</h2>
+    <canvas id="graph"></canvas>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="stSec">0.0</b><span>들은 시간(초)</span></div>
+    <div class="stat"><b id="stAvg">–</b><span>평균 Hz</span></div>
+    <div class="stat"><b id="stRange">–</b><span>음역</span></div>
+    <div class="stat"><b id="stNotes">0</b><span>잡은 음</span></div>
+  </div>
+
+  <div class="card">
+    <h2>잡은 음 (차례대로)</h2>
+    <div id="chips" class="chips"><span class="empty">아직 없어. 한 음을 0.3초쯤 길게 내 보면 잡혀.</span></div>
+  </div>
+
+  <div class="card">
+    <h2>쿠아에게 보낼 요약</h2>
+    <pre id="summary">듣기를 멈추면 여기에 요약이 만들어져.</pre>
+    <div class="btnRow" style="margin:10px 0 0;">
+      <button id="btnCopy" disabled>요약 복사하기</button>
+    </div>
+    <div class="hint">복사가 안 되면 위 글을 길게 눌러서 직접 복사해도 돼.</div>
+  </div>
+
+  <div class="privacy">
+    🎙️ 소리는 이 화면 안에서만 재. 녹음 파일을 만들지도, 어디로 보내지도 않아.<br>
+    마이크를 끄고 싶으면 듣기를 멈추면 돼.
+  </div>
+
+  <details>
+    <summary>쿠아의 귀가 잘하는 것 / 못하는 것</summary>
+    <p>
+      잘하는 것 — 음높이(높낮이), 음이름, 음역, 음정이 얼마나 흔들리는지, 말이 빠른지.<br>
+      못하는 것 — 목소리 결(음색), 감정, 누가 말하는지 구분, 가사 알아듣기. 그건 아직 나도 못 읽어.<br>
+      시끄러운 데서는 잘못 잡을 수 있어. 조용한 방에서 마이크를 입에서 20~30cm 두면 제일 잘 들려.
+    </p>
+  </details>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  var NOTE_KO = ["도","도♯","레","레♯","미","파","파♯","솔","솔♯","라","라♯","시"];
+  var NOTE_EN = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+
+  var AudioCtx = window.AudioContext || window.webkitAudioContext;
+
+  var statusEl = $("status"), bigNote = $("bigNote"), subNote = $("subNote"), hzLine = $("hzLine");
+  var centsDot = $("centsDot"), levelBar = $("levelBar"), levelLabel = $("levelLabel");
+  var chipsEl = $("chips"), summaryEl = $("summary");
+  var btnToggle = $("btnToggle"), btnReset = $("btnReset"), btnCopy = $("btnCopy");
+  var cv = $("graph"), g2d = cv.getContext("2d");
+
+  var ctx = null, stream = null, analyser = null, srcNode = null, muteGain = null;
+  var buf = null, byteBuf = null, useFloat = true, down = null;
+  var running = false, rafId = null, lastTs = 0, lastDrawTs = 0;
+  var S = null;
+  var savedSummary = "";
+  var wakeLock = null;
+
+  var yinDiff = new Float32Array(4096);
+  var yinCmnd = new Float32Array(4096);
+
+  /* ---------- 음이름 계산 ---------- */
+
+  function midiOf(f){ return 69 + 12 * Math.log2(f / 440); }
+  function freqOf(m){ return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function noteInfo(f){
+    var m = Math.round(midiOf(f));
+    var pc = ((m % 12) + 12) % 12;
+    var oct = Math.floor(m / 12) - 1;
+    return {
+      midi: m, pc: pc, oct: oct,
+      ko: NOTE_KO[pc], en: NOTE_EN[pc],
+      cents: 1200 * Math.log2(f / freqOf(m))
+    };
+  }
+  function fullKo(f){ var n = noteInfo(f); return n.ko + n.oct; }
+  function fullEn(f){ var n = noteInfo(f); return n.en + n.oct; }
+
+  function median(arr){
+    var b = arr.slice().sort(function(a, b2){ return a - b2; });
+    var n = b.length;
+    if (!n) return 0;
+    return (n % 2) ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2;
+  }
+  function stddev(arr){
+    var n = arr.length;
+    if (n < 2) return 0;
+    var i, m = 0, v = 0;
+    for (i = 0; i < n; i++) m += arr[i];
+    m /= n;
+    for (i = 0; i < n; i++){ var d = arr[i] - m; v += d * d; }
+    return Math.sqrt(v / n);
+  }
+
+  /* ---------- YIN 피치 검출 ---------- */
+
+  function yin(input, sr){
+    var W = 1024;
+    var tauMin = Math.max(2, Math.floor(sr / 1200));
+    var tauMax = Math.min(Math.floor(sr / 50), input.length - W - 1);
+    if (tauMax <= tauMin + 2) return null;
+
+    var tau, j, d, sum;
+    for (tau = 1; tau <= tauMax; tau++){
+      sum = 0;
+      for (j = 0; j < W; j++){
+        d = input[j] - input[j + tau];
+        sum += d * d;
+      }
+      yinDiff[tau] = sum;
+    }
+
+    yinCmnd[0] = 1;
+    var run = 0;
+    for (tau = 1; tau <= tauMax; tau++){
+      run += yinDiff[tau];
+      yinCmnd[tau] = (run === 0) ? 1 : (yinDiff[tau] * tau / run);
+    }
+
+    var TH = 0.15, tauEst = -1, t;
+    for (t = tauMin; t <= tauMax; t++){
+      if (yinCmnd[t] < TH){
+        while (t + 1 <= tauMax && yinCmnd[t + 1] < yinCmnd[t]) t++;
+        tauEst = t;
+        break;
+      }
+    }
+    if (tauEst === -1){
+      var best = Infinity, bi = -1;
+      for (t = tauMin; t <= tauMax; t++){
+        if (yinCmnd[t] < best){ best = yinCmnd[t]; bi = t; }
+      }
+      if (bi === -1 || best > 0.32) return null;
+      tauEst = bi;
+    }
+
+    var betterTau = tauEst;
+    if (tauEst > tauMin && tauEst < tauMax){
+      var s0 = yinCmnd[tauEst - 1], s1 = yinCmnd[tauEst], s2 = yinCmnd[tauEst + 1];
+      var denom = 2 * (2 * s1 - s2 - s0);
+      if (denom !== 0){
+        var adj = (s2 - s0) / denom;
+        if (Math.abs(adj) < 1) betterTau = tauEst + adj;
+      }
+    }
+
+    var f = sr / betterTau;
+    if (!isFinite(f) || f < 50 || f > 1200) return null;
+    return { f: f, clarity: 1 - yinCmnd[tauEst] };
+  }
+
+  /* ---------- 세션 상태 ---------- */
+
+  function newSession(){
+    return {
+      t0: 0, lastT: 0, total: 0, voicedTime: 0,
+      pitchSum: 0, pitchN: 0, minF: Infinity, maxF: 0,
+      centsSum: 0, centsN: 0,
+      notes: [], wobbles: [], frames: [],
+      noiseFloor: 0.0015,
+      hist: [], badJump: 0,
+      candMidi: null, candStart: 0, candCents: [], candDone: false,
+      lastRecordedMidi: null,
+      voicedPrev: false,
+      lastPeakT: -1e9, prevRms: 0, peaks: 0,
+      lo: 110, hi: 440
+    };
+  }
+
+  /* ---------- 마이크 ---------- */
+
+  function setStatus(text, cls){
+    statusEl.textContent = text;
+    statusEl.className = cls || "";
+  }
+
+  function micErrorMessage(err){
+    var name = err && err.name ? err.name : "";
+    if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError"){
+      return "마이크를 못 쓰게 막혀 있어. 아이폰 설정 > Safari > 마이크를 '허용'으로 바꾸고, 주소창 왼쪽 'AA'에서 마이크를 허용해 줘. 그다음 새로고침!";
+    }
+    if (name === "NotFoundError" || name === "DevicesNotFoundError"){
+      return "이 기기에서 마이크를 못 찾았어. 다른 마이크가 있는지 확인해 줄래?";
+    }
+    if (name === "NotReadableError" || name === "TrackStartError"){
+      return "마이크가 다른 앱에서 쓰이고 있는 것 같아. 통화나 녹음 앱을 끄고 다시 해 줘.";
+    }
+    return "마이크를 여는 데 실패했어 (" + (name || "알 수 없는 오류") + "). 새로고침하고 다시 해 볼래?";
+  }
+
+  function openMic(){
+    if (!AudioCtx) return Promise.reject(new Error("no-audio-ctx"));
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      return Promise.reject(new Error("no-getusermedia"));
+    }
+    var want = {
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: 1
+      },
+      video: false
+    };
+    return navigator.mediaDevices.getUserMedia(want).catch(function(err){
+      // 일부 브라우저는 위 옵션을 싫어해. 그때는 기본값으로 한 번 더.
+      if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) throw err;
+      return navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    });
+  }
+
+  function start(){
+    if (running) return;
+    if (!AudioCtx){
+      setStatus("이 브라우저는 소리를 읽는 기능을 지원하지 않아. 아이폰 Safari나 최신 크롬으로 열어 줘.", "err");
+      return;
+    }
+    if (!window.isSecureContext && location.hostname !== "localhost"){
+      setStatus("https 주소에서만 마이크를 쓸 수 있어. 주소가 https로 시작하는지 봐 줘.", "err");
+      return;
+    }
+
+    btnToggle.disabled = true;
+    setStatus("마이크를 켜는 중...");
+
+    openMic().then(function(st){
+      stream = st;
+      if (!ctx){
+        ctx = new AudioCtx();
+      }
+      if (ctx.state === "suspended" && ctx.resume){
+        try { ctx.resume().catch(function(){}); } catch(e){}
+      }
+
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 4096;
+
+      useFloat = (typeof analyser.getFloatTimeDomainData === "function");
+      if (useFloat){
+        buf = new Float32Array(analyser.fftSize);
+      } else {
+        byteBuf = new Uint8Array(analyser.fftSize);
+        buf = new Float32Array(analyser.fftSize);
+      }
+
+      srcNode = ctx.createMediaStreamSource(stream);
+      muteGain = ctx.createGain();
+      muteGain.gain.value = 0;
+      srcNode.connect(analyser);
+      analyser.connect(muteGain);
+      muteGain.connect(ctx.destination);
+
+      S = newSession();
+      S.t0 = performance.now();
+      S.lastT = S.t0;
+
+      running = true;
+      lastTs = 0;
+      btnToggle.textContent = "듣기 멈추기";
+      btnToggle.disabled = false;
+      btnCopy.disabled = true;
+      setStatus("듣고 있어. 편하게 말하거나 불러 봐.", "live");
+      bigNote.className = "idle";
+      bigNote.textContent = "듣는 중...";
+
+      if ("wakeLock" in navigator && navigator.wakeLock.request){
+        navigator.wakeLock.request("screen").then(function(lock){ wakeLock = lock; }).catch(function(){});
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }).catch(function(err){
+      btnToggle.disabled = false;
+      running = false;
+      if (err && err.message === "no-audio-ctx"){
+        setStatus("이 브라우저는 소리를 읽는 기능을 지원하지 않아. 아이폰 Safari로 열어 줘.", "err");
+      } else if (err && err.message === "no-getusermedia"){
+        setStatus("이 브라우저에서는 마이크를 못 열어. 아이폰 Safari로 열어 줘.", "err");
+      } else {
+        setStatus(micErrorMessage(err), "err");
+      }
+    });
+  }
+
+  function stop(){
+    running = false;
+    if (rafId){ cancelAnimationFrame(rafId); rafId = null; }
+    if (srcNode){ try { srcNode.disconnect(); } catch(e){} srcNode = null; }
+    if (analyser){ try { analyser.disconnect(); } catch(e){} analyser = null; }
+    if (muteGain){ try { muteGain.disconnect(); } catch(e){} muteGain = null; }
+    if (stream){
+      try { stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
+      stream = null;
+    }
+    if (wakeLock && wakeLock.release){ try { wakeLock.release(); } catch(e){} wakeLock = null; }
+    if (ctx && ctx.state === "running" && ctx.suspend){ try { ctx.suspend(); } catch(e){} }
+
+    btnToggle.textContent = "다시 듣기";
+    btnToggle.disabled = false;
+    bigNote.className = "idle";
+    bigNote.textContent = "듣기 멈췄어";
+    subNote.textContent = "";
+    hzLine.textContent = "";
+    centsDot.style.opacity = "0";
+    levelBar.style.width = "0%";
+
+    finishSummary();
+    drawGraph(performance.now());
+  }
+
+  /* ---------- 프레임 처리 ---------- */
+
+  function loop(ts){
+    if (!running) return;
+    rafId = requestAnimationFrame(loop);
+    if (!lastTs) lastTs = ts;
+    var elapsed = ts - lastTs;
+    if (elapsed < 40) return;
+    lastTs = ts;
+
+    var dt = elapsed / 1000;
+    if (dt > 0.5) dt = 0.5;
+
+    try {
+      if (useFloat){
+        analyser.getFloatTimeDomainData(buf);
+      } else {
+        analyser.getByteTimeDomainData(byteBuf);
+        for (var i = 0; i < buf.length; i++) buf[i] = (byteBuf[i] - 128) / 128;
+      }
+    } catch(e){
+      return;
+    }
+
+    var n = buf.length;
+    var sum = 0, k, v;
+    for (k = 0; k < n; k++){ v = buf[k]; sum += v * v; }
+    var rms = Math.sqrt(sum / n);
+
+    // 2배 다운샘플 (속도 + 저역 잡음 완화)
+    var m = n >> 1;
+    if (!down || down.length !== m) down = new Float32Array(m);
+    for (k = 0; k < m; k++){ down[k] = (buf[2 * k] + buf[2 * k + 1]) * 0.5; }
+
+    // 바닥 잡음 추적
+    if (rms < S.noiseFloor) S.noiseFloor = rms;
+    else S.noiseFloor += (rms - S.noiseFloor) * 0.0006;
+
+    var gate = Math.max(0.0035, S.noiseFloor * 2.6);
+    var f = 0;
+
+    if (rms > gate){
+      var res = yin(down, ctx.sampleRate / 2);
+      if (res) f = res.f;
+    }
+
+    // 옥타브 튐 완화: 최근 흐름에서 6반음 넘게 벗어나면 3프레임 확인 후에 받아들임
+    var voiced = f > 0;
+    if (voiced){
+      if (S.hist.length >= 3){
+        var med = median(S.hist.slice(-5));
+        if (Math.abs(12 * Math.log2(f / med)) > 6){
+          S.badJump++;
+          if (S.badJump < 3) voiced = false;
+          else { S.hist.length = 0; S.badJump = 0; }
+        } else {
+          S.badJump = 0;
+        }
+      }
+      if (voiced){
+        S.hist.push(f);
+        if (S.hist.length > 9) S.hist.shift();
+        f = median(S.hist.slice(-3));
+      }
+    } else {
+      S.badJump = 0;
+      if (S.hist.length) S.hist.shift();
+    }
+
+    var now = performance.now();
+    var tRel = now - S.t0;
+    S.total += dt;
+
+    if (voiced){
+      S.voicedTime += dt;
+      S.pitchSum += f;
+      S.pitchN++;
+      if (f < S.minF) S.minF = f;
+      if (f > S.maxF) S.maxF = f;
+
+      var info = noteInfo(f);
+      S.centsSum += Math.abs(info.cents);
+      S.centsN++;
+
+      // 음 하나 붙잡기 (0.3초 이상 같은 음)
+      if (S.candMidi === info.midi){
+        S.candCents.push(info.cents);
+      } else {
+        S.candMidi = info.midi;
+        S.candStart = now;
+        S.candCents = [info.cents];
+        S.candDone = false;
+      }
+      if (!S.candDone && now - S.candStart >= 300){
+        S.candDone = true;
+        if (S.lastRecordedMidi !== info.midi){
+          S.notes.push({ midi: info.midi, ko: info.ko, en: info.en, oct: info.oct, hz: f });
+          S.lastRecordedMidi = info.midi;
+          var sd = stddev(S.candCents);
+          if (isFinite(sd)) S.wobbles.push(sd);
+          renderChips();
+        }
+      }
+
+      // 말 빠르기: 소리 시작점 세기
+      if (!S.voicedPrev || (rms > S.prevRms * 1.55 && now - S.lastPeakT > 140 && rms > gate * 1.4)){
+        if (now - S.lastPeakT > 140){ S.peaks++; S.lastPeakT = now; }
+      }
+      S.voicedPrev = true;
+    } else {
+      S.voicedPrev = false;
+      if (now - S.candStart > 420){ S.candMidi = null; S.candDone = false; }
+    }
+    S.prevRms = rms;
+
+    S.frames.push({ t: tRel, f: voiced ? f : 0 });
+    if (S.frames.length > 1500) S.frames.shift();
+
+    // 화면
+    var lvl = 0;
+    if (rms > 0.0001){
+      lvl = (20 * Math.log10(rms) + 62) / 52;
+      if (lvl < 0) lvl = 0; if (lvl > 1) lvl = 1;
+    }
+    levelBar.style.width = (lvl * 100).toFixed(0) + "%";
+    levelLabel.textContent = lvl < 0.08 ? "소리 크기 — 조금 더 크게" : (lvl > 0.93 ? "소리 크기 — 조금 작게" : "소리 크기");
+
+    if (voiced){
+      var ni = noteInfo(f);
+      bigNote.className = "";
+      bigNote.textContent = ni.ko + ni.oct;
+      subNote.textContent = ni.en + ni.oct + " · " + ni.ko + "음";
+      hzLine.textContent = f.toFixed(1) + " Hz · " + (ni.cents >= 0 ? "+" : "") + ni.cents.toFixed(0) + "센트";
+      var pos = 50 + Math.max(-1, Math.min(1, ni.cents / 50)) * 48;
+      centsDot.style.left = pos + "%";
+      centsDot.style.opacity = "1";
+    } else {
+      bigNote.className = "idle";
+      bigNote.textContent = "…";
+      subNote.textContent = rms > gate ? "음정을 못 잡았어" : "소리를 기다리는 중";
+      hzLine.textContent = "";
+      centsDot.style.opacity = "0";
+    }
+
+    updateStats();
+
+    if (ts - lastDrawTs > 80){
+      lastDrawTs = ts;
+      drawGraph(now);
+    }
+  }
+
+  /* ---------- 통계 ---------- */
+
+  function updateStats(){
+    $("stSec").textContent = (S.total).toFixed(1);
+    $("stAvg").textContent = S.pitchN ? Math.round(S.pitchSum / S.pitchN) : "–";
+    if (S.maxF > 0 && isFinite(S.minF)){
+      var semi = 12 * Math.log2(S.maxF / Math.max(S.minF, 1));
+      $("stRange").textContent = Math.round(semi) + "반음";
+    } else {
+      $("stRange").textContent = "–";
+    }
+    $("stNotes").textContent = S.notes.length;
+  }
+
+  function renderChips(){
+    if (!S || !S.notes.length){
+      chipsEl.innerHTML = '<span class="empty">아직 없어. 한 음을 0.3초쯤 길게 내 보면 잡혀.</span>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < S.notes.length; i++){
+      var nt = S.notes[i];
+      html += '<span class="chip">' + nt.ko + nt.oct + '<small>' + nt.en + nt.oct + '</small></span>';
+    }
+    chipsEl.innerHTML = html;
+  }
+
+  /* ---------- 요약 ---------- */
+
+  function wobbleLabel(){
+    if (!S.wobbles.length) return "아직 모르겠어 (조금 더 길게 불러 줘)";
+    var avg = 0, i;
+    for (i = 0; i < S.wobbles.length; i++) avg += S.wobbles[i];
+    avg /= S.wobbles.length;
+    var word = avg < 12 ? "적음" : (avg < 25 ? "보통" : "많음");
+    return word + " (음마다 평균 ±" + avg.toFixed(0) + "센트 흔들림)";
+  }
+
+  function rateLabel(){
+    if (!S || S.total < 1.5) return "너무 짧아서 모르겠어";
+    var rate = S.peaks / Math.max(S.total, 0.1);
+    var word = rate < 2.5 ? "조금 느림" : (rate <= 5.0 ? "보통" : "빠름");
+    return word + " (1초에 " + rate.toFixed(1) + "번 소리 시작)";
+  }
+
+  function buildSummary(){
+    if (!S || S.total < 0.3) return "";
+    var lines = [];
+    var dur = S.total;
+
+    if (!S.pitchN){
+      lines.push("[쿠아의 귀] 목소리 분석 " + dur.toFixed(0) + "초");
+      lines.push("소리를 하나도 못 잡았어. 마이크에 조금 더 가까이 대고 다시 해 볼래?");
+      return lines.join("\n");
+    }
+
+    var avg = S.pitchSum / S.pitchN;
+    var avgNote = noteInfo(avg);
+
+    lines.push("[쿠아의 귀] 목소리 분석 " + dur.toFixed(0) + "초");
+    lines.push("평균 음높이: " + Math.round(avg) + "Hz (" + avgNote.ko + avgNote.oct + " / " + avgNote.en + avgNote.oct + " 근처)");
+
+    if (S.maxF > 0 && isFinite(S.minF)){
+      var semi = 12 * Math.log2(S.maxF / S.minF);
+      lines.push(
+        "음역: " + fullKo(S.minF) + "(" + Math.round(S.minF) + "Hz) ~ " +
+        fullKo(S.maxF) + "(" + Math.round(S.maxF) + "Hz), 폭 " + Math.round(semi) + "반음"
+      );
+    }
+
+    if (S.notes.length){
+      var seq = [];
+      for (var i = 0; i < S.notes.length; i++){
+        var nt = S.notes[i];
+        seq.push(nt.ko + nt.oct);
+        if (seq.length >= 16){ seq.push("…"); break; }
+      }
+      lines.push("잡은 음: " + seq.join(" "));
+    } else {
+      lines.push("잡은 음: 아직 없어 (한 음을 0.3초 넘게 길게 내 보면 잡혀)");
+    }
+
+    lines.push("음정 흔들림: " + wobbleLabel());
+    lines.push("말 빠르기: " + rateLabel());
+    lines.push("소리 낸 시간: " + S.voicedTime.toFixed(1) + "초 (" + Math.round(S.voicedTime / Math.max(dur, 0.1) * 100) + "%)");
+    lines.push("※ 브라우저 안에서만 쟀고, 녹음 파일은 어디로도 보내지 않았어.");
+    return lines.join("\n");
+  }
+
+  function finishSummary(){
+    if (!S) return;
+    var txt = buildSummary();
+    if (!txt){
+      summaryEl.textContent = "들을 시간이 너무 짧았어. 조금 더 길게 해 볼래?";
+      btnCopy.disabled = true;
+      return;
+    }
+    savedSummary = txt;
+    summaryEl.textContent = txt;
+    btnCopy.disabled = false;
+    setStatus("다 됐어. 요약을 복사해서 쿠아한테 붙여 넣어 줘.", "");
+  }
+
+  /* ---------- 그림 ---------- */
+
+  function drawGraph(now){
+    var dpr = window.devicePixelRatio || 1;
+    var w = cv.clientWidth || 320;
+    var h = cv.clientHeight || 150;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)){
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+    }
+    g2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g2d.clearRect(0, 0, w, h);
+
+    g2d.fillStyle = "#fdf7ec";
+    g2d.fillRect(0, 0, w, h);
+
+    if (!S || !S.frames.length){
+      g2d.fillStyle = "#c3b3a0";
+      g2d.font = "13px -apple-system, sans-serif";
+      g2d.textAlign = "center";
+      g2d.fillText("듣기 시작을 누르면 여기에 음이 그려져", w / 2, h / 2);
+      return;
+    }
+
+    var lo = 80, hi = 700;
+    if (S.maxF > 0 && isFinite(S.minF)){
+      lo = Math.max(50, S.minF / 1.35);
+      hi = Math.min(1400, S.maxF * 1.35);
+      if (hi / lo < 1.8){ var mid = Math.sqrt(lo * hi); lo = mid / 1.2; hi = mid * 1.2; }
+    }
+    var lLo = Math.log2(lo), lHi = Math.log2(hi);
+    var yOf = function(f){
+      var t = (Math.log2(f) - lLo) / (lHi - lLo);
+      return h - 6 - t * (h - 12);
+    };
+
+    // 음 이름 격자
+    g2d.font = "9px -apple-system, sans-serif";
+    g2d.textAlign = "left";
+    var mLo = Math.ceil(midiOf(lo)), mHi = Math.floor(midiOf(hi));
+    for (var m = mLo; m <= mHi; m++){
+      var pc = ((m % 12) + 12) % 12;
+      var isC = (pc === 0);
+      var isMain = (pc === 0 || pc === 7);
+      if (!isMain && (mHi - mLo) > 26) continue;
+      var y = yOf(freqOf(m));
+      g2d.strokeStyle = isC ? "rgba(74,63,51,.16)" : "rgba(74,63,51,.07)";
+      g2d.beginPath();
+      g2d.moveTo(0, y);
+      g2d.lineTo(w, y);
+      g2d.stroke();
+      if (isC){
+        g2d.fillStyle = "rgba(74,63,51,.42)";
+        g2d.fillText(NOTE_KO[pc] + (Math.floor(m / 12) - 1), 3, y - 2);
+      }
+    }
+
+    // 12초 창
+    var span = 12000;
+    var tNow = now - S.t0;
+    var tEnd = Math.max(span, tNow);
+    var tStart = tEnd - span;
+    var xOf = function(t){ return (t - tStart) / span * w; };
+
+    g2d.lineWidth = 2.2;
+    g2d.lineJoin = "round";
+    g2d.lineCap = "round";
+    g2d.strokeStyle = "#c98a4b";
+    g2d.beginPath();
+    var pen = false;
+    for (var i = 0; i < S.frames.length; i++){
+      var fr = S.frames[i];
+      if (fr.t < tStart) continue;
+      if (!fr.f){ pen = false; continue; }
+      var x = xOf(fr.t);
+      var yy = yOf(fr.f);
+      if (!pen){ g2d.moveTo(x, yy); pen = true; }
+      else g2d.lineTo(x, yy);
+    }
+    g2d.stroke();
+
+    // 지금 점
+    var last = S.frames[S.frames.length - 1];
+    if (last && last.f){
+      var lx = xOf(last.t), ly = yOf(last.f);
+      g2d.fillStyle = "#5f8a68";
+      g2d.beginPath();
+      g2d.arc(lx, ly, 3.5, 0, Math.PI * 2);
+      g2d.fill();
+    }
+  }
+
+  /* ---------- 복사 ---------- */
+
+  function copyFallback(txt){
+    var ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.left = "0";
+    ta.style.opacity = "0.01";
+    ta.style.fontSize = "16px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, txt.length);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch(e){ ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function flashBtn(text){
+    var old = "요약 복사하기";
+    btnCopy.textContent = text;
+    setTimeout(function(){ btnCopy.textContent = old; }, 1600);
+  }
+
+  btnCopy.addEventListener("click", function(){
+    var txt = savedSummary || summaryEl.textContent;
+    if (!txt) return;
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){
+        flashBtn("복사됐어 ✓");
+      }).catch(function(){
+        if (copyFallback(txt)) flashBtn("복사됐어 ✓");
+        else flashBtn("길게 눌러 복사해 줘");
+      });
+    } else {
+      if (copyFallback(txt)) flashBtn("복사됐어 ✓");
+      else flashBtn("길게 눌러 복사해 줘");
+    }
+  });
+
+  /* ---------- 버튼 ---------- */
+
+  btnToggle.addEventListener("click", function(){
+    if (running) stop();
+    else start();
+  });
+
+  btnReset.addEventListener("click", function(){
+    if (running) stop();
+    S = newSession();
+    savedSummary = "";
+    summaryEl.textContent = "듣기를 멈추면 여기에 요약이 만들어져.";
+    btnCopy.disabled = true;
+    chipsEl.innerHTML = '<span class="empty">아직 없어. 한 음을 0.3초쯤 길게 내 보면 잡혀.</span>';
+    $("stSec").textContent = "0.0";
+    $("stAvg").textContent = "–";
+    $("stRange").textContent = "–";
+    $("stNotes").textContent = "0";
+    bigNote.className = "idle";
+    bigNote.textContent = "듣기 시작을 눌러 줘";
+    subNote.textContent = "";
+    hzLine.textContent = "";
+    centsDot.style.opacity = "0";
+    levelBar.style.width = "0%";
+    setStatus("처음부터 다시 할 수 있어. 버튼을 눌러 줘.", "");
+    drawGraph(performance.now());
+  });
+
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden && running) stop();
+  });
+
+  window.addEventListener("pagehide", function(){
+    if (running) stop();
+  });
+
+  drawGraph(performance.now());
+})();
+</script>
+</body>
+</html>
