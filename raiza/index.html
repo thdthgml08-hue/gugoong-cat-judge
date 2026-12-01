@@ -472,9 +472,10 @@
     m = text.match(/평균[^\d]*(\d+(?:\.\d+)?)\s*Hz/i); if (m) out.avgHz = parseFloat(m[1]);
     m = text.match(/([A-G]#?\d)\s*[~\-–]\s*([A-G]#?\d)/);
     if (m) { out.lo = m[1]; out.hi = m[2]; }
-    m = text.match(/잡은\s*음\s*[:：]?\s*([^\n]+)/); if (m) out.notes = m[1].trim().replace(/[.,。]$/, "");
+    m = text.match(/잡은\s*음\s*[:：]?\s*([^\n]+)/);
+    if (m) out.notes = m[1].split(/음정|최저|최고|전송|오디오|\//)[0].trim().replace(/[.,。]$/, "");
     m = text.match(/흔들림\s*[:：]?\s*(\S+)/); if (m) out.wobble = m[1];
-    m = text.match(/\(([+\-]?\d+)\s*센트\)/); if (m) out.cents = parseInt(m[1], 10);
+    m = text.match(/\(([^)]*?)([+\-]\d+)\s*센트\)/); if (m) out.cents = parseInt(m[2], 10);
     return out;
   }
 
@@ -731,15 +732,16 @@
     /* 모아 둔 값으로 통계를 한 번에 낸다. 화면·복사·그래프가 같은 값을 쓴다. */
     function computeStats() {
       if (!midis.length) return null;
-      var med = median(freqs);
-      var mi = 69 + 12 * Math.log(med / 440) / Math.LN2;
-      var near = Math.round(mi);
+      var meanMidi = 0, i;
+      for (i = 0; i < midis.length; i++) meanMidi += midis[i];
+      meanMidi /= midis.length;
+      var meanHz = 440 * Math.pow(2, (meanMidi - 69) / 12);
       var loM = pct(midis, 0.03), hiM = pct(midis, 0.97);
       if (hiM - loM < 0.5) {
         loM = Math.min.apply(null, midis);
         hiM = Math.max.apply(null, midis);
       }
-      var count = {}, keys = [], i, nm;
+      var count = {}, keys = [], nm;
       for (i = 0; i < midis.length; i++) {
         nm = noteName(Math.round(midis[i])).koName;
         if (!count[nm]) { count[nm] = 0; keys.push(nm); }
@@ -759,7 +761,8 @@
       sd = Math.sqrt(sd / cents.length);
 
       return {
-        avgHz: med, avgNote: noteName(near), cents: (mi - near) * 100,
+        avgHz: meanHz, avgNote: noteName(Math.round(meanMidi)),
+        cents: (meanMidi - Math.round(meanMidi)) * 100,
         lo: noteName(Math.round(loM)), hi: noteName(Math.round(hiM)), span: hiM - loM,
         loM: loM, hiM: hiM, notes: shown.slice(0, 5), sd: sd,
         wob: (sd < 20 ? "적음" : sd < 40 ? "보통" : "많음"), voicedSec: voicedSec, samples: midis.length
