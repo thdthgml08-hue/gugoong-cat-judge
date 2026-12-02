@@ -324,6 +324,26 @@ body.duo .buddy .bubble { max-width: calc(50vw - 18px); white-space: normal; }
 .rep-new { flex: none; width: 44px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 12px; padding: 0; cursor: pointer; display: grid; place-items: center; }
 .rep-new svg, .badge svg, .rep-chip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rep-new[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+/* 마감 시간 */
+.rep-new circle { fill: none; }
+.due-row { display: flex; align-items: center; gap: 8px; padding: 0 14px 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.due-row input, .due-edit { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; }
+.due { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; vertical-align: 2px; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--bg); border-radius: 999px; padding: 1px 7px; white-space: nowrap; text-decoration: none; }
+.due.soon { color: var(--paper); background: var(--accent); animation: due-pulse 1.2s ease-in-out infinite; }
+.due.late { color: var(--paper); background: var(--danger); }
+li.soon { background: var(--accent-soft); }
+li.late { background: rgba(214, 69, 69, .09); }
+@keyframes due-pulse { 50% { transform: scale(1.08); } }
+li.editing { flex-wrap: wrap; }
+li.editing .edit { flex: 1 1 calc(100% - 90px); }
+.edit-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-basis: 100%; padding-left: 40px; font-size: 12px; color: var(--muted); }
+.edit-tools .plain { font: inherit; font-size: 12px; border: 0; background: transparent; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 4px; }
+.alert { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--accent); color: var(--paper); font-weight: 700; font-size: 14px; line-height: 1.4; box-shadow: 0 6px 18px rgba(0,0,0,.12); animation: alert-in .35s ease; }
+.alert.late { background: var(--danger); }
+.alert span { flex: 1; min-width: 0; }
+.alert button { flex: none; font: inherit; font-size: 13px; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255,255,255,.25); color: inherit; cursor: pointer; }
+@keyframes alert-in { from { transform: translateY(-8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .due.soon, .alert { animation: none; } }
 /* 반복하는 일에만 붙는 작은 '매일' 뱃지 */
 .badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; vertical-align: 2px; font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 7px 1px 5px; white-space: nowrap; text-decoration: none; }
 .badge svg { width: 11px; height: 11px; stroke-width: 2.6; }
@@ -414,6 +434,8 @@ li.done .badge { opacity: .6; }
   </div>
   </div>
 
+  <div class="alert" id="due-alert" role="alert" hidden><span id="due-alert-text"></span><button type="button" id="due-alert-ok">확인</button></div>
+
   <section class="pal" id="pal" aria-label="삐익이">
     <span class="pal-bots" id="pal-bots"></span>
     <div class="pal-info">
@@ -427,9 +449,15 @@ li.done .badge { opacity: .6; }
   <div class="card">
     <form id="add-form" autocomplete="off">
       <input id="new-task" maxlength="200" placeholder="할 일을 적어 주세요" aria-label="새 할 일" enterkeyhint="done">
+      <button class="rep-new" id="due-btn" type="button" aria-pressed="false" aria-label="마감 시간" title="마감 시간"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6"/></svg></button>
       <button class="rep-new" id="rep-new" type="button" aria-pressed="false" aria-label="매일 반복" title="매일 반복"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></button>
       <button class="add" id="add-btn" type="submit">추가</button>
     </form>
+    <div class="due-row" id="due-row" hidden>
+      <label for="due-time">⏰ 오늘 몇 시까지?</label>
+      <input type="time" id="due-time">
+      <span>마감 30분 전부터 알려줄게요</span>
+    </div>
     <ul id="list"></ul>
     <div class="empty" id="empty" hidden></div>
     <footer>
@@ -534,6 +562,78 @@ li.done .badge { opacity: .6; }
     recordToday();
     if (!$("calendar").hidden) paintCalendar();
     scheduleReminderSoon();
+    checkDue();
+  }
+
+  // ---- 마감 시간: 30분 전부터 강조하고, 처음 그때가 되면 친구가 튀어나와 알려줌 ----
+  function dueInfo(t) {
+    if (!t.due) return null;
+    const [h, m] = t.due.split(":").map(Number);
+    // 매일 반복은 늘 오늘, 아니면 정할 때 기록한 날 (밤에 '새벽 1시'로 정하면 다음 날)
+    const at = !t.repeat && t.dueDay ? keyDate(t.dueDay) : new Date();
+    at.setHours(h, m, 0, 0);
+    const diff = at - Date.now();
+    const mins = Math.max(0, Math.ceil(diff / 60000));
+    const day = ymd(at) === today() ? "" : ymd(at) === ymd(new Date(Date.now() + 864e5)) ? "내일 " : `${at.getMonth() + 1}/${at.getDate()} `;
+    const label = day + at.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+    const state = t.done ? "done" : diff < 0 ? "late" : mins <= 30 ? "soon" : "later";
+    return { at, mins, label, state };
+  }
+  // 이미 한 시간 넘게 지난 시각을 고르면 다음 날로 봄
+  function dueDayFor(hhmm) {
+    const [h, m] = hhmm.split(":").map(Number);
+    const at = new Date(); at.setHours(h, m, 0, 0);
+    if (at < Date.now() - 60 * 60000) at.setDate(at.getDate() + 1);
+    return ymd(at);
+  }
+  const shortText = text => (text.length > 14 ? text.slice(0, 13) + "…" : text);
+  const AKEY = "today-check:alerted";
+  let alerted = { day: "", keys: [] };
+  try { alerted = { ...alerted, ...JSON.parse(localStorage.getItem(AKEY) || "{}") }; } catch {}
+  const dismissed = new Set();
+  function checkDue() {
+    if (alerted.day !== today()) alerted = { day: today(), keys: [] };
+    const urgent = todos.map(t => [t, dueInfo(t)])
+      .filter(([, d]) => d && (d.state === "soon" || d.state === "late"))
+      .sort((a, b) => a[1].at - b[1].at);
+    const top = urgent.find(([t, d]) => !dismissed.has(`${t.id}:${d.state}:${t.due}`));
+    const box = $("due-alert");
+    if (top) {
+      const [t, d] = top;
+      box.hidden = false;
+      box.classList.toggle("late", d.state === "late");
+      box.dataset.key = `${t.id}:${d.state}:${t.due}`;
+      $("due-alert-text").textContent = voice(d.state === "soon"
+        ? `⏰ '${shortText(t.text)}' ${d.mins > 0 ? `마감 ${d.mins}분 전이야!` : "지금 마감이야!"} 서둘러 삐익!`
+        : `'${shortText(t.text)}' 마감 시간이 지났어… 아직 할 수 있어 삐익 🥺`);
+    } else box.hidden = true;
+    for (const [t, d] of urgent) {
+      const key = `${t.id}:${d.state}:${t.due}`;
+      if (alerted.keys.includes(key)) continue;
+      alerted.keys.push(key);
+      try { localStorage.setItem(AKEY, JSON.stringify(alerted)); } catch {}
+      duePop(t, d);
+      break; // 한 번에 하나씩
+    }
+  }
+  function duePop(t, d) {
+    const k = mainKind(), el = POPS[k];
+    if (!el) return;
+    for (const other of Object.values(POPS)) if (other !== el) { other.hidden = true; other.classList.remove("show", "wow"); }
+    el.classList.remove("second", "third");
+    document.body.classList.remove("duo", "trio");
+    el.querySelector(".say").textContent = voice(d.state === "soon" ? "서둘러!!!" : "늦었어…", k);
+    el.querySelector(".sub").textContent = voice(d.state === "soon"
+      ? `⏰ ${shortText(t.text)} ${d.mins > 0 ? d.mins + "분 남았어" : "지금 마감!"} 삐익!`
+      : `⏰ ${shortText(t.text)} 마감 지났어 삐익`, k);
+    dressBot(el.querySelector(".bot"), d.state === "soon" ? "wow" : "sad");
+    el.hidden = false;
+    el.classList.remove("show", "wow"); void el.offsetWidth;
+    el.classList.add("show", "wow");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { el.hidden = true; el.classList.remove("show", "wow"); }, 3650);
+    haptic("success");
+    beep([[1568, 0, .1], [1175, .14, .1], [1568, .28, .1], [1175, .42, .18]]);
   }
 
   function row(t) {
@@ -573,6 +673,15 @@ li.done .badge { opacity: .6; }
     del.setAttribute("aria-label", `"${t.text}" 삭제`);
     del.onclick = () => { todos = todos.filter(x => x !== t); save(); render(); };
 
+    const d = dueInfo(t);
+    if (d) {
+      const chip = document.createElement("span");
+      chip.className = "due " + d.state;
+      chip.textContent = "⏰ " + (d.state === "soon" ? (d.mins > 0 ? `${d.mins}분 남음` : "지금 마감!")
+        : d.state === "late" ? `${d.label} 지났어` : `${d.label}까지`);
+      txt.append(chip);
+      if (d.state === "soon" || d.state === "late") li.classList.add(d.state);
+    }
     if (t.repeat) {
       const badge = document.createElement("span");
       badge.className = "badge"; badge.innerHTML = REPEAT_ICON + "매일";
@@ -593,7 +702,19 @@ li.done .badge { opacity: .6; }
     paintChip();
     chip.onpointerdown = e => e.preventDefault(); // 눌러도 입력칸이 닫히지 않게
     chip.onclick = () => { t.repeat = !t.repeat; save(); paintChip(); inp.focus(); };
-    txt.replaceWith(inp); inp.after(chip); inp.focus(); inp.select();
+    const tools = document.createElement("div");
+    tools.className = "edit-tools";
+    const tm = document.createElement("input");
+    tm.type = "time"; tm.className = "due-edit"; tm.value = t.due || ""; tm.setAttribute("aria-label", "마감 시간");
+    tm.onchange = () => { t.due = tm.value || null; t.dueDay = t.due ? dueDayFor(t.due) : null; save(); };
+    const none = document.createElement("button");
+    none.type = "button"; none.className = "plain"; none.textContent = "마감 없음";
+    none.onpointerdown = e => e.preventDefault();
+    none.onclick = () => { t.due = null; t.dueDay = null; tm.value = ""; save(); inp.focus(); };
+    tools.append("⏰", tm, none, chip);
+    const li = txt.closest("li");
+    li.classList.add("editing");
+    txt.replaceWith(inp); li.insertBefore(tools, null); inp.focus(); inp.select();
     let finished = false;
     const finish = keep => {
       if (finished) return; finished = true;
@@ -602,7 +723,10 @@ li.done .badge { opacity: .6; }
       render();
     };
     inp.onkeydown = e => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
-    inp.onblur = () => finish(true);
+    // 시간 칸으로 옮겨 가는 건 수정이 끝난 게 아님
+    const maybeFinish = () => setTimeout(() => { if (![inp, tm].includes(document.activeElement)) finish(true); }, 0);
+    inp.onblur = maybeFinish;
+    tm.onblur = maybeFinish;
   }
 
   const input = $("new-task");
@@ -611,7 +735,9 @@ li.done .badge { opacity: .6; }
     const text = input.value.trim();
     if (!text) { input.focus(); return; }
     const repeat = $("rep-new").getAttribute("aria-pressed") === "true";
-    todos.push({ id: uid(), text, done: false, repeat, createdAt: Date.now() });
+    const due = !$("due-row").hidden && $("due-time").value ? $("due-time").value : null;
+    todos.push({ id: uid(), text, done: false, repeat, due, dueDay: due ? dueDayFor(due) : null, createdAt: Date.now() });
+    $("due-row").hidden = true; $("due-time").value = ""; $("due-btn").setAttribute("aria-pressed", "false");
     save();
     input.value = "";
     $("rep-new").setAttribute("aria-pressed", "false");
@@ -623,6 +749,18 @@ li.done .badge { opacity: .6; }
     try { localStorage.setItem(FKEY, filter); } catch {}
     render();
   });
+  $("due-alert-ok").onclick = () => { dismissed.add($("due-alert").dataset.key); checkDue(); };
+  // 30초마다 남은 시간을 다시 계산 (고치는 중일 때는 건너뜀)
+  setInterval(() => { if (!document.hidden && !document.querySelector("li.editing")) render(); }, 30000);
+  $("due-btn").onclick = () => {
+    const open = $("due-row").hidden;
+    $("due-row").hidden = !open;
+    $("due-btn").setAttribute("aria-pressed", open);
+    if (open && !$("due-time").value) {
+      const d = new Date(Date.now() + 60 * 60000); // 기본은 한 시간 뒤
+      $("due-time").value = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+  };
   $("rep-new").onclick = () => {
     const on = $("rep-new").getAttribute("aria-pressed") !== "true";
     $("rep-new").setAttribute("aria-pressed", on);
@@ -948,13 +1086,34 @@ li.done .badge { opacity: .6; }
     $("noti").disabled = !Notif;
     $("noti-time").disabled = !Notif;
     $("noti-note").textContent = note || (Notif
-      ? (noti.on ? `매일 ${noti.time}에 남은 할 일을 알려줘요` : "정한 시간에 남은 할 일을 알려줘요")
+      ? (noti.on ? `매일 ${noti.time}에 남은 할 일, 마감 30분 전에도 알려줘요` : "정한 시간에 남은 할 일과 마감 임박을 알려줘요")
       : "앱으로 설치하면 알림을 받을 수 있어요");
   }
   let notiTimer;
   function scheduleReminderSoon() { clearTimeout(notiTimer); notiTimer = setTimeout(scheduleReminder, 400); }
+  const DUE_IDS = "today-check:due-ids";
+  function numId(id) { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 400000; return 1000 + h * 2; }
+  async function scheduleDue() {
+    let old = [];
+    try { old = JSON.parse(localStorage.getItem(DUE_IDS) || "[]"); } catch {}
+    if (old.length) await Notif.cancel({ notifications: old.map(id => ({ id })) });
+    const list = [];
+    if (noti.on) {
+      const now = Date.now();
+      for (const t of todos) {
+        const d = dueInfo(t);
+        if (!d || t.done) continue;
+        const base = numId(t.id), pre = new Date(d.at - 30 * 60000);
+        if (pre > now) list.push({ id: base, title: "오늘의 체크", body: voice(`⏰ '${shortText(t.text)}' 마감 30분 전이야! 삐익`), schedule: { at: pre, allowWhileIdle: true } });
+        if (d.at > now) list.push({ id: base + 1, title: "오늘의 체크", body: voice(`⏰ '${shortText(t.text)}' 마감 시간이야! 삐익`), schedule: { at: d.at, allowWhileIdle: true } });
+      }
+      if (list.length) await Notif.schedule({ notifications: list });
+    }
+    try { localStorage.setItem(DUE_IDS, JSON.stringify(list.map(n => n.id))); } catch {}
+  }
   async function scheduleReminder() {
     if (!Notif) return;
+    try { await scheduleDue(); } catch {}
     try {
       await Notif.cancel({ notifications: [{ id: 1 }] });
       if (!noti.on) return;
