@@ -324,6 +324,32 @@ body.duo .buddy .bubble { max-width: calc(50vw - 18px); white-space: normal; }
 .rep-new { flex: none; width: 44px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 12px; padding: 0; cursor: pointer; display: grid; place-items: center; }
 .rep-new svg, .badge svg, .rep-chip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rep-new[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+/* 중요한 일정 (D-day) */
+.dday { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.dday-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dday-head b { font-family: var(--font-cute); font-weight: 400; font-size: 17px; }
+.dday-head small { color: var(--muted); font-size: 12px; }
+.dday-add { font: inherit; font-size: 13px; font-weight: 700; border: 0; border-radius: 999px; padding: 5px 12px; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+.dday-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dday-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; min-height: 0; border: 0; border-radius: 14px; background: var(--bg); animation: none; }
+.dday-emoji { font-size: 20px; flex: none; }
+.dday-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dday-info b { font-size: 15px; overflow-wrap: anywhere; }
+.dday-info small { font-size: 12px; color: var(--muted); }
+.dday-count { flex: none; font-family: var(--font-cute); font-size: 22px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.dday-list li.near { background: var(--accent-soft); }
+.dday-list li.today { background: var(--accent); color: var(--paper); }
+.dday-list li.today small, .dday-list li.today .dday-count { color: var(--paper); }
+.dday-list li.today .dday-count { animation: due-pulse 1.2s ease-in-out infinite; }
+.dday-list .del { width: 28px; height: 28px; font-size: 16px; }
+.dday-list li.today .del { color: var(--paper); }
+.dday-form { display: flex; gap: 6px; flex-wrap: wrap; }
+.dday-form input { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; min-width: 0; }
+.dday-form #dday-name { flex: 1 1 140px; }
+.dday-form button { font: inherit; font-size: 14px; font-weight: 700; border: 0; border-radius: 10px; padding: 6px 14px; background: var(--accent); color: var(--paper); cursor: pointer; }
+.dday-empty { margin: 0; font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .dday-list li.today .dday-count { animation: none; } }
+
 /* 마감 시간 */
 .rep-new circle { fill: none; }
 .due-row { display: flex; align-items: center; gap: 8px; padding: 0 14px 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
@@ -437,6 +463,17 @@ li.done .badge { opacity: .6; }
   </div>
 
   <div class="alert" id="due-alert" role="alert" hidden><span id="due-alert-text"></span><button type="button" id="due-alert-ok">확인</button></div>
+
+  <section class="dday" id="dday" aria-label="중요한 일정">
+    <div class="dday-head"><b>중요한 일정 <small>D-day</small></b><button type="button" class="dday-add" id="dday-add" aria-expanded="false">+ 추가</button></div>
+    <form class="dday-form" id="dday-form" autocomplete="off" hidden>
+      <input id="dday-name" maxlength="40" placeholder="예: 기말고사, 엄마 생신" aria-label="일정 이름" enterkeyhint="next">
+      <input id="dday-date" type="date" aria-label="날짜">
+      <button type="submit">저장</button>
+    </form>
+    <ul class="dday-list" id="dday-list"></ul>
+    <p class="dday-empty" id="dday-empty">시험·생일·면접 같은 중요한 날을 넣으면 D-10, D-9… 매일 세어 줄게요.</p>
+  </section>
 
   <section class="pal" id="pal" aria-label="삐익이">
     <span class="pal-bots" id="pal-bots"></span>
@@ -564,7 +601,9 @@ li.done .badge { opacity: .6; }
     recordToday();
     if (!$("calendar").hidden) paintCalendar();
     scheduleReminderSoon();
+    paintEvents();
     checkDue();
+    checkEvents();
   }
 
   // ---- 마감 시간: 30분 전부터 강조하고, 처음 그때가 되면 친구가 튀어나와 알려줌 ----
@@ -615,6 +654,7 @@ li.done .badge { opacity: .6; }
         : `'${shortText(t.text)}' 마감 시간이 지났어… 아직 할 수 있어 삐익 🥺`);
     } else box.hidden = true;
     for (const [t, d] of urgent) {
+      if (popBusy()) break;
       const key = `${t.id}:${d.stage}:${t.due}`;
       if (alerted.keys.includes(key)) continue;
       alerted.keys.push(key);
@@ -624,27 +664,113 @@ li.done .badge { opacity: .6; }
     }
   }
   function duePop(t, d) {
+    alertPop(d.stage === 1 ? "오늘 꼭 해야 해!" : d.stage === 2 ? "서둘러!!!" : "늦었어…",
+      d.stage === 3 ? `⏰ ${shortText(t.text)} 마감 지났어 삐익`
+        : `⏰ ${shortText(t.text)} ${d.mins > 0 ? d.mins + "분 남았어" : "지금 마감!"} 삐익!`,
+      d.state === "soon" ? "wow" : "sad", d.stage === 2);
+  }
+  // 대표 친구 한 명이 튀어나와 알려 줌 (마감 · D-day 공용)
+  let lastPopAt = 0;
+  const popBusy = () => Date.now() - lastPopAt < 4200; // 하나가 떠 있으면 다음 알림은 기다렸다가
+  function alertPop(say, sub, face, urgent) {
     const k = mainKind(), el = POPS[k];
     if (!el) return;
+    lastPopAt = Date.now();
     for (const other of Object.values(POPS)) if (other !== el) { other.hidden = true; other.classList.remove("show", "wow"); }
     el.classList.remove("second", "third");
     document.body.classList.remove("duo", "trio");
-    el.querySelector(".say").textContent = voice(d.stage === 1 ? "오늘 꼭 해야 해!" : d.stage === 2 ? "서둘러!!!" : "늦었어…", k);
-    el.querySelector(".sub").textContent = voice(d.stage === 3
-      ? `⏰ ${shortText(t.text)} 마감 지났어 삐익`
-      : `⏰ ${shortText(t.text)} ${d.mins > 0 ? d.mins + "분 남았어" : "지금 마감!"} 삐익!`, k);
-    dressBot(el.querySelector(".bot"), d.state === "soon" ? "wow" : "sad");
+    el.querySelector(".say").textContent = voice(say, k);
+    el.querySelector(".sub").textContent = voice(sub, k);
+    dressBot(el.querySelector(".bot"), face);
     el.hidden = false;
     el.classList.remove("show", "wow"); void el.offsetWidth;
     el.classList.add("show", "wow");
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => { el.hidden = true; el.classList.remove("show", "wow"); }, 3650);
     haptic("success");
-    if (d.stage === 2) { // 2차는 더 급하게
+    if (urgent) { // 2차는 더 급하게
       beep([[1760, 0, .08], [1319, .1, .08], [1760, .2, .08], [1319, .3, .08], [1760, .4, .08], [1319, .5, .08], [1760, .6, .2]]);
       setTimeout(() => haptic("success"), 400);
     } else beep([[1568, 0, .1], [1175, .14, .1], [1568, .28, .1], [1175, .42, .18]]);
   }
+
+  // ---- 중요한 일정: D-day 카운트다운 ----
+  const EKEY = "today-check:events";
+  let events = [];
+  try { events = (JSON.parse(localStorage.getItem(EKEY) || "[]") || []).filter(e => e && e.name && e.date); } catch {}
+  function saveEvents() { try { localStorage.setItem(EKEY, JSON.stringify(events)); } catch {} }
+  const EMOJI = [[/시험|고사|수능|토익|토플|자격증|모의고사|과제|발표/, "📚"], [/생일|생신/, "🎂"], [/여행|비행|휴가/, "✈️"],
+    [/면접|입사|출근|회의|미팅/, "💼"], [/기념일|데이트|결혼/, "💗"], [/병원|검진|치과/, "🏥"], [/공연|콘서트|영화/, "🎤"], [/이사/, "📦"]];
+  const emojiFor = name => (EMOJI.find(([re]) => re.test(name)) || [, "⭐"])[1];
+  // 날짜(yyyy-mm-dd)까지 남은 날 수: 0이면 오늘
+  function daysLeft(date) {
+    const [y, m, d] = date.split("-").map(Number);
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    return Math.round((new Date(y, m - 1, d) - t0) / 864e5);
+  }
+  const dLabel = n => (n === 0 ? "D-DAY" : n > 0 ? `D-${n}` : `D+${-n}`);
+  function paintEvents() {
+    events = events.filter(e => daysLeft(e.date) >= 0); // 지난 일정은 정리
+    events.sort((a, b) => a.date.localeCompare(b.date));
+    $("dday-list").replaceChildren(...events.map(e => {
+      const n = daysLeft(e.date);
+      const li = document.createElement("li");
+      if (n === 0) li.className = "today"; else if (n <= 3) li.className = "near";
+      const [y, m, d] = e.date.split("-").map(Number);
+      const wd = "일월화수목금토"[new Date(y, m - 1, d).getDay()];
+      li.innerHTML = `<span class="dday-emoji"></span><span class="dday-info"><b></b><small></small></span><span class="dday-count"></span><button type="button" class="del">×</button>`;
+      li.querySelector(".dday-emoji").textContent = emojiFor(e.name);
+      li.querySelector("b").textContent = e.name;
+      li.querySelector("small").textContent = n === 0 ? "오늘이야! 잘할 수 있어" : `${m}월 ${d}일 (${wd})`;
+      li.querySelector(".dday-count").textContent = dLabel(n);
+      const del = li.querySelector(".del");
+      del.setAttribute("aria-label", `${e.name} 일정 지우기`);
+      del.onclick = () => { events = events.filter(x => x !== e); saveEvents(); paintEvents(); paintPal(); scheduleReminderSoon(); };
+      return li;
+    }));
+    $("dday-empty").hidden = events.length > 0 || !$("dday-form").hidden;
+  }
+  // 앱을 연 날이 D-7 · D-3 · D-1 · D-DAY면 친구가 한 번 알려 줌
+  function checkEvents() {
+    if (alerted.day !== today()) alerted = { day: today(), keys: [] };
+    if (popBusy()) return;
+    for (const e of [...events].sort((a, b) => daysLeft(a.date) - daysLeft(b.date))) {
+      const n = daysLeft(e.date);
+      if (![7, 3, 1, 0].includes(n)) continue;
+      const key = `ev:${e.id}:${n}`;
+      if (alerted.keys.includes(key)) continue;
+      alerted.keys.push(key);
+      try { localStorage.setItem(AKEY, JSON.stringify(alerted)); } catch {}
+      if (n === 0) { alertPop("D-DAY!!!", `${emojiFor(e.name)} 오늘 ${shortText(e.name)}! 잘할 수 있어 삐익 💗`, "wow", false); confetti(); }
+      else alertPop(`${dLabel(n)}!!!`, `${emojiFor(e.name)} ${shortText(e.name)}까지 ${n}일 남았어 삐익`, n <= 1 ? "wow" : "happy", n <= 1);
+      break;
+    }
+  }
+  const nearestEvent = () => events.map(e => [e, daysLeft(e.date)]).filter(([, n]) => n >= 0 && n <= 7).sort((a, b) => a[1] - b[1])[0];
+  $("dday-add").onclick = () => {
+    const open = $("dday-form").hidden;
+    $("dday-form").hidden = !open;
+    $("dday-add").setAttribute("aria-expanded", open);
+    $("dday-add").textContent = open ? "닫기" : "+ 추가";
+    if (open) {
+      if (!$("dday-date").value) { const d = new Date(Date.now() + 10 * 864e5); $("dday-date").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+      $("dday-name").focus();
+    }
+    paintEvents();
+  };
+  $("dday-form").onsubmit = e => {
+    e.preventDefault();
+    const name = $("dday-name").value.trim(), date = $("dday-date").value;
+    if (!name) { $("dday-name").focus(); return; }
+    if (!date || daysLeft(date) < 0) { $("dday-date").focus(); return; }
+    const ev = { id: uid(), name, date };
+    events.push(ev); saveEvents();
+    $("dday-name").value = ""; $("dday-date").value = "";
+    $("dday-form").hidden = true; $("dday-add").textContent = "+ 추가"; $("dday-add").setAttribute("aria-expanded", "false");
+    paintEvents(); paintPal(); scheduleReminderSoon();
+    const n = daysLeft(date);
+    alertPop(dLabel(n) + (n ? "!" : "!!!"), `${emojiFor(name)} ${shortText(name)} ${n ? `${n}일 남았어. 같이 준비하자` : "오늘이야! 화이팅"} 삐익`, "happy", false);
+  };
 
   function row(t) {
     const li = document.createElement("li");
@@ -843,6 +969,10 @@ li.done .badge { opacity: .6; }
     let msg, face = "happy";
     if (doneToday && total && left === 0) msg = "오늘 다 끝냈어! 최고야 💗";
     else if (risk) { msg = `${pal.streak}일 기록이 끊기려고 해… 오늘도 다 끝내 줘 삐익 🥺`; face = "sad"; }
+    else if (nearestEvent() && (pal.xp + left) % 2 === 0) {
+      const [e, n] = nearestEvent();
+      msg = n === 0 ? `오늘 ${shortText(e.name)} 날이야! 잘할 수 있어 삐익 💗` : `${emojiFor(e.name)} ${shortText(e.name)} ${dLabel(n)}! 오늘도 조금씩 준비하자 삐익`;
+    }
     else if (!total) msg = "할 일을 적어 주면 옆에서 응원할게!";
     else {
       const h = new Date().getHours();
@@ -1123,6 +1253,16 @@ li.done .badge { opacity: .6; }
           const at = new Date(d.at - before * 60000);
           if (at > now) list.push({ id, title: "오늘의 체크", body: voice(body), schedule: { at, allowWhileIdle: true } });
         }
+      }
+      for (const e of events) {
+        let h = 11; for (const c of e.id) h = (h * 31 + c.charCodeAt(0)) % 200000;
+        const base = 2000000 + h * 4;
+        [7, 3, 1, 0].forEach((before, i) => {
+          const [y, m, d] = e.date.split("-").map(Number);
+          const at = new Date(y, m - 1, d - before, 9, 0, 0);
+          const body = before ? `${emojiFor(e.name)} ${shortText(e.name)} D-${before}! ${before === 1 ? "내일이야, 마지막 점검하자" : "오늘도 조금씩 준비하자"} 삐익` : `${emojiFor(e.name)} 오늘 ${shortText(e.name)}! 잘할 수 있어 삐익 💗`;
+          if (at > now) list.push({ id: base + i, title: "오늘의 체크", body: voice(body), schedule: { at, allowWhileIdle: true } });
+        });
       }
       if (list.length) await Notif.schedule({ notifications: list });
     }
