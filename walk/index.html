@@ -169,7 +169,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
         📣 <b>아오옹</b>: 목청 자랑 · 😺 <b>눕기</b>: 햇볕 쬐기<br>
         👃 꽃이나 풀 근처에선 <b>킁킁</b> 버튼이 떠<br>
         🐦 비둘기한텐 <b>살금살금</b>! 뛰면 날아가<br>
-        ⌨️ WASD/방향키 · M 울기 · L 눕기 · E 킁킁
+        🐭 담장 밑 쥐돌이: 조금만 끌어서 살금살금 → <b>덮치기</b><br>
+        ⌨️ WASD/방향키 · C 살금살금 · M 울기 · L 눕기 · E 킁킁
       </div>
       <button class="btn" id="btn-start" type="button">산책 나가기</button>
     </div>
@@ -797,6 +798,12 @@ const sfx = {
       const tr = c.createOscillator(); tr.frequency.value = 28; const tg = c.createGain(); tg.gain.value = 0.08 * vol; tr.connect(tg); tg.connect(g.gain);
       o.connect(lp); lp.connect(g); g.connect(audio.master); o.start(t); o.stop(t + du + 0.05); tr.start(t); tr.stop(t + du + 0.05);
     }); },
+  squeak(vol = 1) { const c = ac(); if (!c) return; const t0 = c.currentTime;
+    for (let i = 0; i < 3; i++) { const t = t0 + i * 0.08; const o = c.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(rr(3000, 3500), t); o.frequency.exponentialRampToValueAtTime(rr(4200, 4800), t + 0.05);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      o.connect(g); g.connect(audio.master); o.start(t); o.stop(t + 0.07); } },
+  pounce() { noiseBurst({ dur: 0.22, freq: 1100, q: 0.6, gain: 0.16, type: 'lowpass' }); },
   flap() { for (let i = 0; i < 9; i++) noiseBurst({ dur: 0.06, freq: 700, q: 0.7, gain: 0.16 * (1 - i / 10), delay: i * 0.055 }); },
   ding() { const c = ac(); if (!c) return; const t = c.currentTime;
     [880, 1318.5].forEach((f, i) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = c.createGain();
@@ -920,6 +927,96 @@ function updatePigeons(dt, T) {
   }
 }
 
+/* ───────────── 쥐돌이 ───────────── */
+const MOUSE_HOLES = [-15, -4, 3.5, 12.5];
+const MZ = 8.06;
+const mouseM = {
+  fur: new THREE.MeshStandardMaterial({ color: 0x8d8178, roughness: 0.95 }),
+  furDS: new THREE.MeshStandardMaterial({ color: 0x8d8178, roughness: 0.95, side: THREE.DoubleSide }),
+  belly: new THREE.MeshStandardMaterial({ color: 0xcfc4b8, roughness: 0.95 }),
+  pink: new THREE.MeshStandardMaterial({ color: 0xe9a0a6, roughness: 0.6, side: THREE.DoubleSide }),
+  eye: new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.1 }),
+  hole: new THREE.MeshBasicMaterial({ color: 0x0b0a09 }),
+};
+for (const hx of MOUSE_HOLES) {
+  const h = new THREE.Mesh(new THREE.CircleGeometry(0.075, 20, 0, Math.PI), mouseM.hole);
+  h.position.set(hx, 0.0, 8.318); h.rotation.y = Math.PI; scene.add(h);
+}
+const mouse = (() => {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  pm(sphG, mouseM.fur, [0, 0.03, 0.01], [0.032, 0.028, 0.055], body);
+  pm(sphG, mouseM.belly, [0, 0.022, 0.0], [0.026, 0.02, 0.045], body);
+  const head = new THREE.Group(); head.position.set(0, 0.035, -0.045); body.add(head);
+  pm(sphG, mouseM.fur, [0, 0, -0.01], [0.022, 0.02, 0.03], head);
+  pm(sphG, mouseM.pink, [0, -0.002, -0.04], [0.005, 0.005, 0.005], head);
+  for (const s of [-1, 1]) {
+    pm(sphG, mouseM.eye, [s * 0.013, 0.007, -0.022], [0.0045, 0.0045, 0.0045], head);
+    pm(new THREE.CircleGeometry(0.017, 16), mouseM.furDS, [s * 0.016, 0.022, 0.003], null, head).rotation.y = s * 0.4;
+    pm(new THREE.CircleGeometry(0.013, 16), mouseM.pink, [s * 0.016, 0.022, 0.001], null, head).rotation.y = s * 0.4;
+  }
+  for (const [fx, fz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pm(sphG, mouseM.pink, [fx * 0.02, 0.004, fz * 0.03], [0.006, 0.004, 0.008], g);
+  const tail = []; let parent = body;
+  for (let i = 0; i < 7; i++) {
+    const seg = new THREE.Group(); if (i === 0) seg.position.set(0, 0.025, 0.06); else seg.position.set(0, 0, 0.026);
+    parent.add(seg); pm(new THREE.CylinderGeometry(0.0022, 0.003, 0.027, 5), mouseM.pink, [0, 0, 0.013], null, seg).rotation.x = Math.PI / 2;
+    tail.push(seg); parent = seg;
+  }
+  g.position.set(3.5, 0, MZ); scene.add(g);
+  return { g, body, head, tail, x: 3.5, z: MZ, yaw: Math.PI / 2, mode: 'idle', t: 2, tx: 3.5, react: 0, hideT: 0, caughtT: 0, step: 0, fleeHole: null };
+})();
+function pounce() {
+  if (S.pounceT >= 0) return;
+  S.yaw = Math.atan2(-(mouse.x - S.x), -(mouse.z - S.z)); S.pounceT = 0; sfx.pounce(); caption('덮쳐!', 'yellow', 0.9);
+}
+function updateMouse(dt, T) {
+  const m = mouse, dx = S.x - m.x, dz = S.z - m.z, d = Math.hypot(dx, dz);
+  S.mouseNear = false;
+  if (m.mode === 'hidden') {
+    m.hideT -= dt;
+    if (m.hideT <= 0) {
+      const far = MOUSE_HOLES.filter((h) => Math.hypot(h - S.x, MZ - S.z) > 4);
+      m.x = far.length ? far[Math.floor(rnd() * far.length)] : MOUSE_HOLES[0];
+      m.z = MZ; m.mode = 'idle'; m.t = rr(1, 3); m.react = 0; m.g.visible = true; m.yaw = rnd() < 0.5 ? Math.PI / 2 : -Math.PI / 2;
+    }
+    return;
+  }
+  if (m.mode === 'caught') { m.caughtT += dt; if (m.caughtT > 1.6) { m.mode = 'flee'; sfx.squeak(0.8); } }
+  else if (m.mode === 'idle' || m.mode === 'wander') {
+    const alert = (d < 1.7 && Math.abs(S.speed) > 0.55) || d < 0.72 || (S.pounceT >= 0 && d < 2);
+    if (alert) { m.react += dt; if (m.react > 0.22) { m.mode = 'flee'; sfx.squeak(); } } else m.react = 0;
+    if (m.mode === 'wander') {
+      const v = m.tx - m.x;
+      if (Math.abs(v) < 0.03 || (m.t -= dt) <= 0) { m.mode = 'idle'; m.t = rr(1.5, 4); }
+      else { m.yaw = v > 0 ? -Math.PI / 2 : Math.PI / 2; m.x += Math.sign(v) * 0.35 * dt; m.step += dt * 20; }
+    } else if (m.mode === 'idle' && (m.t -= dt) <= 0) { m.mode = 'wander'; m.tx = clamp(m.x + rr(-2.2, 2.2), -20, 20); m.t = 7; }
+  }
+  if (m.mode === 'flee') {
+    if (m.fleeHole === null) {
+      let bd = 1e9;
+      for (const h of MOUSE_HOLES) {
+        const away = Math.sign(h - m.x) !== Math.sign(S.x - m.x) || Math.abs(S.x - m.x) < 0.1;
+        const dd = Math.abs(h - m.x) + (away ? 0 : 30); if (dd < bd) { bd = dd; m.fleeHole = h; }
+      }
+    }
+    const v = m.fleeHole - m.x; m.yaw = v > 0 ? -Math.PI / 2 : Math.PI / 2;
+    m.x += Math.sign(v) * Math.min(Math.abs(v), 2.1 * dt); m.step += dt * 40;
+    if (Math.abs(v) < 0.03) { m.mode = 'hidden'; m.hideT = rr(4, 7); m.fleeHole = null; m.g.visible = false; }
+  }
+  if (S.pounceT >= 0 && S.pounceT < 0.45 && m.mode !== 'caught' && m.mode !== 'hidden' && d < 0.4) {
+    m.mode = 'caught'; m.caughtT = 0; m.fleeHole = null; sfx.squeak(1.3);
+    caption('잡았다!! …장난이야, 놓아줄게', 'yellow', 2.4); setTimeout(() => find('mouse'), 1200);
+  }
+  if ((m.mode === 'idle' || m.mode === 'wander') && d < 0.95) S.mouseNear = true;
+  // 자세
+  m.g.position.set(m.x, 0, m.z); m.g.rotation.y = m.yaw;
+  const run = m.mode === 'flee' || m.mode === 'wander';
+  m.body.position.y = run ? Math.abs(Math.sin(m.step)) * 0.008 : 0;
+  m.body.scale.set(1, m.mode === 'caught' ? 0.85 + Math.sin(T * 30) * 0.05 : 1, 1);
+  m.head.rotation.y = m.mode === 'idle' ? Math.sin(T * 2.3) * 0.5 : 0;
+  m.head.rotation.x = m.mode === 'idle' ? Math.sin(T * 17) * 0.05 : 0;
+  m.tail.forEach((s, i) => { s.rotation.y = Math.sin(T * (run ? 12 : 3) - i * 0.7) * 0.25; s.rotation.x = i === 0 ? -0.3 : 0.08; });
+}
+
 /* ───────────── 탐험 도감 ───────────── */
 const SPOTS = [
   { id: 'sun', e: '☀️', n: '햇살 명당', h: '주차된 차 옆에서 눕기' },
@@ -931,6 +1028,7 @@ const SPOTS = [
   { id: 'meow', e: '📣', n: '동네방네 아오옹', h: '골목·찻길·공원 세 군데에서 울기' },
   { id: 'shadow', e: '🐈‍⬛', n: '그림자 산책', h: '해를 등지고 내 그림자 따라 걷기' },
   { id: 'pigeon', e: '🐦', n: '비둘기 친구', h: '살금살금 다가가서 인사 (뛰면 날아가!)' },
+  { id: 'mouse', e: '🐭', n: '쥐돌이 술래잡기', h: '담장 밑 쥐돌이한테 살금살금 → 덮치기' },
 ];
 
 /* ───────────── 상태 ───────────── */
@@ -945,6 +1043,7 @@ const S = {
   meowZones: new Set(), shadowDist: 0,
   cross: null, basePitch: -0.35, lastNear: '',
   echoCd: 0, flapCd: 0, nearPigeon: null,
+  pounceT: -1, mouseNear: false,
 };
 
 /* ───────────── UI ───────────── */
@@ -1072,6 +1171,7 @@ function toggleLie() {
   else caption(rnd() < 0.5 ? '여기도 따끈따끈하네…' : '골골골골…', '', 2.2);
 }
 function sniffTarget() {
+  if (S.mouseNear) return 'mouse';
   if (S.nearPigeon) return 'pigeon';
   if (rectDist(FLOWER, S.x, S.z) < 1.4) return 'flower';
   if (rectDist(CLOVER, S.x, S.z) < 1.4) return 'clover';
@@ -1082,6 +1182,7 @@ function sniffTarget() {
 function sniff() {
   if (!S.started || S.paused || S.sniffT >= 0 || S.lying) return;
   const t = sniffTarget(); if (!t) return;
+  if (t === 'mouse') { pounce(); return; }
   S.sniffT = 0; S.sniffTarget = t; sfx.sniff();
   if (t === 'pigeon') {
     const p = S.nearPigeon; p.bow = 0; p.mode = 'walk'; sfx.coo(1);
@@ -1162,6 +1263,7 @@ function update(dt, T) {
   if (k.has('KeyA') || k.has('ArrowLeft')) tx = -1;
   if (k.has('KeyD') || k.has('ArrowRight')) tx = 1;
   if (k.has('ShiftLeft') || k.has('ShiftRight')) run = true;
+  if (k.has('KeyC')) { fx *= 0.4; run = false; }
 
   const busy = S.shakeT >= 0 || S.sniffT >= 0;
   if (S.lying) { S.lieTime += dt; if (S.lieTime > 0.8 && (Math.abs(fx) > 0.3 || Math.abs(tx) > 0.5)) S.lying = false; fx = 0; tx = 0; }
@@ -1176,6 +1278,10 @@ function update(dt, T) {
   // 걷기
   const target = fx > 0 ? fx * (run && fx > 0.6 ? 2.4 : 1.15) : fx * 0.5;
   S.speed = damp(S.speed, S.lie > 0.1 ? 0 : target, 6, dt);
+  if (S.pounceT >= 0) {
+    S.pounceT += dt; if (S.pounceT < 0.28) S.speed = 3.0;
+    if (S.pounceT > 0.6) { S.pounceT = -1; if (mouse.mode !== 'caught') caption('놓쳤다… 쥐돌이 빠르다!', '', 1.8); }
+  }
   const fwdX = -Math.sin(S.yaw), fwdZ = -Math.cos(S.yaw);
   const ox = S.x, oz = S.z;
   S.x += fwdX * S.speed * dt; S.z += fwdZ * S.speed * dt;
@@ -1234,10 +1340,11 @@ function update(dt, T) {
 
   S.flapCd -= dt;
   updatePigeons(dt, T);
+  updateMouse(dt, T);
 
   // 킁킁 버튼
   const st = sniffTarget();
-  const label = { pigeon: '인사', flower: '꽃냄새', clover: '풀 감상', snowman: '눈사람', car: '타이어' }[st] || '';
+  const label = { mouse: '덮치기', pigeon: '인사', flower: '꽃냄새', clover: '풀 감상', snowman: '눈사람', car: '타이어' }[st] || '';
   if (label !== S.lastNear) { S.lastNear = label; ui.sniff.classList.toggle('hidden', !st); ui.sniffLabel.textContent = label; }
   ui.lieLabel.textContent = S.lying ? '일어나기' : '눕기';
 
@@ -1258,6 +1365,7 @@ function pose(dt, T) {
   let camY = 0.2 + bobY, camZ = -0.05, camRoll = roll;
   if (S.sniffT >= 0) { const s = Math.sin(clamp(S.sniffT / 1.8, 0, 1) * Math.PI); pitch = lerp(pitch, -0.95, s); camY -= 0.07 * s; camZ -= 0.14 * s;
     camY += Math.sin(T * 30) * 0.003 * s; }
+  if (S.pounceT >= 0) { const s = Math.sin(clamp(S.pounceT / 0.6, 0, 1) * Math.PI); pitch = lerp(pitch, -0.75, s); camY += 0.05 * s; }
   if (S.shakeT >= 0) { const s = Math.sin(clamp(S.shakeT / 1.5, 0, 1) * Math.PI); pitch = lerp(pitch, -0.6, s); camRoll += Math.sin(T * 40) * 0.01 * s; }
   pitch = lerp(pitch, 0.85, S.lie); camY = lerp(camY, 0.09, S.lie); camRoll = lerp(camRoll, 0.55, S.lie);
   camHolder.position.set(0, camY, camZ);
@@ -1275,6 +1383,7 @@ function pose(dt, T) {
     let fx = leg.side * 0.05, fz = -0.2 - amp * Math.sin(p), fy = Math.max(0, Math.cos(p)) * (0.035 + amp * 0.4) + 0.021 - sink;
     let pawRx = -Math.max(0, Math.cos(p)) * 0.5 * clamp(moving, 0, 1);
     if (S.sniffT >= 0 && i === 0) { const s = Math.sin(clamp(S.sniffT / 1.8, 0, 1) * Math.PI); fz -= 0.04 * s; }
+    if (S.pounceT >= 0) { const s = Math.sin(clamp(S.pounceT / 0.6, 0, 1) * Math.PI); fz -= 0.13 * s; fy += 0.05 * s; }
     if (S.shakeT >= 0 && leg.side === 1) {
       const s = Math.sin(clamp(S.shakeT / 1.5, 0, 1) * Math.PI);
       fy = lerp(fy, 0.11 + Math.sin(T * 42) * 0.018, s); fz = lerp(fz, -0.16, s); fx = lerp(fx, 0.035, s);
