@@ -340,10 +340,12 @@ li.editing .edit { flex: 1 1 calc(100% - 90px); }
 .edit-tools .plain { font: inherit; font-size: 12px; border: 0; background: transparent; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 4px; }
 .alert { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--accent); color: var(--paper); font-weight: 700; font-size: 14px; line-height: 1.4; box-shadow: 0 6px 18px rgba(0,0,0,.12); animation: alert-in .35s ease; }
 .alert.late { background: var(--danger); }
+.alert.urgent { animation: alert-in .35s ease, alert-shake .5s ease .35s 2; box-shadow: 0 0 0 3px var(--accent-soft), 0 6px 18px rgba(0,0,0,.16); }
+@keyframes alert-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 .alert span { flex: 1; min-width: 0; }
 .alert button { flex: none; font: inherit; font-size: 13px; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255,255,255,.25); color: inherit; cursor: pointer; }
 @keyframes alert-in { from { transform: translateY(-8px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .due.soon, .alert { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .due.soon, .alert, .alert.urgent { animation: none; } }
 /* 반복하는 일에만 붙는 작은 '매일' 뱃지 */
 .badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; vertical-align: 2px; font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 7px 1px 5px; white-space: nowrap; text-decoration: none; }
 .badge svg { width: 11px; height: 11px; stroke-width: 2.6; }
@@ -456,7 +458,7 @@ li.done .badge { opacity: .6; }
     <div class="due-row" id="due-row" hidden>
       <label for="due-time">⏰ 오늘 몇 시까지?</label>
       <input type="time" id="due-time">
-      <span>마감 30분 전부터 알려줄게요</span>
+      <span>30분 전, 10분 전 두 번 알려줄게요</span>
     </div>
     <ul id="list"></ul>
     <div class="empty" id="empty" hidden></div>
@@ -577,7 +579,9 @@ li.done .badge { opacity: .6; }
     const day = ymd(at) === today() ? "" : ymd(at) === ymd(new Date(Date.now() + 864e5)) ? "내일 " : `${at.getMonth() + 1}/${at.getDate()} `;
     const label = day + at.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
     const state = t.done ? "done" : diff < 0 ? "late" : mins <= 30 ? "soon" : "later";
-    return { at, mins, label, state };
+    // 1차: 30분 전 '오늘 꼭 해야 해!' · 2차: 10분 전까지 안 했으면 '서둘러!!!'
+    const stage = state === "soon" ? (mins > 10 ? 1 : 2) : state === "late" ? 3 : 0;
+    return { at, mins, label, state, stage };
   }
   // 이미 한 시간 넘게 지난 시각을 고르면 다음 날로 봄
   function dueDayFor(hhmm) {
@@ -596,19 +600,22 @@ li.done .badge { opacity: .6; }
     const urgent = todos.map(t => [t, dueInfo(t)])
       .filter(([, d]) => d && (d.state === "soon" || d.state === "late"))
       .sort((a, b) => a[1].at - b[1].at);
-    const top = urgent.find(([t, d]) => !dismissed.has(`${t.id}:${d.state}:${t.due}`));
+    const top = urgent.find(([t, d]) => !dismissed.has(`${t.id}:${d.stage}:${t.due}`));
     const box = $("due-alert");
     if (top) {
       const [t, d] = top;
       box.hidden = false;
       box.classList.toggle("late", d.state === "late");
-      box.dataset.key = `${t.id}:${d.state}:${t.due}`;
-      $("due-alert-text").textContent = voice(d.state === "soon"
-        ? `⏰ '${shortText(t.text)}' ${d.mins > 0 ? `마감 ${d.mins}분 전이야!` : "지금 마감이야!"} 서둘러 삐익!`
+      box.classList.toggle("urgent", d.stage === 2);
+      box.dataset.key = `${t.id}:${d.stage}:${t.due}`;
+      $("due-alert-text").textContent = voice(d.stage === 1
+        ? `⏰ 오늘 꼭 해야 해! '${shortText(t.text)}' 마감 ${d.mins}분 전이야 삐익`
+        : d.stage === 2
+        ? `🚨 서둘러!!! '${shortText(t.text)}' ${d.mins > 0 ? `마감 ${d.mins}분 남았어!` : "지금 마감이야!"} 삐익!`
         : `'${shortText(t.text)}' 마감 시간이 지났어… 아직 할 수 있어 삐익 🥺`);
     } else box.hidden = true;
     for (const [t, d] of urgent) {
-      const key = `${t.id}:${d.state}:${t.due}`;
+      const key = `${t.id}:${d.stage}:${t.due}`;
       if (alerted.keys.includes(key)) continue;
       alerted.keys.push(key);
       try { localStorage.setItem(AKEY, JSON.stringify(alerted)); } catch {}
@@ -622,10 +629,10 @@ li.done .badge { opacity: .6; }
     for (const other of Object.values(POPS)) if (other !== el) { other.hidden = true; other.classList.remove("show", "wow"); }
     el.classList.remove("second", "third");
     document.body.classList.remove("duo", "trio");
-    el.querySelector(".say").textContent = voice(d.state === "soon" ? "서둘러!!!" : "늦었어…", k);
-    el.querySelector(".sub").textContent = voice(d.state === "soon"
-      ? `⏰ ${shortText(t.text)} ${d.mins > 0 ? d.mins + "분 남았어" : "지금 마감!"} 삐익!`
-      : `⏰ ${shortText(t.text)} 마감 지났어 삐익`, k);
+    el.querySelector(".say").textContent = voice(d.stage === 1 ? "오늘 꼭 해야 해!" : d.stage === 2 ? "서둘러!!!" : "늦었어…", k);
+    el.querySelector(".sub").textContent = voice(d.stage === 3
+      ? `⏰ ${shortText(t.text)} 마감 지났어 삐익`
+      : `⏰ ${shortText(t.text)} ${d.mins > 0 ? d.mins + "분 남았어" : "지금 마감!"} 삐익!`, k);
     dressBot(el.querySelector(".bot"), d.state === "soon" ? "wow" : "sad");
     el.hidden = false;
     el.classList.remove("show", "wow"); void el.offsetWidth;
@@ -633,7 +640,10 @@ li.done .badge { opacity: .6; }
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => { el.hidden = true; el.classList.remove("show", "wow"); }, 3650);
     haptic("success");
-    beep([[1568, 0, .1], [1175, .14, .1], [1568, .28, .1], [1175, .42, .18]]);
+    if (d.stage === 2) { // 2차는 더 급하게
+      beep([[1760, 0, .08], [1319, .1, .08], [1760, .2, .08], [1319, .3, .08], [1760, .4, .08], [1319, .5, .08], [1760, .6, .2]]);
+      setTimeout(() => haptic("success"), 400);
+    } else beep([[1568, 0, .1], [1175, .14, .1], [1568, .28, .1], [1175, .42, .18]]);
   }
 
   function row(t) {
@@ -1086,13 +1096,13 @@ li.done .badge { opacity: .6; }
     $("noti").disabled = !Notif;
     $("noti-time").disabled = !Notif;
     $("noti-note").textContent = note || (Notif
-      ? (noti.on ? `매일 ${noti.time}에 남은 할 일, 마감 30분 전에도 알려줘요` : "정한 시간에 남은 할 일과 마감 임박을 알려줘요")
+      ? (noti.on ? `매일 ${noti.time}에 남은 할 일, 마감 30분·10분 전에도 알려줘요` : "정한 시간에 남은 할 일과 마감 임박을 알려줘요")
       : "앱으로 설치하면 알림을 받을 수 있어요");
   }
   let notiTimer;
   function scheduleReminderSoon() { clearTimeout(notiTimer); notiTimer = setTimeout(scheduleReminder, 400); }
   const DUE_IDS = "today-check:due-ids";
-  function numId(id) { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 400000; return 1000 + h * 2; }
+  function numId(id) { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 300000; return 1000 + h * 3; }
   async function scheduleDue() {
     let old = [];
     try { old = JSON.parse(localStorage.getItem(DUE_IDS) || "[]"); } catch {}
@@ -1103,9 +1113,16 @@ li.done .badge { opacity: .6; }
       for (const t of todos) {
         const d = dueInfo(t);
         if (!d || t.done) continue;
-        const base = numId(t.id), pre = new Date(d.at - 30 * 60000);
-        if (pre > now) list.push({ id: base, title: "오늘의 체크", body: voice(`⏰ '${shortText(t.text)}' 마감 30분 전이야! 삐익`), schedule: { at: pre, allowWhileIdle: true } });
-        if (d.at > now) list.push({ id: base + 1, title: "오늘의 체크", body: voice(`⏰ '${shortText(t.text)}' 마감 시간이야! 삐익`), schedule: { at: d.at, allowWhileIdle: true } });
+        const base = numId(t.id);
+        const plan = [
+          [base, 30, `⏰ 오늘 꼭 해야 해! '${shortText(t.text)}' 마감 30분 전이야 삐익`],
+          [base + 1, 10, `🚨 서둘러!!! '${shortText(t.text)}' 마감 10분 남았어! 삐익`],
+          [base + 2, 0, `⏰ '${shortText(t.text)}' 마감 시간이야! 삐익`],
+        ];
+        for (const [id, before, body] of plan) {
+          const at = new Date(d.at - before * 60000);
+          if (at > now) list.push({ id, title: "오늘의 체크", body: voice(body), schedule: { at, allowWhileIdle: true } });
+        }
       }
       if (list.length) await Notif.schedule({ notifications: list });
     }
