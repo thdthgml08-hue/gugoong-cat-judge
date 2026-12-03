@@ -18,6 +18,7 @@
       --warn-bg:#3a2f1c; --warn-ink:#e0b56a; }
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  [hidden]{display:none !important}
   html,body{margin:0}
   body{
     background:var(--bg); color:var(--ink); font-family:Pretendard,-apple-system,BlinkMacSystemFont,sans-serif;
@@ -40,6 +41,7 @@
   .shop label{font-size:12.5px; color:var(--muted); flex:0 0 auto}
   .shop input{flex:1; min-width:0; border:0; background:transparent; color:var(--ink);
     font:inherit; font-weight:600; padding:2px 0; outline:none; border-bottom:1px dashed var(--line)}
+  .shop input::placeholder{color:var(--muted); font-weight:400; opacity:.8}
   .sec-title{font-size:12px; letter-spacing:.06em; color:var(--muted); margin:22px 4px 8px}
   .tabdesc{font-size:12.5px; color:var(--muted); margin:0 4px 10px; line-height:1.5}
   .sec-title .cnt{color:var(--accent); font-weight:700}
@@ -88,6 +90,9 @@
     border-radius:18px; padding:14px 16px; font-size:14.5px; line-height:1.5; z-index:29;
     opacity:0; pointer-events:none; transition:opacity .22s ease, transform .22s ease}
   #say.show{opacity:1; transform:translate(-50%,0)}
+  /* 시트가 열려 있으면 말풍선은 위로 올려 버튼을 가리지 않게 한다. */
+  body:has(.sheet.on) #say{bottom:auto; top:calc(12px + env(safe-area-inset-top)); transform:translate(-50%,-14px); z-index:22}
+  body:has(.sheet.on) #say.show{transform:translate(-50%,0)}
   .kpi{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:4px}
   .kpi div{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:11px 12px}
   .kpi .lab{font-size:11.5px; color:var(--muted)}
@@ -352,7 +357,7 @@
     <div class="card">
       <div class="shop">
         <label for="shop">거래처</label>
-        <input id="shop" placeholder="예: 햇살분식 (거래처 이름)" autocomplete="off">
+        <input id="shop" placeholder="예: 햇살분식" autocomplete="off">
       </div>
       <div class="shop" style="border-bottom:0">
         <label for="phone">문자 번호</label>
@@ -817,6 +822,7 @@ function lastLine(h, cur){
   return s;
 }
 async function loadHist(){
+  if(!serverStore){ HIST = {items:{}, names:{}, shops:[]}; SHP = {}; return; }
   try{
     const r = await fetch('/api/history');
     const j = await r.json();
@@ -945,6 +951,7 @@ function newItemId(){
 }
 function openItemsMgmt(){
   imEdit = null; imDel = null; imClearArm = false;
+  sayHide();
   el('imErr').textContent = '';
   el('imForm').hidden = true;
   renderItemList();
@@ -1263,13 +1270,19 @@ el('parseBtn').addEventListener('click', async () => {
   const text = (el('ordText').value || '').trim();
   if(!text){ say('주문서를 먼저 붙여넣어 줘.'); return; }
   const shop = (el('ordShop').value || '').trim() || shopName();
+  let j = null;
+  if(serverStore){
+    try{
+      const r = await fetch('/api/parse', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({text, catalog: catalogFor(shop)})
+      });
+      j = await r.json();
+    }catch(e){ j = null; }
+  }
+  /* 서버가 없는 정적 배포에서는 브라우저 안에서 같은 규칙으로 읽는다. */
+  if(!j || !j.ok) j = parseOrderTextLocal(text);
   try{
-    const r = await fetch('/api/parse', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({text, catalog: catalogFor(shop)})
-    });
-    const j = await r.json();
-    if(!j || !j.ok) throw new Error('parse');
     preview = (j.lines || []);
     previewIgnored = (j.ignored || []);
     if(!preview.length){
@@ -1282,6 +1295,23 @@ el('parseBtn').addEventListener('click', async () => {
     say('읽지 못했어. 잠시 뒤 다시 해 볼까?');
   }
 });
+/* '쌀 2포'·'계란 3판'처럼 품목과 수량을 한 줄에서 찾아 읽는다. */
+function parseOrderTextLocal(text){
+  const shop = (el('ordShop').value || '').trim() || shopName();
+  const out = [], ignored = [];
+  String(text || '').split(/\r?\n/).forEach(rawLine => {
+    const raw = rawLine.trim();
+    if(!raw) return;
+    const m = raw.match(/(\d+(?:\.\d+)?)\s*(포|판|개|박스|봉|단|병|킬로|kg|KG|모|통|장|팩|세트|줄)?\s*$/);
+    const qty = m ? parseFloat(m[1]) : 0;
+    const namePart = m ? raw.slice(0, m.index).replace(/[·:xX×*]+$/, '').trim() : raw;
+    const it = findItemByName(namePart) || findItemByName(raw);
+    if(!it || !(qty > 0)){ ignored.push(raw); return; }
+    out.push({item_id: it.id, name: it.name, unit: it.unit || '', qty: clampQty(Math.round(qty)),
+      price: priceFor(it, shop), matched: true, raw: raw, typed_name: namePart});
+  });
+  return {ok: true, lines: out, ignored: ignored};
+}
 function catalogFor(shop){
   return ITEMS.map(it => ({id: it.id, name: it.name, unit: it.unit || '', price: priceFor(it, shop), aliases: it.aliases || []}));
 }
@@ -1379,18 +1409,20 @@ el('ordSave').addEventListener('click', async () => {
   const total = lines.reduce((a, l) => a + l.qty * l.price, 0);
   ringBell({shop, total, lines});
   let po = null;
-  try{
-    const r = await fetch('/api/orders', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({
-        shop, phone, customer: who, memo,
-        source, raw_text: orderMode === 'paste' ? (el('ordText').value || '') : '',
-        lines: lines
-      })
-    });
-    const j = await r.json();
-    if(j && j.ok && j.po) po = j.po;
-  }catch(e){ po = null; }
+  if(serverStore){
+    try{
+      const r = await fetch('/api/orders', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          shop, phone, customer: who, memo,
+          source, raw_text: orderMode === 'paste' ? (el('ordText').value || '') : '',
+          lines: lines
+        })
+      });
+      const j = await r.json();
+      if(j && j.ok && j.po) po = j.po;
+    }catch(e){ po = null; }
+  }
   /* 서버가 없는 정적 배포에서는 브라우저 안에 같은 모양으로 쌓는다. */
   if(!po){
     po = {id: nextPoId(), at: Date.now(), shop: shop, phone: phone, customer: who, memo: memo,
@@ -1460,13 +1492,14 @@ function stClass(s){
   return s === '대기' ? 'wait' : s === '확인' ? '' : s === '보냄' ? 'sent' : 'cancel';
 }
 async function loadPOs(freshId){
-  let fromServer = false;
+  if(!serverStore){
+    POS = localPos(); renderPoList(freshId); updateBadge(); return;
+  }
   try{
     const r = await fetch('/api/pos');
     const j = await r.json();
-    if(j && j.ok){ POS = j.pos || []; fromServer = true; }
-  }catch(e){ fromServer = false; }
-  if(!fromServer){ serverStore = false; POS = localPos(); }
+    if(j && j.ok) POS = j.pos || [];
+  }catch(e){ POS = localPos(); }
   renderPoList(freshId);
   updateBadge();
 }
@@ -1633,6 +1666,7 @@ function showTrackLinks(carrier, number){
 }
 async function askTrack(carrier, number){
   /* 서버(/api/track)가 있으면 상태를 덧붙인다. 없으면 링크 안내 그대로 둔다. */
+  if(!serverStore) return;
   const my = ++trSeq;
   try{
     const r = await fetch('/api/track?carrier=' + encodeURIComponent(carrier || '') + '&number=' + encodeURIComponent(number || ''));
@@ -1648,19 +1682,21 @@ async function askTrack(carrier, number){
 }
 async function savePoExtra(patch){
   if(!curPo) return null;
-  try{
-    const r = await fetch('/api/pos/' + encodeURIComponent(curPo.id) + '/update', {
-      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(patch)
-    });
-    const j = await r.json();
-    if(j && j.ok && j.po){
-      curPo = j.po;
-      const i = POS.findIndex(p => p.id === j.po.id);
-      if(i >= 0) POS[i] = j.po;
-      renderPoList();
-      return j.po;
-    }
-  }catch(e){}
+  if(serverStore){
+    try{
+      const r = await fetch('/api/pos/' + encodeURIComponent(curPo.id) + '/update', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(patch)
+      });
+      const j = await r.json();
+      if(j && j.ok && j.po){
+        curPo = j.po;
+        const i = POS.findIndex(p => p.id === j.po.id);
+        if(i >= 0) POS[i] = j.po;
+        renderPoList();
+        return j.po;
+      }
+    }catch(e){}
+  }
   return putLocalPo(Object.assign({}, curPo, patch));
 }
 
@@ -1804,7 +1840,8 @@ function openPrint(kind, po){
   });
 }
 async function setPoStatus(id, status, quiet){
-  try{
+  if(serverStore){
+    try{
     const r = await fetch('/api/pos/' + encodeURIComponent(id) + '/status', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({status})
@@ -1819,7 +1856,8 @@ async function setPoStatus(id, status, quiet){
       if(status === '보냄') recordFromPo(j.po);
       return j.po;
     }
-  }catch(e){}
+    }catch(e){}
+  }
   const p = POS.find(x => x.id === id) || (curPo && curPo.id === id ? curPo : null);
   if(p){
     const next = Object.assign({}, p, {status: status});
@@ -1891,11 +1929,13 @@ el('poDel').addEventListener('click', async () => {
   }
   const id = curPo.id;
   let gone = false;
-  try{
-    const r = await fetch('/api/pos/' + encodeURIComponent(id), {method:'DELETE'});
-    const j = await r.json();
-    if(j && j.ok) gone = true;
-  }catch(e){ gone = false; }
+  if(serverStore){
+    try{
+      const r = await fetch('/api/pos/' + encodeURIComponent(id), {method:'DELETE'});
+      const j = await r.json();
+      if(j && j.ok) gone = true;
+    }catch(e){ gone = false; }
+  }
   if(!gone && !Object.prototype.hasOwnProperty.call(MEM, 'po:' + id)){
     say('지우지 못했어. 잠깐 뒤에 다시 해 줘.');
     return;
@@ -2095,6 +2135,7 @@ el('priceCsvChip').addEventListener('click', () => {
 let impCands = [];
 function openImport(){
   impCands = [];
+  sayHide();
   el('impFile').value = '';
   el('impPreview').innerHTML = '';
   el('impMsg').textContent = '';
@@ -2355,6 +2396,7 @@ function renderTkLinks(){
 }
 function openTrackSheet(){
   paintTkCarriers();
+  sayHide();
   let last = {};
   try{ last = JSON.parse(store.get('track:last', '') || '{}') || {}; }catch(e){ last = {}; }
   el('tkCarrier').value = last.carrier || '';
@@ -2437,6 +2479,10 @@ function say(text){
   box.classList.add('show');
   clearTimeout(say.t);
   say.t = setTimeout(() => box.classList.remove('show'), 4600);
+}
+/* 시트를 열 때는 아래에 떠 있던 말풍선을 치운다(버튼을 가리지 않게). */
+function sayHide(){
+  try{ el('say').classList.remove('show'); clearTimeout(say.t); }catch(e){}
 }
 
 /* ---------- 단가/세트 입력 ---------- */
@@ -2550,6 +2596,7 @@ function resetAfterSend(){
 function openDocPreview(){
   const s = updateSum();
   if(!s.kinds) return;
+  sayHide();
   docSaved = false; docClearArm = false;
   el('docClearQty').textContent = '수량 비우기';
   el('docText').textContent = docText();
