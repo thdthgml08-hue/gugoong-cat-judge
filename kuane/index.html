@@ -1,0 +1,2092 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>쿠아네</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#1e242c; --muted:#6d7683;
+    --line:#e3e7ec; --accent:#2f6fd0; --accent-soft:#e8f0fb;
+    --bubble:#1e242c; --bubble-ink:#ffffff; --in:#1f7a52; --out:#c25a3a;
+    --warn-bg:#fdf3e2; --warn-ink:#96650f;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1c1915; --card:#26221d; --ink:#f3ead9; --muted:#a2937f;
+      --line:#2b3138; --accent:#6ea8f0; --accent-soft:#1f2b3a;
+      --bubble:#eef2f6; --bubble-ink:#14171b; --in:#5aa37c; --out:#d98060;
+      --warn-bg:#3a2f1c; --warn-ink:#e0b56a; }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink); font-family:Pretendard,-apple-system,BlinkMacSystemFont,sans-serif;
+    font-size:16px; line-height:1.45; min-height:100vh;
+    padding-bottom:calc(190px + env(safe-area-inset-bottom));
+  }
+  body.tab-book, body.tab-tax, body.tab-inbox{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .wrap{max-width:760px; margin:0 auto; padding:16px 16px 0}
+  header{display:flex; align-items:center; gap:11px; padding:4px 2px 14px}
+  .mascot{width:44px; height:44px; flex:0 0 auto}
+  .mascot path{fill:none; stroke:var(--accent); stroke-width:7; stroke-linecap:round; stroke-linejoin:round}
+  .mascot circle{fill:var(--ink)}
+  h1{font-size:20px; margin:0; letter-spacing:-0.01em; font-weight:800}
+  .help{border:1px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:999px; padding:7px 13px; font:inherit; font-size:13px; font-weight:600; cursor:pointer;
+    white-space:nowrap; flex:0 0 auto}
+  .sub{font-size:12.5px; color:var(--muted); margin:2px 0 0}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden}
+  .shop{display:flex; align-items:center; gap:10px; padding:13px 16px; border-bottom:1px solid var(--line)}
+  .shop label{font-size:12.5px; color:var(--muted); flex:0 0 auto}
+  .shop input{flex:1; min-width:0; border:0; background:transparent; color:var(--ink);
+    font:inherit; font-weight:600; padding:2px 0; outline:none; border-bottom:1px dashed var(--line)}
+  .sec-title{font-size:12px; letter-spacing:.06em; color:var(--muted); margin:22px 4px 8px}
+  .sec-title .cnt{color:var(--accent); font-weight:700}
+  .sets{display:flex; gap:8px; overflow-x:auto; padding:0 2px 2px; margin:14px 0 2px; scrollbar-width:none}
+  .sets::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto; display:flex; align-items:center; gap:6px; background:var(--card);
+    border:1px solid var(--line); border-radius:999px; padding:8px 12px; font-size:13.5px;
+    font-weight:600; color:var(--ink); cursor:pointer}
+  .chip:active{transform:scale(.97)}
+  .chip .delx{border:0; background:transparent; color:var(--muted); font-size:15px; line-height:1; padding:0 0 0 2px}
+  .chip.save{background:var(--accent-soft); border-color:var(--accent)}
+  .item{display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:0}
+  .name{flex:1; min-width:0; font-weight:600; font-size:15px}
+  .unit{font-size:12px; color:var(--muted); font-weight:400; margin-top:1px}
+  .unit button{border:0; background:transparent; color:var(--muted); font:inherit; font-size:12px;
+    padding:0; text-decoration:underline dotted; cursor:pointer}
+  .stepper{display:flex; align-items:center; gap:2px; background:var(--bg); border-radius:999px; padding:3px}
+  .stepper button{width:32px; height:32px; border-radius:999px; border:0; background:var(--card);
+    color:var(--ink); font-size:19px; line-height:1; font-weight:600; cursor:pointer}
+  .stepper button:active{transform:scale(.94)}
+  .qty{width:34px; text-align:center; font-weight:700; font-variant-numeric:tabular-nums}
+  .qty.zero{color:var(--muted); font-weight:500}
+  .row-off{opacity:.55}
+  .sendbar{position:fixed; left:0; right:0; bottom:calc(62px + env(safe-area-inset-bottom)); z-index:6;
+    padding:10px 16px 8px; background:linear-gradient(to top, var(--bg) 66%, transparent)}
+  .sum{max-width:760px; margin:0 auto 8px; display:flex; align-items:baseline; justify-content:space-between; gap:10px}
+  .sum .k{font-size:13px; color:var(--muted)}
+  .sum .v{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums}
+  #send{display:block; max-width:760px; margin:0 auto; width:100%; border:0; border-radius:16px;
+    padding:15px; font:inherit; font-size:16.5px; font-weight:700; color:#fff;
+    background:var(--accent); cursor:pointer; box-shadow:0 4px 12px rgba(47,111,208,.22)}
+  #send:disabled{opacity:.45; box-shadow:none}
+  .tabs{position:fixed; left:0; right:0; bottom:0; z-index:8; display:flex;
+    background:var(--card); border-top:1px solid var(--line);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .tabs button{flex:1; border:0; background:transparent; font:inherit; font-size:12.5px; font-weight:600;
+    color:var(--muted); padding:8px 2px; border-radius:12px; cursor:pointer; position:relative}
+  .tabs button.on{color:var(--ink); background:var(--bg)}
+  .tabs .ic{display:block; font-size:17px; margin-bottom:2px}
+  .tabs .badge2{position:absolute; top:2px; left:50%; margin-left:8px; min-width:17px; height:17px;
+    border-radius:999px; background:var(--out); color:#fff; font-size:10.5px; line-height:17px;
+    padding:0 4px; font-weight:700}
+  #say{position:fixed; left:50%; transform:translate(-50%,14px); bottom:calc(190px + env(safe-area-inset-bottom));
+    max-width:340px; width:calc(100% - 40px); background:var(--bubble); color:var(--bubble-ink);
+    border-radius:18px; padding:14px 16px; font-size:14.5px; line-height:1.5; z-index:29;
+    opacity:0; pointer-events:none; transition:opacity .22s ease, transform .22s ease}
+  #say.show{opacity:1; transform:translate(-50%,0)}
+  .kpi{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:4px}
+  .kpi div{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:11px 12px}
+  .kpi .lab{font-size:11.5px; color:var(--muted)}
+  .kpi .val{font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:3px}
+  .val.in{color:var(--in)} .val.out{color:var(--out)}
+  .form{padding:14px 16px}
+  .seg{display:flex; gap:6px; margin-bottom:10px}
+  .seg button{flex:1; border:1px solid var(--line); background:transparent; color:var(--muted);
+    font:inherit; font-size:14px; font-weight:600; padding:9px; border-radius:12px; cursor:pointer}
+  .seg button.on{background:var(--accent-soft); border-color:var(--accent); color:var(--ink)}
+  .field{display:flex; gap:8px; margin-bottom:8px}
+  .field input{flex:1; min-width:0; background:var(--bg); border:1px solid var(--line); color:var(--ink);
+    font:inherit; padding:11px 12px; border-radius:12px; outline:none}
+  .field input.amt{max-width:140px; text-align:right; font-variant-numeric:tabular-nums}
+  .chk{display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--muted); margin:2px 0 10px}
+  .chk input{width:18px; height:18px; accent-color:var(--accent)}
+  .add{width:100%; border:0; border-radius:13px; padding:12px; font:inherit; font-size:15px; font-weight:700;
+    background:var(--ink); color:var(--bg); cursor:pointer}
+  textarea{width:100%; background:var(--bg); border:1px solid var(--line); color:var(--ink);
+    font:inherit; font-size:15px; padding:12px; border-radius:12px; outline:none; resize:vertical; line-height:1.6}
+  .rec{display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line)}
+  .rec:last-child{border-bottom:0}
+  .badge{font-size:11px; font-weight:700; padding:3px 7px; border-radius:6px; flex:0 0 auto;
+    background:var(--accent-soft); color:var(--ink)}
+  .rec .t{flex:1; min-width:0}
+  .rec .n{font-size:14.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .rec .d{font-size:11.5px; color:var(--muted); margin-top:1px}
+  .rec .a{font-size:14.5px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .x{border:0; background:transparent; color:var(--muted); font-size:17px; padding:4px 2px; cursor:pointer}
+  .del{display:flex; gap:6px; align-items:center; font-size:12.5px; color:var(--muted)}
+  .del button{border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit;
+    font-size:12.5px; padding:5px 9px; border-radius:9px; cursor:pointer}
+  .empty{padding:26px 16px; text-align:center; color:var(--muted); font-size:13.5px; line-height:1.6}
+  .row2{display:flex; gap:8px; margin:12px 0 4px}
+  .btn2{flex:1; text-align:center; text-decoration:none; border:1px solid var(--line); background:var(--card);
+    color:var(--ink); font-size:13.5px; font-weight:600; padding:12px 8px; border-radius:13px; cursor:pointer}
+  .btn2.ghost{background:transparent; color:var(--muted)}
+  .sheet{position:fixed; inset:0; z-index:20; background:rgba(20,16,12,.45); display:none;
+    align-items:flex-end; justify-content:center}
+  .sheet.on{display:flex}
+  .sheet .inner{background:var(--card); width:100%; max-width:520px; border-radius:20px 20px 0 0;
+    padding:20px 20px calc(20px + env(safe-area-inset-bottom)); max-height:86vh; overflow:auto}
+  .sheet h2{margin:0 0 6px; font-size:18px}
+  .sheet p{font-size:14.5px; line-height:1.6; color:var(--ink); margin:6px 0}
+  .sheet .hint{color:var(--muted); font-size:13px}
+  .sheet pre{white-space:pre-wrap; background:var(--bg); border:1px solid var(--line); border-radius:12px;
+    padding:13px; font:inherit; font-size:14px; line-height:1.65; margin:12px 0 0; max-height:42vh; overflow:auto;
+    user-select:text; -webkit-user-select:text}
+  .sheet input{width:100%; margin-top:10px; background:var(--bg); border:1px solid var(--line);
+    color:var(--ink); font:inherit; padding:13px; border-radius:13px; outline:none}
+  .sheet .row{display:flex; gap:8px; margin-top:14px}
+  .sheet .row button{flex:1; border-radius:13px; padding:13px; font:inherit; font-weight:700; cursor:pointer}
+  .sheet .next{background:var(--accent); border:0; color:#fff}
+  .sheet .close{background:transparent; border:1px solid var(--line); color:var(--ink)}
+  .sheet .full{display:block; text-align:center; text-decoration:none; margin-top:10px;
+    background:var(--accent); color:#fff; border-radius:13px; padding:14px; font-weight:700; font-size:15px}
+  .sheet .full.off{background:var(--bg); color:var(--muted); border:1px solid var(--line); pointer-events:none}
+  .rules{margin:10px 0 0; padding:0; list-style:none}
+  .rules li{font-size:12.5px; color:var(--muted); line-height:1.55; margin:3px 0; padding-left:14px; position:relative}
+  .rules li:before{content:"·"; position:absolute; left:2px}
+  /* 띠링 */
+  #bell{position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top)); transform:translate(-50%,-160%);
+    width:calc(100% - 28px); max-width:440px; background:var(--accent); color:#fff; border-radius:16px;
+    padding:12px 14px; display:flex; gap:11px; align-items:center; z-index:31;
+    box-shadow:0 12px 28px rgba(20,40,80,.28); transition:transform .32s cubic-bezier(.2,.9,.3,1.15)}
+  #bell.show{transform:translate(-50%,0)}
+  #bell .ring{font-size:22px; animation:shake .65s ease-in-out 2}
+  @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-16deg)}70%{transform:rotate(16deg)}}
+  #bell b{font-size:14px; display:block}
+  #bell .d{font-size:12.5px; opacity:.92; margin-top:1px}
+  /* 발주서 목록 */
+  .po{display:flex; gap:10px; align-items:center; padding:13px 16px; border-bottom:1px solid var(--line); cursor:pointer}
+  .po:last-child{border-bottom:0}
+  .po.fresh{animation:fresh 1.6s ease 2}
+  @keyframes fresh{0%,100%{background:transparent}40%{background:var(--accent-soft)}}
+  .st{font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; flex:0 0 auto;
+    background:var(--accent-soft); color:var(--accent)}
+  .st.wait{background:var(--warn-bg); color:var(--warn-ink)}
+  .st.sent{background:var(--accent-soft); color:var(--in)}
+  .st.cancel{background:var(--bg); color:var(--muted)}
+  .po .t{flex:1; min-width:0}
+  .po .n{font-size:14.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .po .d{font-size:11.5px; color:var(--muted); margin-top:1px}
+  .po .a{font-size:14.5px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+  /* 읽은 내용 */
+  .pline{display:flex; gap:10px; align-items:center; padding:11px 14px; border-bottom:1px solid var(--line)}
+  .pline:last-child{border-bottom:0}
+  .pline.need{background:var(--warn-bg)}
+  .pn{flex:1; min-width:0}
+  .pn-name{font-size:14.5px; font-weight:600}
+  .pn-name .muted{color:var(--muted); font-weight:400; font-size:12px}
+  .pn-raw{font-size:11.5px; color:var(--muted); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .needtag{font-size:10.5px; font-weight:700; color:var(--warn-ink); background:var(--warn-bg);
+    border:1px solid var(--warn-ink); border-radius:6px; padding:1px 5px; margin-left:4px}
+  .pline select{margin-top:6px; max-width:100%; background:var(--card); color:var(--ink);
+    border:1px solid var(--line); border-radius:9px; font:inherit; font-size:12.5px; padding:5px 6px}
+  .pa{font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .pa.need{color:var(--muted); font-weight:500; font-size:12px}
+  .total-line{margin:10px 4px 0; font-size:13.5px; color:var(--muted); text-align:right}
+  .total-line b{font-size:17px; color:var(--ink)}
+  .ignored{margin:8px 4px 0; font-size:12px; color:var(--muted)}
+  .bigbtn{width:100%; border:0; border-radius:15px; padding:15px; font:inherit; font-size:16px; font-weight:700;
+    background:var(--accent); color:#fff; cursor:pointer; box-shadow:0 4px 12px rgba(47,111,208,.22)}
+  .linkbtn{border:0; background:transparent; color:var(--muted); font:inherit; font-size:13px;
+    padding:6px 10px; cursor:pointer; text-decoration:underline dotted}
+  /* 표 불러오기 */
+  .sheet input[type=file]{padding:10px; font-size:13px}
+  .improw{display:flex; gap:8px; align-items:center; padding:9px 2px; border-bottom:1px solid var(--line); font-size:13.5px}
+  .improw .im-n{flex:1; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .improw .im-p{font-variant-numeric:tabular-nums; white-space:nowrap}
+  .improw .im-s{font-size:11px; white-space:nowrap; color:var(--muted)}
+  .impscroll{max-height:38vh; overflow:auto; margin-top:10px}
+  @media (min-width:720px){
+    .cols{display:grid; grid-template-columns:1.05fr .95fr; gap:16px; align-items:start}
+  }
+  /* 품목 찾기 · 지난 단가 */
+  .find{margin-top:10px}
+  .find input{width:100%; background:var(--card); border:1px solid var(--line); color:var(--ink);
+    font:inherit; font-size:15px; padding:12px 14px; border-radius:13px; outline:none}
+  .find input:focus{border-color:var(--accent)}
+  .findbox{margin-top:6px; background:var(--card); border:1px solid var(--line); border-radius:13px; overflow:hidden}
+  .frow{display:flex; gap:10px; align-items:center; padding:11px 14px; border-bottom:1px solid var(--line); cursor:pointer}
+  .frow:last-child{border-bottom:0}
+  .frow:active{background:var(--bg)}
+  .frow .fn{flex:1; min-width:0; font-size:14.5px; font-weight:600}
+  .frow .fn .u{color:var(--muted); font-weight:400; font-size:11.5px}
+  .frow .fp{font-size:12.5px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .flast{font-size:11.5px; color:var(--muted); margin-top:2px; font-weight:400}
+  .pn-last{font-size:11px; color:var(--muted); margin-top:3px; font-weight:400}
+  .delta{color:var(--warn-ink); font-weight:700}
+  .chip.shopchip{flex-direction:column; align-items:flex-start; gap:0; padding:8px 13px; line-height:1.3}
+  .chip .sc-n{font-size:13.5px; font-weight:600}
+  .chip .sc-d{font-size:10.5px; color:var(--muted); font-weight:500; margin-top:2px}
+  /* 복사 알림 */
+  .copymsg{font-size:12.5px; min-height:18px; margin:8px 2px 2px; color:var(--muted); text-align:center}
+  .copymsg.ok{color:var(--in); font-weight:700}
+  .copymsg.bad{color:var(--warn-ink); font-weight:700}
+  .sheet pre[contenteditable]{outline:none}
+  .sheet pre[contenteditable]:focus{border-color:var(--accent)}
+  /* 송장 */
+  .trk{margin-top:16px; border-top:1px solid var(--line); padding-top:12px}
+  .trk .k{font-size:11.5px; letter-spacing:.05em; color:var(--muted); margin-bottom:7px; font-weight:700}
+  .trk-row{display:flex; gap:6px}
+  .trk-row select{flex:0 0 110px; min-width:0; background:var(--bg); border:1px solid var(--line); color:var(--ink);
+    font:inherit; font-size:12.5px; padding:9px 4px; border-radius:10px}
+  .trk-row input{flex:1; min-width:0; background:var(--bg); border:1px solid var(--line); color:var(--ink);
+    font:inherit; font-size:14px; padding:9px 11px; border-radius:10px; outline:none}
+  .trk-row button{border:0; background:var(--accent-soft); color:var(--accent); font:inherit; font-size:13px;
+    font-weight:700; padding:9px 12px; border-radius:10px; cursor:pointer}
+  .trk-state{margin-top:9px; font-size:13.5px; color:var(--muted); line-height:1.5}
+  .trk-state b{color:var(--ink); font-weight:700}
+  .trk-note{font-size:11.5px; color:var(--muted); line-height:1.5; margin-top:7px}
+  /* 입고 체크 */
+  .recv{margin-top:16px; border-top:1px solid var(--line); padding-top:12px}
+  .recv .k{font-size:11.5px; letter-spacing:.05em; color:var(--muted); margin-bottom:6px; font-weight:700}
+  .rc{display:flex; align-items:center; gap:9px; padding:7px 0; font-size:13.5px; border-bottom:1px dashed var(--line)}
+  .rc:last-child{border-bottom:0}
+  .rc input{width:19px; height:19px; accent-color:var(--accent); flex:0 0 auto}
+  .rc .nm{flex:1; min-width:0}
+  .rc.done .nm{color:var(--muted); text-decoration:line-through}
+  .miss{font-size:10.5px; font-weight:700; padding:2px 6px; border-radius:6px;
+    background:var(--warn-bg); color:var(--warn-ink); margin-left:6px; white-space:nowrap}
+  /* 인쇄 */
+  .printdoc{display:none}
+  body.printing{overflow:hidden}
+  body.printing .printdoc{display:block; position:fixed; inset:0; z-index:45; overflow:auto; -webkit-overflow-scrolling:touch;
+    background:#e9ebee; color:#111; padding:10px 8px calc(24px + env(safe-area-inset-bottom))}
+  .pbar{display:flex; gap:8px; max-width:190mm; margin:0 auto 10px}
+  .pbar button{flex:1; border:1px solid #cfd3d8; background:#fff; color:#111; font:inherit; font-size:14px;
+    font-weight:700; padding:12px; border-radius:11px; cursor:pointer}
+  .pbar button.pri{background:#2f6fd0; border-color:#2f6fd0; color:#fff}
+  .printdoc .page{max-width:190mm; margin:0 auto; background:#fff; padding:11mm; border-radius:3px;
+    box-shadow:0 2px 12px rgba(0,0,0,.16)}
+  .printdoc h2{font-size:19px; margin:0 0 4px; color:#111; letter-spacing:-.01em}
+  .printdoc .pkind{font-size:11px; color:#666; letter-spacing:.14em; margin-bottom:8px}
+  .printdoc .pmeta{display:flex; justify-content:space-between; gap:14px; font-size:11px; color:#444;
+    border-bottom:1.4px solid #222; padding-bottom:8px; margin-bottom:10px; line-height:1.6}
+  .printdoc .pmeta b{color:#111; font-size:14px; display:block; margin-bottom:2px}
+  .printdoc table{width:100%; border-collapse:collapse; font-size:12.5px}
+  .printdoc th,.printdoc td{border:1px solid #666; padding:7px 6px; text-align:left; vertical-align:top}
+  .printdoc thead{display:table-header-group}
+  .printdoc th{background:#f1f1f1; font-weight:700; color:#111}
+  .printdoc td.num,.printdoc th.num{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .printdoc tfoot td{font-weight:700; color:#111}
+  .printdoc .pfoot{margin-top:12px; font-size:11.5px; color:#333; line-height:1.7}
+  .printdoc .pfoot .req{white-space:pre-wrap}
+  .printdoc .sign{margin-top:14px; display:flex; gap:16px; font-size:11px; color:#333}
+  .printdoc .sign div{flex:1; border-top:1px solid #999; padding-top:5px}
+  @media print{
+    @page{size:A4 portrait; margin:12mm}
+    html,body{background:#fff !important; color:#000 !important; padding:0 !important; margin:0 !important}
+    body > *:not(.printdoc){display:none !important}
+    .printdoc{display:block !important; position:static !important; overflow:visible !important;
+      background:#fff !important; color:#000 !important; padding:0 !important}
+    .printdoc .page{max-width:none !important; margin:0 !important; padding:0 !important;
+      border:0 !important; box-shadow:none !important; border-radius:0 !important}
+    .pbar{display:none !important}
+    .printdoc tr{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body class="tab-order">
+<div id="bell" role="status" aria-live="polite">
+  <span class="ring">🐱</span>
+  <div style="flex:1;min-width:0">
+    <b id="bellTitle">냥! 새 발주서</b>
+    <div class="d" id="bellBody"></div>
+  </div>
+</div>
+<audio id="meow" preload="auto" playsinline>
+  <source src="meow.m4a" type="audio/mp4">
+  <source src="meow.mp3" type="audio/mpeg">
+</audio>
+
+<div class="wrap">
+  <header>
+    <svg class="mascot" viewBox="0 0 60 60" aria-hidden="true">
+      <path d="M14 16 H46 M14 33 H46 M46 16 V47"/>
+      <circle cx="25" cy="24.5" r="2.6"/><circle cx="35" cy="24.5" r="2.6"/>
+    </svg>
+    <div style="flex:1;min-width:0">
+      <h1>쿠아네</h1>
+      <div class="sub">주문이 들어오면 발주서가 저절로 만들어져</div>
+    </div>
+    <button class="help" id="storeBtn">가게 정보</button>
+    <button class="help" id="helpBtn">설명</button>
+  </header>
+
+  <section id="view-order">
+    <div class="card">
+      <div class="shop">
+        <label for="shop">거래처</label>
+        <input id="shop" value="햇살분식" autocomplete="off">
+      </div>
+      <div class="shop" style="border-bottom:0">
+        <label for="phone">문자 번호</label>
+        <input id="phone" inputmode="tel" placeholder="010-0000-0000" autocomplete="off">
+      </div>
+    </div>
+    <div class="sets" id="shops" style="margin:10px 0 0"></div>
+    <div class="sets" id="sets"></div>
+    <div class="sets" id="dataChips">
+      <div class="chip" id="impChip">📥 표 불러오기</div>
+      <div class="chip" id="priceCsvChip">⬇️ 품목·단가표 내보내기</div>
+    </div>
+    <div class="find">
+      <input id="findInput" placeholder="품목 이름으로 찾기 — 예: 대파" autocomplete="off" enterkeyhint="search">
+      <div class="findbox" id="findBox" hidden></div>
+    </div>
+    <div class="card" style="margin-top:10px">
+      <div id="items"></div>
+    </div>
+    <div class="sec-title">메모</div>
+    <div class="card" style="padding:11px 16px">
+      <input id="memo" placeholder="예: 내일 오전에 받고 싶어요" autocomplete="off"
+        style="width:100%;border:0;background:transparent;color:var(--ink);font:inherit;outline:none">
+    </div>
+  </section>
+
+  <section id="view-inbox" hidden>
+    <div class="cols">
+    <div>
+    <div class="seg" style="margin:2px 0 10px">
+      <button id="modePick" class="on">직접 고르기</button>
+      <button id="modePaste">붙여넣기</button>
+    </div>
+
+    <div class="card">
+      <div class="shop">
+        <label for="ordShop">거래처</label>
+        <input id="ordShop" placeholder="예: 햇살분식" autocomplete="off">
+      </div>
+      <div class="shop">
+        <label for="ordCustomer">주문한 곳</label>
+        <input id="ordCustomer" placeholder="선택 · 예: 3번 테이블, 김사장님" autocomplete="off">
+      </div>
+      <div class="shop">
+        <label for="ordPhone">문자 번호</label>
+        <input id="ordPhone" inputmode="tel" placeholder="발주서 보낼 번호" autocomplete="off">
+      </div>
+      <div class="shop" style="border-bottom:0">
+        <label for="ordMemo">요청사항</label>
+        <input id="ordMemo" placeholder="예: 내일 오전까지 부탁드려요" autocomplete="off">
+      </div>
+    </div>
+    <div class="sets" id="ordShops" style="margin:10px 0 0"></div>
+
+    <div id="pickBox">
+      <div class="card" style="margin-top:10px"><div id="ordItems"></div></div>
+    </div>
+
+    <div id="pasteBox" hidden>
+      <div class="sec-title">주문서 붙여넣기</div>
+      <div class="card form">
+        <textarea id="ordText" rows="6" placeholder="주문서를 그대로 붙여넣어 주세요.&#10;예)&#10;쌀 2포&#10;계란 3판&#10;사이다 2개"></textarea>
+        <button class="add" id="parseBtn" style="margin-top:10px">줄마다 읽어 보기</button>
+      </div>
+    </div>
+
+    <div id="previewWrap"></div>
+
+    <div id="ordFoot" style="margin-top:12px" hidden>
+      <button class="bigbtn" id="ordSave">🔔 주문 저장 → 발주서 자동 만들기</button>
+      <div style="text-align:center;margin-top:6px"><button class="linkbtn" id="ordClear">입력 지우기</button></div>
+    </div>
+    </div>
+
+    <div>
+    <div class="sec-title" id="poHead" style="margin-top:6px">자동으로 만든 발주서</div>
+    <div class="card" id="poList"></div>
+    </div>
+    </div>
+  </section>
+
+  <section id="view-book" hidden>
+    <div class="sub" style="margin:0 4px 10px" id="monthLabel"></div>
+    <div class="kpi">
+      <div><div class="lab">매출</div><div class="val in" id="kpiIn">0원</div></div>
+      <div><div class="lab">매입</div><div class="val out" id="kpiOut">0원</div></div>
+      <div><div class="lab">남은 돈</div><div class="val" id="kpiNet">0원</div></div>
+    </div>
+    <div class="sec-title">한 건 적기</div>
+    <div class="card form">
+      <div class="seg">
+        <button data-type="매출" class="on">매출</button>
+        <button data-type="매입">매입</button>
+      </div>
+      <div class="field">
+        <input id="recName" placeholder="내용 (예: 점심 손님 결제)">
+        <input id="recAmt" class="amt" inputmode="numeric" placeholder="금액">
+      </div>
+      <label class="chk"><input type="checkbox" id="recVat" checked> 부가세 포함 금액이야</label>
+      <button class="add" id="addBtn">장부에 적기</button>
+    </div>
+    <div class="sec-title">이번 달 기록</div>
+    <div class="card" id="recList"></div>
+    <div class="row2">
+      <a class="btn2" id="csvBtn" href="#" download="쿠아네-장부.csv">표 파일로 내보내기</a>
+    </div>
+  </section>
+
+  <section id="view-tax" hidden>
+    <div class="kpi" style="grid-template-columns:1fr 1fr; margin-top:2px">
+      <div><div class="lab">공급가액 합계</div><div class="val" id="taxSupply">0원</div></div>
+      <div><div class="lab">세액 합계</div><div class="val" id="taxVat">0원</div></div>
+    </div>
+    <div class="sec-title">부가세 포함으로 적은 기록</div>
+    <div class="card" id="taxList"></div>
+  </section>
+</div>
+
+<div class="sendbar" id="sendbar">
+  <div class="sum">
+    <span class="k" id="summary">아직 아무것도 없어</span>
+    <span class="v" id="total">0원</span>
+  </div>
+  <button id="send" disabled>발주 보내기</button>
+</div>
+
+<nav class="tabs">
+  <button data-view="order" class="on"><span class="ic">🧾</span>발주</button>
+  <button data-view="inbox"><span class="ic">🔔</span>주문<span class="badge2" id="inboxBadge" hidden></span></button>
+  <button data-view="book"><span class="ic">📒</span>장부</button>
+  <button data-view="tax"><span class="ic">🧮</span>세금계산서</button>
+</nav>
+
+<div id="say" role="status" aria-live="polite"></div>
+
+<div class="printdoc" id="printDoc" aria-hidden="true"></div>
+
+<div class="sheet" id="sheet">
+  <div class="inner">
+    <h2 id="sheetTitle"></h2>
+    <p id="sheetBody"></p>
+    <p class="hint" id="sheetHint"></p>
+    <div class="row">
+      <button class="close" id="sheetClose">닫기</button>
+      <button class="next" id="sheetNext">다음</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="doc">
+  <div class="inner">
+    <h2>발주서</h2>
+    <p class="hint">카톡·문자에 그대로 붙여 넣으면 주문이 돼요. 아래 글은 직접 고쳐도 돼요.</p>
+    <pre id="docText" contenteditable="true" spellcheck="false"></pre>
+    <div class="copymsg" id="docCopyMsg"></div>
+    <div class="row">
+      <button class="close" id="docClose">닫기</button>
+      <button class="next" id="docCopy">복사</button>
+    </div>
+    <div class="row">
+      <a class="btn2" id="docSms" href="#">문자로 보내기</a>
+      <button class="btn2" id="docPrint">인쇄</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="poSheet">
+  <div class="inner">
+    <h2 id="poTitle">발주서</h2>
+    <p class="hint" id="poSub"></p>
+    <ul class="rules" id="poRules"></ul>
+    <pre id="poText" contenteditable="true" spellcheck="false"></pre>
+    <div class="copymsg" id="poCopyMsg"></div>
+    <div class="row">
+      <button class="close" id="poClose">닫기</button>
+      <button class="next" id="poCopy">복사</button>
+    </div>
+    <a class="full off" id="poSms" href="#">문자로 보내기</a>
+    <div class="row">
+      <button class="btn2" id="poPrint">발주서 인쇄</button>
+      <button class="btn2" id="poPrint2">거래명세서 인쇄</button>
+    </div>
+    <div class="trk">
+      <div class="k">배송 확인</div>
+      <div class="trk-row">
+        <select id="trCarrier"></select>
+        <input id="trNumber" inputmode="numeric" placeholder="송장번호" autocomplete="off">
+        <button id="trSave">조회</button>
+      </div>
+      <div class="trk-state" id="trState">송장 없음 / 확인 필요</div>
+      <div class="trk-note">실제 택배 접수(운송장 발급)는 택배사와 계약이 있어야 해서 이 앱에서는 안 돼요. 이미 받은 송장번호를 적어 두면 배송 상태만 확인해 드려요.</div>
+    </div>
+    <div class="recv" id="recvBox"></div>
+    <div class="row">
+      <button class="close" id="poCancel">이 발주서 버리기</button>
+    </div>
+    <div class="row">
+      <button class="close" id="poDel">이 발주서 지우기</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="store">
+  <div class="inner">
+    <h2>가게 정보</h2>
+    <p class="hint">한 번만 넣어 두면 발주서·거래명세서에 이 이름과 연락처가 그대로 들어가요.</p>
+    <label class="hint" for="stName" style="display:block;margin:14px 0 0">가게 이름</label>
+    <input id="stName" placeholder="예: 햇살분식" autocomplete="off">
+    <label class="hint" for="stPhone" style="display:block;margin:14px 0 0">연락처</label>
+    <input id="stPhone" inputmode="tel" placeholder="010-0000-0000" autocomplete="off">
+    <label class="hint" for="stReq" style="display:block;margin:14px 0 0">기본 요청사항</label>
+    <input id="stReq" placeholder="예: 오전 10시 전에 부탁드려요" autocomplete="off">
+    <p class="hint" style="margin-top:8px">기본 요청사항은 발주서의 요청사항 칸이 비어 있을 때 대신 들어가요.</p>
+    <div class="row">
+      <button class="close" id="storeClose">닫기</button>
+      <button class="next" id="storeOk">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="imp">
+  <div class="inner">
+    <h2>표 불러오기</h2>
+    <p class="hint">엑셀(.xls·.xlsx)이나 CSV를 올리면 품목·단가로 읽어요. 첫 줄에 품목명·단위·단가·거래처가 있으면 알아서 맞춰요. 지금 쓰는 품목은 지우지 않고 더해요.</p>
+    <input type="file" id="impFile" accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <p class="hint" id="impMsg"></p>
+    <div class="impscroll" id="impPreview"></div>
+    <label class="chk" id="impOverChk" hidden style="margin-top:10px"><input type="checkbox" id="impOverwrite"> 이미 있는 품목의 단가도 바꿀게요</label>
+    <div class="row">
+      <button class="close" id="impCancel">취소</button>
+      <button class="next" id="impOk" disabled>가져오기</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="edit">
+  <div class="inner">
+    <h2 id="editTitle">단가</h2>
+    <p class="hint" id="editHint"></p>
+    <input id="editInput" inputmode="text" autocomplete="off">
+    <div class="row">
+      <button class="close" id="editCancel">취소</button>
+      <button class="next" id="editOk">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- 공통 ---------- */
+const el = id => document.getElementById(id);
+const won = n => Number(n || 0).toLocaleString('ko-KR') + '원';
+const num = n => Number(n || 0).toLocaleString('ko-KR');
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const normKey = s => String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+const clampQty = n => Math.max(0, Math.min(99, isFinite(n) ? n : 0));
+
+const DEFAULT_ITEMS = [
+  {id:'rice',  order:1, name:'쌀',   unit:'20kg', base:48000, aliases:['쌀']},
+  {id:'egg',   order:2, name:'계란', unit:'30구', base:7500,  aliases:['계란','달걀','에그']},
+  {id:'onion', order:3, name:'양파', unit:'10kg', base:12000, aliases:['양파']},
+  {id:'pa',    order:4, name:'대파', unit:'1단',  base:3200,  aliases:['대파','파']},
+  {id:'coke',  order:5, name:'콜라', unit:'1.5L 12병', base:18000, aliases:['콜라']},
+  {id:'sauce', order:6, name:'소스', unit:'2kg',  base:9800,  aliases:['소스']}
+];
+
+const store = {
+  get(k, d){ return Object.prototype.hasOwnProperty.call(MEM, k) ? MEM[k] : d; },
+  set(k, v){ MEM[k] = String(v); push(); },
+  del(k){ delete MEM[k]; push(); },
+  all(prefix){
+    const out = [];
+    Object.keys(MEM).forEach(k => {
+      if(k.indexOf(prefix) === 0){
+        try{ out.push({key:k, value: JSON.parse(MEM[k])}); }catch(e){}
+      }
+    });
+    return out;
+  }
+};
+let MEM = {}, ready = false, pushTimer = null, serverStore = true;
+/* 서버(/api/mine)가 없는 곳 — GitHub Pages 같은 정적 호스팅에서는 브라우저 저장소(localStorage)에
+   같은 내용을 둔다. 서버가 있는 배포에서는 예전처럼 서버에 저장하고, 그대로 둔다. */
+const LS_KEY = 'kuane.mem.v1';
+function lsRead(){
+  try{ const o = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; }
+}
+function lsWrite(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(MEM)); }catch(e){} }
+function push(){
+  if(!ready) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    if(!serverStore){ lsWrite(); return; }
+    fetch('/api/mine', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({data: MEM})
+    }).then(r => { if(!r.ok) throw new Error('http ' + r.status); lsWrite(); })
+      .catch(() => { lsWrite(); });
+  }, 350);
+}
+let ITEMS = [], qtys = {}, recType = '매출', pendingDelete = null;
+let orderMode = 'pick', oq = {}, preview = null, previewIgnored = [], POS = [], curPo = null;
+let HIST = {items:{}, names:{}, shops:[]}, SHP = {}, poDirty = false, trSeq = 0;
+
+/* ---------- 품목 ---------- */
+function seedItems(){
+  if(MEM['seeded']) return false;
+  DEFAULT_ITEMS.forEach(it => { MEM['item:' + it.id] = JSON.stringify(it); });
+  MEM['seeded'] = '1';
+  return true;
+}
+function loadItems(){
+  const list = store.all('item:').map(x => x.value).filter(v => v && v.id && v.name);
+  list.sort((a, b) => (a.order || 500) - (b.order || 500) || String(a.name).localeCompare(String(b.name), 'ko'));
+  ITEMS = list;
+}
+function shopsList(){
+  let a = [];
+  try{ a = JSON.parse(store.get('shops', '[]')) || []; }catch(e){ a = []; }
+  return Array.isArray(a) ? a : [];
+}
+function shopName(){ return (el('shop').value || '').trim() || '기본'; }
+function priceFor(it, shop){
+  const s = shop || shopName();
+  const v = parseInt(store.get('price:' + s + ':' + it.id, ''), 10);
+  if(isFinite(v) && v > 0) return v;
+  const h = histSame(it.id, s);
+  if(h && h.price > 0) return h.price;
+  return parseInt(it.base, 10) || 0;
+}
+function priceOf(it){ return priceFor(it, shopName()); }
+function itemById(id){ return ITEMS.find(i => i.id === id) || null; }
+function findItemByName(name){
+  const n = normKey(name);
+  if(!n) return null;
+  let hit = ITEMS.find(it => normKey(it.name) === n);
+  if(hit) return hit;
+  hit = ITEMS.find(it => normKey(it.name) && (n.indexOf(normKey(it.name)) >= 0 || normKey(it.name).indexOf(n) >= 0));
+  return hit || null;
+}
+
+/* ---------- 지난 발주 기억 ---------- */
+function histSame(id, shop){
+  const l = HIST.items[id];
+  if(!l || !l.length) return null;
+  return l.find(x => x.shop === (shop || shopName())) || null;
+}
+function histBest(id, shop){
+  const l = HIST.items[id];
+  if(!l || !l.length) return null;
+  return l.find(x => x.shop === (shop || shopName())) || l[0];
+}
+function dayLabel(at){
+  const d = new Date(at);
+  if(!isFinite(d.getTime())) return '';
+  const y = d.getFullYear() !== new Date().getFullYear();
+  return (y ? d.getFullYear() + '년 ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+}
+function dayShort(at){
+  const d = new Date(at);
+  return isFinite(d.getTime()) ? (d.getMonth() + 1) + '/' + d.getDate() : '';
+}
+function fmtWhen(s){
+  const d = new Date(s);
+  if(!isFinite(d.getTime())) return String(s || '');
+  return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function lastLine(h, cur){
+  if(!h) return '';
+  let s = '지난번 ' + esc(h.shop || '') + ' ' + num(h.price) + '원';
+  if(h.at) s += ' · ' + dayLabel(h.at);
+  if(cur && h.price && h.price !== cur) s += ' <span class="delta">→ ' + num(cur) + '원</span>';
+  return s;
+}
+async function loadHist(){
+  try{
+    const r = await fetch('/api/history');
+    const j = await r.json();
+    if(j && j.ok){
+      HIST = {items: j.items || {}, names: j.names || {}, shops: j.shops || []};
+      SHP = {};
+      (j.shops || []).forEach(s => { if(s && s.shop) SHP[s.shop] = s; });
+    }
+  }catch(e){}
+}
+
+/* ---------- 발주 탭 ---------- */
+function renderOrder(){
+  const box = el('items');
+  if(!ITEMS.length){ box.innerHTML = '<div class="empty">품목이 아직 없어요.<br>위의 표 불러오기로 품목·단가를 넣어 보세요.</div>'; return; }
+  box.innerHTML = '';
+  ITEMS.forEach(it => {
+    const q = qtys[it.id] || 0;
+    const price = priceOf(it);
+    const h = histBest(it.id, shopName());
+    const memoLine = (q > 0 && h) ? '<div class="flast">' + lastLine(h, price) + '</div>' : '';
+    const row = document.createElement('div');
+    row.className = 'item' + (q ? '' : ' row-off');
+    row.innerHTML =
+      '<div class="name">' + esc(it.name) +
+        '<div class="unit">' + esc(it.unit || '단위 없음') + ' · <button data-price="' + it.id + '">' + num(price) + '원</button></div>' +
+        memoLine + '</div>' +
+      '<div class="stepper">' +
+        '<button aria-label="' + esc(it.name) + ' 줄이기" data-op="-1" data-id="' + it.id + '">−</button>' +
+        '<div class="qty' + (q ? '' : ' zero') + '">' + q + '</div>' +
+        '<button aria-label="' + esc(it.name) + ' 늘리기" data-op="1" data-id="' + it.id + '">+</button>' +
+      '</div>';
+    box.appendChild(row);
+  });
+  updateSum();
+}
+function updateSum(){
+  let total = 0, kinds = 0, count = 0;
+  ITEMS.forEach(it => {
+    const q = qtys[it.id] || 0;
+    if(q > 0){ total += q * priceOf(it); kinds++; count += q; }
+  });
+  el('total').textContent = won(total);
+  el('summary').textContent = kinds ? kinds + ' 품목 · ' + count + '개' : '아직 아무것도 없어';
+  el('send').disabled = kinds === 0;
+  return {total, kinds, count};
+}
+el('items').addEventListener('click', e => {
+  const p = e.target.closest('button[data-price]');
+  if(p){ openPrice(p.dataset.price); return; }
+  const b = e.target.closest('button[data-id]');
+  if(!b) return;
+  const id = b.dataset.id;
+  qtys[id] = clampQty((qtys[id] || 0) + Number(b.dataset.op));
+  store.set('qty:' + id, String(qtys[id]));
+  renderOrder();
+});
+
+/* ---------- 품목 이름으로 찾기 (지난 단가 바로 보기) ---------- */
+function renderFind(){
+  const raw = (el('findInput').value || '').trim();
+  const q = normKey(raw);
+  const box = el('findBox');
+  if(!q){ box.hidden = true; box.innerHTML = ''; return; }
+  const shop = shopName();
+  const hits = ITEMS.filter(it => normKey(it.name).indexOf(q) >= 0 ||
+    (Array.isArray(it.aliases) ? it.aliases : []).some(a => normKey(a).indexOf(q) >= 0));
+  let html = '';
+  hits.slice(0, 6).forEach(it => {
+    const cur = priceFor(it, shop);
+    const h = histBest(it.id, shop);
+    html += '<div class="frow" data-fid="' + it.id + '">' +
+      '<div class="fn">' + esc(it.name) + ' <span class="u">' + esc(it.unit || '') +
+        (qtys[it.id] ? ' · 담깁 ' + qtys[it.id] : '') + '</span>' +
+        '<div class="flast">' + (h ? lastLine(h, cur) : '지난 발주 기록 없음') + '</div></div>' +
+      '<div class="fp">' + num(cur) + '원</div></div>';
+  });
+  if(!hits.length){
+    let h = HIST.names[q];
+    if(!h){
+      const k = Object.keys(HIST.names).find(k => k.indexOf(q) >= 0 || q.indexOf(k) >= 0);
+      if(k) h = HIST.names[k];
+    }
+    html = h
+      ? '<div class="frow"><div class="fn">' + esc(h.name) + ' <span class="u">품목표에 없음</span>' +
+        '<div class="flast">지난번 ' + esc(h.shop) + ' ' + num(h.price) + '원 · ' + dayLabel(h.at) + '</div></div></div>'
+      : '<div class="frow"><div class="fn" style="color:var(--muted);font-weight:500">"' + esc(raw) + '" 이름의 품목이 없어요</div></div>';
+  }
+  box.innerHTML = html;
+  box.hidden = false;
+}
+function addFromFind(id){
+  const it = itemById(id);
+  if(!it) return;
+  qtys[id] = clampQty((qtys[id] || 0) + 1);
+  store.set('qty:' + id, String(qtys[id]));
+  const h = histBest(id, shopName());
+  el('findInput').value = '';
+  el('findBox').hidden = true;
+  renderOrder();
+  say(it.name + ' ' + qtys[id] + '개 담았어' + (h ? ' · 지난번 ' + h.shop + ' ' + num(h.price) + '원' : '') + '.');
+}
+el('findInput').addEventListener('input', renderFind);
+el('findInput').addEventListener('keydown', e => {
+  if(e.key !== 'Enter') return;
+  const first = el('findBox').querySelector('.frow[data-fid]');
+  if(first) addFromFind(first.dataset.fid);
+});
+el('findBox').addEventListener('click', e => {
+  const row = e.target.closest('.frow[data-fid]');
+  if(row) addFromFind(row.dataset.fid);
+});
+
+/* ---------- 자주 쓰는 발주 ---------- */
+function renderSets(){
+  const box = el('sets');
+  box.innerHTML = '';
+  const sets = store.all('set:').map(x => ({name: x.key.slice(4), items: x.value}));
+  sets.forEach(s => {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    const count = Object.values(s.items || {}).reduce((a, b) => a + b, 0);
+    chip.innerHTML = '⭐ ' + esc(s.name) + ' <span style="color:var(--muted);font-weight:400">' + count + '개</span>' +
+      '<button class="delx" data-delset="' + esc(s.name) + '" aria-label="지우기">×</button>';
+    chip.addEventListener('click', ev => {
+      if(ev.target.closest('button[data-delset]')){
+        store.del('set:' + s.name); renderSets(); say('그 세트 지웠어.'); return;
+      }
+      ITEMS.forEach(it => {
+        const q = clampQty((s.items || {})[it.id] || 0);
+        qtys[it.id] = q; store.set('qty:' + it.id, String(q));
+      });
+      renderOrder();
+      say('"' + s.name + '" 불러왔어. 수량 확인하고 보내면 돼.');
+    });
+    box.appendChild(chip);
+  });
+  const save = document.createElement('div');
+  save.className = 'chip save';
+  save.textContent = '＋ 지금 수량 저장';
+  save.addEventListener('click', () => {
+    const s = updateSum();
+    if(!s.kinds){ say('먼저 수량을 올려 줘.'); return; }
+    openEdit('set');
+  });
+  box.appendChild(save);
+}
+
+/* ---------- 거래처 칩 ---------- */
+function fillShopChips(box, cur, onPick){
+  if(!box) return;
+  box.innerHTML = '';
+  let list = shopsList();
+  Object.keys(SHP).forEach(s => { if(s && list.indexOf(s) < 0) list.push(s); });
+  if(cur && list.indexOf(cur) < 0) list = [cur].concat(list);
+  list.forEach(s => {
+    const c = document.createElement('div');
+    c.className = 'chip shopchip' + (s === cur ? ' save' : '');
+    const h = SHP[s];
+    c.innerHTML = '<span class="sc-n">' + esc(s) + '</span><span class="sc-d">' +
+      (h ? '마지막 ' + dayShort(h.at) + ' · ' + num(h.total) + '원' : '발주 기록 없음') + '</span>';
+    c.addEventListener('click', () => onPick(s));
+    box.appendChild(c);
+  });
+}
+function renderShopChips(){
+  fillShopChips(el('shops'), (el('shop').value || '').trim(), s => {
+    el('shop').value = s; store.set('shop', s);
+    renderShopChips(); renderOrder(); loadPhone();
+  });
+  fillShopChips(el('ordShops'), (el('ordShop').value || '').trim(), s => {
+    el('ordShop').value = s; store.set('ordShop', s);
+    renderShopChips(); loadOrdPhone(); refreshPreviewPrices(); renderInboxItems();
+  });
+}
+function loadPhone(){
+  el('phone').value = store.get('phone:' + shopName(), '');
+}
+function ordShopName(){ return (el('ordShop').value || '').trim() || shopName(); }
+function loadOrdPhone(){
+  el('ordPhone').value = store.get('phone:' + ordShopName(), '');
+}
+function rememberShop(v){
+  const list = shopsList();
+  if(v && list.indexOf(v) < 0){ list.push(v); store.set('shops', JSON.stringify(list)); }
+}
+
+/* ---------- 주문 탭 ---------- */
+function renderInboxItems(){
+  const box = el('ordItems');
+  if(!ITEMS.length){ box.innerHTML = '<div class="empty">품목이 아직 없어요.<br>발주 탭에서 표를 먼저 불러와 주세요.</div>'; syncInboxFoot(); return; }
+  const shop = (el('ordShop').value || '').trim() || shopName();
+  box.innerHTML = '';
+  ITEMS.forEach(it => {
+    const q = oq[it.id] || 0;
+    const row = document.createElement('div');
+    row.className = 'item' + (q ? '' : ' row-off');
+    row.innerHTML =
+      '<div class="name">' + esc(it.name) +
+        '<div class="unit">' + esc(it.unit || '') + ' · ' + num(priceFor(it, shop)) + '원</div></div>' +
+      '<div class="stepper">' +
+        '<button aria-label="' + esc(it.name) + ' 줄이기" data-oop="-1" data-oid="' + it.id + '">−</button>' +
+        '<div class="qty' + (q ? '' : ' zero') + '">' + q + '</div>' +
+        '<button aria-label="' + esc(it.name) + ' 늘리기" data-oop="1" data-oid="' + it.id + '">+</button>' +
+      '</div>';
+    box.appendChild(row);
+  });
+  syncInboxFoot();
+}
+function pickLines(){
+  const shop = (el('ordShop').value || '').trim() || shopName();
+  const out = [];
+  ITEMS.forEach(it => {
+    const q = oq[it.id] || 0;
+    if(q > 0) out.push({item_id: it.id, name: it.name, unit: it.unit || '', qty: q, price: priceFor(it, shop), matched: true});
+  });
+  return out;
+}
+function syncInboxFoot(){
+  const show = orderMode === 'pick' ? pickLines().length > 0 : !!(preview && preview.length);
+  el('ordFoot').hidden = !show;
+}
+el('ordItems').addEventListener('click', e => {
+  const b = e.target.closest('button[data-oid]');
+  if(!b) return;
+  const id = b.dataset.oid;
+  oq[id] = clampQty((oq[id] || 0) + Number(b.dataset.oop));
+  renderInboxItems();
+});
+el('ordShop').addEventListener('change', () => {
+  const v = (el('ordShop').value || '').trim();
+  store.set('ordShop', v);
+  if(v) rememberShop(v);
+  renderShopChips(); loadOrdPhone(); renderInboxItems(); refreshPreviewPrices();
+});
+el('ordPhone').addEventListener('change', () => {
+  const v = (el('ordPhone').value || '').trim();
+  store.set('phone:' + ordShopName(), v);
+  if(shopName() === ordShopName()) el('phone').value = v;
+});
+
+function setMode(m){
+  orderMode = m;
+  el('modePick').classList.toggle('on', m === 'pick');
+  el('modePaste').classList.toggle('on', m === 'paste');
+  el('pickBox').hidden = m !== 'pick';
+  el('pasteBox').hidden = m !== 'paste';
+  if(m === 'pick'){ preview = null; previewIgnored = []; renderPreview(); }
+  syncInboxFoot();
+}
+el('modePick').addEventListener('click', () => setMode('pick'));
+el('modePaste').addEventListener('click', () => setMode('paste'));
+
+/* ---------- 붙여넣기 읽기 ---------- */
+el('parseBtn').addEventListener('click', async () => {
+  const text = (el('ordText').value || '').trim();
+  if(!text){ say('주문서를 먼저 붙여넣어 줘.'); return; }
+  const shop = (el('ordShop').value || '').trim() || shopName();
+  try{
+    const r = await fetch('/api/parse', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({text, catalog: catalogFor(shop)})
+    });
+    const j = await r.json();
+    if(!j || !j.ok) throw new Error('parse');
+    preview = (j.lines || []);
+    previewIgnored = (j.ignored || []);
+    if(!preview.length){
+      say('읽은 줄이 없어. "쌀 2포"처럼 품목과 수량을 한 줄에 써 줘.');
+    } else {
+      say(preview.length + '줄 읽었어. 확인 필요 ' + preview.filter(p => !p.item_id).length + '개.');
+    }
+    renderPreview();
+  }catch(e){
+    say('읽지 못했어. 잠시 뒤 다시 해 볼까?');
+  }
+});
+function catalogFor(shop){
+  return ITEMS.map(it => ({id: it.id, name: it.name, unit: it.unit || '', price: priceFor(it, shop), aliases: it.aliases || []}));
+}
+function refreshPreviewPrices(){
+  if(!preview) return;
+  const shop = (el('ordShop').value || '').trim() || shopName();
+  preview.forEach(p => {
+    if(p.item_id){
+      const it = itemById(p.item_id);
+      if(it){ p.price = priceFor(it, shop); p.unit = it.unit || ''; p.name = it.name; }
+    }
+  });
+  renderPreview();
+}
+function renderPreview(){
+  const box = el('previewWrap');
+  const shop = (el('ordShop').value || '').trim() || shopName();
+  if(!preview || !preview.length){ box.innerHTML = ''; syncInboxFoot(); return; }
+  let total = 0;
+  preview.forEach(p => { total += p.qty * (p.price || 0); });
+  let html = '<div class="sec-title">읽은 내용 · ' + esc(shop) + ' 기준 단가</div><div class="card">';
+  preview.forEach((p, i) => {
+    const ok = !!p.item_id;
+    const amt = ok && p.price > 0 ? num(p.qty * p.price) + '원' : '확인 필요';
+    html += '<div class="pline' + (ok ? '' : ' need') + '">';
+    html += '<div class="pn"><div class="pn-name">' + esc(ok ? p.name : (p.typed_name || p.name));
+    if(ok) html += ' <span class="muted">' + esc(p.unit || '') + '</span>';
+    else html += ' <span class="needtag">확인 필요</span>';
+    html += '</div><div class="pn-raw">' + esc(p.raw) + '</div>';
+    const hh = ok ? histBest(p.item_id, shop) : (HIST.names[normKey(p.typed_name || p.name)] || null);
+    if(hh) html += '<div class="pn-last">' + lastLine(hh, ok ? p.price : null) + '</div>';
+    if(!ok){
+      html += '<select data-pick="' + i + '"><option value="">품목 고르기</option>';
+      ITEMS.forEach(it => {
+        html += '<option value="' + it.id + '">' + esc(it.name) + (it.unit ? ' · ' + esc(it.unit) : '') + '</option>';
+      });
+      html += '</select>';
+    }
+    html += '</div>';
+    html += '<div class="stepper">' +
+      '<button data-pi="' + i + '" data-pop="-1" aria-label="줄이기">−</button>' +
+      '<div class="qty">' + p.qty + '</div>' +
+      '<button data-pi="' + i + '" data-pop="1" aria-label="늘리기">+</button></div>';
+    html += '<div class="pa' + (ok && p.price > 0 ? '' : ' need') + '">' + amt + '</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+  if(previewIgnored.length){
+    html += '<div class="ignored">건너뛴 줄: ' + previewIgnored.map(esc).join(' · ') + '</div>';
+  }
+  html += '<div class="total-line">합계 <b>' + won(total) + '</b></div>';
+  box.innerHTML = html;
+  syncInboxFoot();
+}
+el('previewWrap').addEventListener('click', e => {
+  const b = e.target.closest('button[data-pi]');
+  if(!b || !preview) return;
+  const i = Number(b.dataset.pi);
+  const p = preview[i];
+  if(!p) return;
+  p.qty = Math.max(1, Math.min(999, p.qty + Number(b.dataset.pop)));
+  renderPreview();
+});
+el('previewWrap').addEventListener('change', e => {
+  const s = e.target.closest('select[data-pick]');
+  if(!s || !preview) return;
+  const i = Number(s.dataset.pick);
+  const p = preview[i];
+  if(!p) return;
+  const it = itemById(s.value);
+  if(!it) return;
+  const shop = (el('ordShop').value || '').trim() || shopName();
+  p.item_id = it.id; p.name = it.name; p.unit = it.unit || '';
+  p.price = priceFor(it, shop); p.matched = true;
+  renderPreview();
+});
+el('ordClear').addEventListener('click', () => {
+  preview = null; previewIgnored = []; oq = {};
+  el('ordText').value = '';
+  renderInboxItems(); renderPreview();
+});
+
+/* ---------- 주문 저장 → 자동 발주 ---------- */
+el('ordSave').addEventListener('click', async () => {
+  const shop = (el('ordShop').value || '').trim() || shopName();
+  const lines = orderMode === 'pick' ? pickLines() : (preview || []).map(p => ({
+    item_id: p.item_id || '', name: p.name, unit: p.unit || '', qty: p.qty,
+    price: p.item_id ? p.price : 0, matched: !!p.item_id
+  }));
+  if(!lines.length){ say('품목을 먼저 골라 줘.'); return; }
+  const who = (el('ordCustomer').value || '').trim();
+  ringBell({shop, total: lines.reduce((a, l) => a + l.qty * l.price, 0), lines});
+  try{
+    const r = await fetch('/api/orders', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        shop, phone: (el('ordPhone').value || '').trim() || store.get('phone:' + shop, ''),
+        customer: who, memo: (el('ordMemo').value || '').trim() || storeInfo().req, source: orderMode === 'paste' ? 'paste' : 'pick',
+        raw_text: orderMode === 'paste' ? (el('ordText').value || '') : '',
+        lines: lines
+      })
+    });
+    const j = await r.json();
+    if(!j || !j.ok) throw new Error(j && j.message ? j.message : 'save');
+    const po = j.po;
+    showBell('냥! 새 발주서 ' + po.id,
+      esc(po.shop) + ' · ' + po.lines.length + '품목 · ' + won(po.total) + (po.check ? ' · 확인 필요 있음' : ''));
+    rememberShop(shop); store.set('ordShop', shop);
+    store.set('phone:' + shop, (el('ordPhone').value || '').trim());
+    preview = null; previewIgnored = []; oq = {};
+    if(orderMode === 'paste') el('ordText').value = '';
+    el('ordCustomer').value = '';
+    el('ordMemo').value = '';
+    await loadPOs(po.id);
+    await loadHist();
+    renderInboxItems(); renderPreview(); renderShopChips(); renderOrder();
+    const head = el('poHead');
+    if(head && head.scrollIntoView) head.scrollIntoView({behavior:'smooth', block:'start'});
+  }catch(e){
+    showBell('저장하지 못했어요', '전화가 잠깐 끊겼나 봐요. 다시 한 번 눌러 주실래요?');
+  }
+});
+
+/* ---------- 띠링 (고양이 울음) ---------- */
+/* 소리는 page 폴더의 meow.m4a / meow.mp3를 <audio>로 낸다.
+   파일이 없거나 재생이 막힌 환경에서는 아무 일도 일어나지 않고, 시각 표시만 남는다. */
+let bellTimer = null, poDelArm = false;
+function showBell(title, detail){
+  el('bellTitle').textContent = title;
+  el('bellBody').innerHTML = detail || '';
+  el('bell').classList.add('show');
+  clearTimeout(bellTimer);
+  bellTimer = setTimeout(() => el('bell').classList.remove('show'), 5600);
+}
+function playMeow(){
+  try{
+    const a = el('meow');
+    if(!a || a.error) return false;
+    a.currentTime = 0;
+    a.muted = false;
+    const p = a.play();
+    if(p && p.catch) p.catch(() => {});
+    return true;
+  }catch(e){ return false; }
+}
+function ringBell(info){
+  playMeow();
+  if(info) showBell('냥! 주문 들어왔어',
+    esc(info.shop) + ' · ' + info.lines.length + '품목 · ' + won(info.total) + ' · 발주서 만드는 중');
+}
+document.addEventListener('pointerdown', function unlock(){
+  document.removeEventListener('pointerdown', unlock);
+  try{
+    const a = el('meow');
+    a.muted = true;
+    const p = a.play();
+    const done = () => { try{ a.pause(); a.currentTime = 0; a.muted = false; }catch(e){} };
+    if(p && p.then) p.then(done).catch(done);
+    else done();
+  }catch(e){}
+}, {passive:true});
+
+/* ---------- 발주서 목록 ---------- */
+function stLabel(s){
+  return s === '대기' ? '대기' : s === '확인' ? '확인함' : s === '보냄' ? '보냄' : '취소';
+}
+function stClass(s){
+  return s === '대기' ? 'wait' : s === '확인' ? '' : s === '보냄' ? 'sent' : 'cancel';
+}
+async function loadPOs(freshId){
+  try{
+    const r = await fetch('/api/pos');
+    const j = await r.json();
+    if(j && j.ok) POS = j.pos || [];
+  }catch(e){}
+  renderPoList(freshId);
+  updateBadge();
+}
+function updateBadge(){
+  const n = POS.filter(p => p.status === '대기').length;
+  const b = el('inboxBadge');
+  b.hidden = n === 0;
+  b.textContent = String(n);
+}
+function renderPoList(freshId){
+  const box = el('poList');
+  if(!POS.length){
+    box.innerHTML = '<div class="empty">아직 자동으로 만든 발주서가 없어요.<br>주문을 하나 넣으면 여기에 냥 하고 쌓여요.</div>';
+    return;
+  }
+  box.innerHTML = '';
+  POS.forEach(po => {
+    const row = document.createElement('div');
+    row.className = 'po' + (po.id === freshId ? ' fresh' : '');
+    row.dataset.po = po.id;
+    const dt = new Date(po.at);
+    const when = isFinite(dt.getTime()) ? (dt.getMonth() + 1) + '.' + dt.getDate() + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes()) : '';
+    const checks = (po.lines || []).filter(l => l.check).length;
+    row.innerHTML =
+      '<span class="st ' + stClass(po.status) + '">' + stLabel(po.status) + '</span>' +
+      '<div class="t"><div class="n">' + esc(po.id) + ' · ' + esc(po.shop) + '</div>' +
+      '<div class="d">' + when + ' · ' + (po.lines || []).length + '품목' + (checks ? ' · 확인 필요 ' + checks : '') + '</div></div>' +
+      '<div class="a">' + won(po.total) + '</div>';
+    row.addEventListener('click', () => openPo(po));
+    box.appendChild(row);
+  });
+}
+function orderText(o){
+  const s = storeInfo();
+  const out = ['[' + (o.shop || '') + '] 발주' + (o.id ? ' ' + o.id : '')];
+  (o.lines || []).forEach(l => {
+    out.push('- ' + l.name + (l.unit ? ' ' + l.unit : '') + ' × ' + l.qty + '  ' +
+      (l.price > 0 ? num(l.qty * l.price) + '원' : '단가 확인 부탁드려요'));
+  });
+  out.push('합계 ' + won(o.total));
+  if(o.memo) out.push('요청: ' + o.memo);
+  if(o.customer) out.push('주문: ' + o.customer);
+  if(s.name) out.push('보내는 곳: ' + s.name + (s.phone ? ' ' + s.phone : ''));
+  out.push('확인 부탁드려요.');
+  return out.join('\n');
+}
+function poText(po){ return orderText(po); }
+
+const CARRIERS = [
+  ['', '택배사 고르기'],
+  ['kr.cjlogistics', 'CJ대한통운'],
+  ['kr.epost', '우체국택배'],
+  ['kr.hanjin', '한진택배'],
+  ['kr.lotte', '롯데택배'],
+  ['kr.logen', '로젠택배'],
+  ['kr.coupangls', '쿠팡로지스틱스'],
+  ['kr.kdexp', '경동택배'],
+  ['kr.daesin', '대신택배'],
+  ['kr.ilyanglogis', '일양로지스'],
+  ['kr.hdexp', '합동택배'],
+  ['kr.cvsnet', 'GS25 편의점택배'],
+  ['kr.chunilps', '천일택배'],
+  ['kr.kunyoung', '건영택배'],
+  ['kr.honamlogis', '호남택배'],
+  ['kr.epost.ems', '우체국 EMS']
+];
+let carrierReady = false;
+function paintCarriers(){
+  if(carrierReady) return;
+  const sel = el('trCarrier');
+  sel.innerHTML = CARRIERS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('');
+  carrierReady = true;
+}
+function paintPoHead(po){
+  paintCarriers();
+  el('poTitle').textContent = '발주서 ' + po.id;
+  el('poSub').innerHTML = '<span class="st ' + stClass(po.status) + '">' + stLabel(po.status) + '</span> ' +
+    esc(po.shop) + ' · ' + (po.phone ? esc(po.phone) : '번호 없음');
+  el('poRules').innerHTML = (po.rules || []).map(r => '<li>' + esc(r) + '</li>').join('');
+  if(!poDirty) el('poText').textContent = poText(po);
+  const phone = (po.phone || '').replace(/[^0-9+]/g, '');
+  const sms = el('poSms');
+  sms.href = 'sms:' + phone + '?&body=' + encodeURIComponent((el('poText').innerText || '').trim());
+  sms.textContent = !phone ? '번호를 먼저 넣어 주세요 (발주 탭)' :
+    (po.status === '보냄' ? '다시 문자로 보내기' : '확인했어요 · 문자로 보내기');
+  sms.classList.toggle('off', po.status === '취소' || !phone);
+  el('poCancel').textContent = po.status === '취소' ? '이 발주서 살리기' : '이 발주서 버리기';
+  el('poCopyMsg').textContent = '';
+  el('poCopyMsg').className = 'copymsg';
+  paintTrack(po);
+  paintRecv(po);
+}
+function openPo(po){
+  curPo = po;
+  poDelArm = false;
+  poDirty = false;
+  el('poText').textContent = poText(po);
+  el('poDel').textContent = '이 발주서 지우기';
+  paintPoHead(po);
+  el('poSheet').classList.add('on');
+  if(po.status === '대기') setPoStatus(po.id, '확인', true);
+}
+
+/* ---------- 송장·배송 상태 ---------- */
+function setTrackState(html){ el('trState').innerHTML = html; }
+function paintTrack(po){
+  const t = po.tracking || {};
+  el('trCarrier').value = t.carrier || '';
+  el('trNumber').value = t.number || '';
+  if(!t.number){ setTrackState('송장 없음 / 확인 필요'); return; }
+  if(!t.carrier){ setTrackState('택배사를 고르면 상태를 확인할 수 있어요.'); return; }
+  askTrack(t.carrier, t.number);
+}
+async function askTrack(carrier, number){
+  const my = ++trSeq;
+  setTrackState('확인 중…');
+  try{
+    const r = await fetch('/api/track?carrier=' + encodeURIComponent(carrier) + '&number=' + encodeURIComponent(number));
+    const j = await r.json();
+    if(my !== trSeq) return;
+    if(!j || !j.ok){ setTrackState('<b>확인 필요</b>'); return; }
+    if(j.need === 'setup'){
+      setTrackState('<b>배송 조회는 서버 설정이 필요해요</b><br><span style="font-size:12px">송장번호를 적어 두는 건 그대로 돼요. 조회까지 쓰려면 이 서버에 조회 기능이 붙어 있어야 해요.</span>');
+      return;
+    }
+    if(!j.found){ setTrackState('<b>' + esc(j.label || '송장 없음 / 확인 필요') + '</b>'); return; }
+    let s = '<b>' + esc(j.label || '확인 필요') + '</b>';
+    if(j.text) s += ' · ' + esc(j.text);
+    if(j.where) s += ' · ' + esc(j.where);
+    if(j.at_event) s += '<br><span style="font-size:11.5px">' + esc(fmtWhen(j.at_event)) + ' 기준</span>';
+    setTrackState(s);
+  }catch(e){
+    if(my === trSeq) setTrackState('<b>확인 필요</b>');
+  }
+}
+async function savePoExtra(patch){
+  if(!curPo) return null;
+  try{
+    const r = await fetch('/api/pos/' + encodeURIComponent(curPo.id) + '/update', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(patch)
+    });
+    const j = await r.json();
+    if(j && j.ok && j.po){
+      curPo = j.po;
+      const i = POS.findIndex(p => p.id === j.po.id);
+      if(i >= 0) POS[i] = j.po;
+      renderPoList();
+      return j.po;
+    }
+  }catch(e){}
+  say('잠깐 뒤에 다시 해 주세요.');
+  return null;
+}
+
+/* ---------- 입고 체크 ---------- */
+function paintRecv(po){
+  const box = el('recvBox');
+  const lines = po.lines || [];
+  const recv = po.recv || [];
+  if(!lines.length){ box.innerHTML = ''; return; }
+  const done = lines.filter((l, i) => !!recv[i]).length;
+  let html = '<div class="k">입고 체크 · 안 들어온 물건</div>';
+  lines.forEach((l, i) => {
+    html += '<label class="rc' + (recv[i] ? ' done' : '') + '">' +
+      '<input type="checkbox" data-ri="' + i + '"' + (recv[i] ? ' checked' : '') + '>' +
+      '<span class="nm">' + esc(l.name) + (l.unit ? ' <span style="color:var(--muted)">' + esc(l.unit) + '</span>' : '') + ' × ' + l.qty + '</span></label>';
+  });
+  if(!done) html += '<div class="trk-state">들어온 물건부터 체크하면, 안 들어온 것만 남아요.</div>';
+  else if(done < lines.length) html += '<div class="trk-state">아직 <b>' + (lines.length - done) + '개</b>가 안 들어왔어요.</div>';
+  else html += '<div class="trk-state">전부 들어왔어요 ✓</div>';
+  box.innerHTML = html;
+}
+
+/* ---------- 복사 ---------- */
+async function copyFrom(preId, msgId, btn){
+  const pre = el(preId), msg = el(msgId);
+  const text = (pre.innerText || pre.textContent || '').replace(/\u00a0/g, ' ').trim();
+  if(!text){ msg.className = 'copymsg bad'; msg.textContent = '복사할 글이 없어요.'; return false; }
+  let done = false, viaClipboard = false;
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+      done = true; viaClipboard = true;
+    }
+  }catch(e){ done = false; }
+  if(!done){
+    try{
+      pre.focus();
+      const range = document.createRange();
+      range.selectNodeContents(pre);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      done = document.execCommand('copy');
+    }catch(e){ done = false; }
+  }
+  if(viaClipboard){
+    msg.className = 'copymsg ok';
+    msg.textContent = '복사했어요 ✓ 카톡에 붙여 넣기만 하면 돼요.';
+    btn.textContent = '복사됨 ✓';
+  } else if(done){
+    msg.className = 'copymsg ok';
+    msg.textContent = '복사했어요 ✓ 안 붙으면 글자를 길게 눌러 복사해 주세요.';
+    btn.textContent = '복사됨 ✓';
+  } else {
+    msg.className = 'copymsg bad';
+    msg.textContent = '자동 복사가 막혀서 글자를 골라 뒀어요. 길게 눌러 "복사"를 눌러 주세요.';
+    btn.textContent = '글자 골라 뒀어요';
+  }
+  setTimeout(() => { btn.textContent = '복사'; }, 2600);
+  return done;
+}
+function syncSms(pre, a, phone){
+  const p = String(phone || '').replace(/[^0-9+]/g, '');
+  a.href = 'sms:' + p + '?&body=' + encodeURIComponent((pre.innerText || '').replace(/\n{3,}/g, '\n\n').trim());
+}
+
+/* ---------- 인쇄 (발주서·거래명세서) ---------- */
+function pseudoPo(){
+  const shop = shopName();
+  const lines = [];
+  let total = 0;
+  ITEMS.forEach(it => {
+    const q = qtys[it.id] || 0;
+    if(!q) return;
+    const pr = priceFor(it, shop);
+    lines.push({name: it.name, unit: it.unit || '', qty: q, price: pr});
+    total += q * pr;
+  });
+  return {id: '', shop: shop, phone: (el('phone').value || ''), lines: lines, total: total,
+    memo: (el('memo').value || '').trim() || storeInfo().req};
+}
+function buildPrint(kind, po){
+  const lines = po.lines || [];
+  let total = 0;
+  lines.forEach(l => { total += l.qty * (l.price || 0); });
+  const isInv = kind === 'inv';
+  const s = storeInfo();
+  const memoText = po.memo || s.req;
+  const d = new Date();
+  const today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const supply = Math.round(total / 1.1), vat = total - supply;
+  let rows = '';
+  lines.forEach(l => {
+    rows += '<tr><td>' + esc(l.name) + '</td>' +
+      '<td class="num">' + l.qty + '</td>' +
+      '<td>' + esc(l.unit || '') + '</td>' +
+      '<td class="num">' + (l.price > 0 ? num(l.price) : '—') + '</td>' +
+      '<td class="num">' + (l.price > 0 ? num(l.qty * l.price) : '—') + '</td></tr>';
+  });
+  if(!rows) rows = '<tr><td colspan="5" style="color:#888">품목이 없어요</td></tr>';
+  let foot = '<tr><td colspan="4">합계' + (isInv ? ' (부가세 포함)' : '') + '</td><td class="num">' + won(total) + '</td></tr>';
+  if(isInv){
+    foot += '<tr><td colspan="4">공급가액</td><td class="num">' + won(supply) + '</td></tr>' +
+            '<tr><td colspan="4">부가세</td><td class="num">' + won(vat) + '</td></tr>' +
+            '<tr><td colspan="4">합계 금액</td><td class="num">' + won(total) + '</td></tr>';
+  }
+  let foot2 = '';
+  if(memoText) foot2 += '<div><b>요청사항</b><br><span class="req">' + esc(memoText) + '</span></div>';
+  if(isInv) foot2 += '<div><b>결제</b><br>외상·현금·카드 중 협의한 방법으로 정산합니다.</div>';
+  return '<h2>' + esc(s.name || po.shop || '') + ' ' + (isInv ? '거래명세서' : '발주서') + '</h2>' +
+    '<div class="pkind">' + (isInv ? '거래 명세서 / STATEMENT OF TRANSACTION' : '발 주 서 / PURCHASE ORDER') + '</div>' +
+    '<div class="pmeta"><div><b>' + esc(s.name || po.shop || '') + '</b>' +
+      (s.name && po.shop ? '거래처 ' + esc(po.shop) + '<br>' : '') +
+      (po.id ? '발주번호 ' + esc(po.id) + '<br>' : '') +
+      ((s.phone || po.phone) ? '연락처 ' + esc(s.phone || po.phone) : '&nbsp;') + '</div>' +
+      '<div style="text-align:right">일자 ' + today + '<br>' + (po.customer ? '주문 ' + esc(po.customer) : '&nbsp;') + '</div></div>' +
+    '<table><thead><tr><th style="width:34%">품목</th><th class="num" style="width:11%">수량</th>' +
+      '<th style="width:15%">단위</th><th class="num" style="width:18%">단가</th><th class="num" style="width:22%">금액</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody><tfoot>' + foot + '</tfoot></table>' +
+    (foot2 ? '<div class="pfoot">' + foot2 + '</div>' : '') +
+    '<div class="sign"><div>보낸 사람</div><div>받는 사람</div></div>';
+}
+function openPrint(kind, po){
+  if(!po || !(po.lines || []).length){ say('인쇄할 품목이 없어.'); return; }
+  el('printDoc').innerHTML =
+    '<div class="pbar"><button id="pvClose">닫기</button>' +
+    '<button class="pri" id="pvPrint">인쇄</button>' +
+    '<button id="pvInv">' + (kind === 'inv' ? '발주서로' : '거래명세서로') + '</button></div>' +
+    '<div class="page">' + buildPrint(kind, po) + '</div>';
+  document.body.classList.add('printing');
+  el('printDoc').scrollTop = 0;
+  const close = () => { document.body.classList.remove('printing'); el('printDoc').innerHTML = ''; };
+  el('pvClose').addEventListener('click', close);
+  el('pvInv').addEventListener('click', () => openPrint(kind === 'inv' ? 'po' : 'inv', po));
+  el('pvPrint').addEventListener('click', () => {
+    let called = false;
+    try{ if(typeof window.print === 'function'){ window.print(); called = true; } }catch(e){ called = false; }
+    say(called
+      ? '인쇄 창을 열었어요. 안 뜨면 브라우저 메뉴의 인쇄(Ctrl+P)를 눌러 주세요.'
+      : '이 브라우저에서는 인쇄가 막혀 있어요. 컴퓨터 브라우저에서 열어 인쇄해 주세요.');
+  });
+}
+async function setPoStatus(id, status, quiet){
+  try{
+    const r = await fetch('/api/pos/' + encodeURIComponent(id) + '/status', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({status})
+    });
+    const j = await r.json();
+    if(j && j.ok && j.po){
+      const i = POS.findIndex(p => p.id === id);
+      if(i >= 0) POS[i] = j.po;
+      if(curPo && curPo.id === id){ curPo = j.po; if(el('poSheet').classList.contains('on')) paintPoHead(j.po); }
+      renderPoList(); updateBadge();
+      if(!quiet) say(status === '보냄' ? '보냄으로 표시했어.' : '발주서 상태를 바꿨어.');
+      if(status === '보냄') recordFromPo(j.po);
+      return j.po;
+    }
+  }catch(e){}
+  if(!quiet) say('상태를 바꾸지 못했어. 잠깐 뒤에 다시 해 줘.');
+  return null;
+}
+function recordFromPo(po){
+  if(MEM['porec:' + po.id]) return;
+  const rec = {id: 'r' + Date.now() + Math.floor(Math.random() * 1000), at: Date.now(),
+    type: '매입', name: po.shop + ' 발주 ' + po.id, amount: po.total, vat: true, memo: ''};
+  MEM['porec:' + po.id] = '1';
+  store.set('rec:' + rec.id, JSON.stringify(rec));
+  renderBook(); renderTax();
+}
+el('poSms').addEventListener('pointerdown', () => {
+  if(!curPo || curPo.status === '보냄' || curPo.status === '취소') return;
+  setPoStatus(curPo.id, '보냄', true);
+});
+el('poCopy').addEventListener('click', () => copyFrom('poText', 'poCopyMsg', el('poCopy')));
+el('poText').addEventListener('input', () => {
+  poDirty = true;
+  syncSms(el('poText'), el('poSms'), (curPo && curPo.phone) || '');
+});
+el('poPrint').addEventListener('click', () => { if(curPo) openPrint('po', curPo); });
+el('poPrint2').addEventListener('click', () => { if(curPo) openPrint('inv', curPo); });
+el('trSave').addEventListener('click', async () => {
+  if(!curPo) return;
+  const carrier = el('trCarrier').value;
+  const number = (el('trNumber').value || '').replace(/[^0-9A-Za-z-]/g, '');
+  el('trNumber').value = number;
+  const po = await savePoExtra({tracking: {carrier: carrier, number: number}});
+  if(!po) return;
+  curPo = po;
+  if(!number){ setTrackState('송장 없음 / 확인 필요'); return; }
+  if(!carrier){ setTrackState('택배사를 고르면 상태를 확인할 수 있어요.'); return; }
+  askTrack(carrier, number);
+});
+el('recvBox').addEventListener('change', async () => {
+  if(!curPo) return;
+  const n = (curPo.lines || []).length;
+  const flags = [];
+  for(let i = 0; i < n; i++) flags.push(false);
+  el('recvBox').querySelectorAll('input[data-ri]').forEach(b => {
+    flags[Number(b.dataset.ri)] = !!b.checked;
+  });
+  const po = await savePoExtra({recv: flags});
+  if(po) paintRecv(po);
+});
+el('poClose').addEventListener('click', () => el('poSheet').classList.remove('on'));
+el('poSheet').addEventListener('click', e => { if(e.target === el('poSheet')) el('poSheet').classList.remove('on'); });
+el('poCancel').addEventListener('click', async () => {
+  if(!curPo) return;
+  const next = curPo.status === '취소' ? '대기' : '취소';
+  const po = await setPoStatus(curPo.id, next, true);
+  if(po){
+    say(po.status === '취소' ? '발주서를 취소로 표시했어.' : '다시 대기로 돌렸어.');
+  }
+});
+
+el('poDel').addEventListener('click', async () => {
+  if(!curPo) return;
+  if(!poDelArm){
+    poDelArm = true;
+    el('poDel').textContent = '정말 지울까요? 한 번 더 누르면 사라져요';
+    return;
+  }
+  const id = curPo.id;
+  try{
+    const r = await fetch('/api/pos/' + encodeURIComponent(id), {method:'DELETE'});
+    const j = await r.json();
+    if(j && j.ok){
+      POS = POS.filter(p => p.id !== id);
+      curPo = null;
+      poDelArm = false;
+      el('poSheet').classList.remove('on');
+      renderPoList(); updateBadge();
+      loadHist().then(() => renderShopChips());
+      say('발주서 ' + id + ' 지웠어.');
+    } else say('지우지 못했어. 잠깐 뒤에 다시 해 줘.');
+  }catch(e){ say('지우지 못했어. 잠깐 뒤에 다시 해 줘.'); }
+});
+
+/* ---------- 장부 ---------- */
+function monthKey(){ const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+function records(){
+  return store.all('rec:').map(x => x.value).filter(r => r && r.id).sort((a, b) => b.at - a.at);
+}
+function thisMonth(list){
+  const mk = monthKey();
+  return list.filter(r => {
+    const d = new Date(r.at);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) === mk;
+  });
+}
+function addRecord(rec){
+  const id = 'r' + Date.now() + Math.floor(Math.random() * 1000);
+  rec.id = id; rec.at = Date.now();
+  store.set('rec:' + id, JSON.stringify(rec));
+  renderBook(); renderTax();
+}
+function renderBook(){
+  const month = thisMonth(records());
+  let inSum = 0, outSum = 0;
+  month.forEach(r => { if(r.type === '매출') inSum += r.amount; else outSum += r.amount; });
+  el('kpiIn').textContent = won(inSum);
+  el('kpiOut').textContent = won(outSum);
+  el('kpiNet').textContent = won(inSum - outSum);
+  const d = new Date();
+  el('monthLabel').textContent = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 장부';
+
+  const box = el('recList');
+  if(!month.length){
+    box.innerHTML = '<div class="empty">아직 이번 달 기록이 없어요.<br>발주를 보내거나 위에서 한 건 적어 보세요.</div>';
+    return;
+  }
+  box.innerHTML = '';
+  month.forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'rec';
+    const dt = new Date(r.at);
+    const when = (dt.getMonth() + 1) + '.' + dt.getDate();
+    if(pendingDelete === r.id){
+      row.innerHTML = '<div class="del"><span>이 기록 지울까요?</span>' +
+        '<button data-del="' + r.id + '">예</button><button data-cancel="1">아니오</button></div>';
+    } else {
+      row.innerHTML =
+        '<span class="badge">' + r.type + '</span>' +
+        '<div class="t"><div class="n">' + esc(r.name) + '</div>' +
+        '<div class="d">' + when + (r.memo ? ' · ' + esc(r.memo) : '') + '</div></div>' +
+        '<div class="a">' + won(r.amount) + '</div>' +
+        '<button class="x" data-x="' + r.id + '" aria-label="지우기">×</button>';
+    }
+    box.appendChild(row);
+  });
+}
+el('recList').addEventListener('click', e => {
+  const x = e.target.closest('button[data-x]');
+  const yes = e.target.closest('button[data-del]');
+  const no = e.target.closest('button[data-cancel]');
+  if(x){ pendingDelete = x.dataset.x; renderBook(); return; }
+  if(yes){ store.del('rec:' + yes.dataset.del); pendingDelete = null; renderBook(); renderTax(); return; }
+  if(no){ pendingDelete = null; renderBook(); }
+});
+document.querySelectorAll('.seg button[data-type]').forEach(b => {
+  b.addEventListener('click', () => {
+    recType = b.dataset.type;
+    document.querySelectorAll('.seg button[data-type]').forEach(o => o.classList.toggle('on', o === b));
+  });
+});
+el('addBtn').addEventListener('click', () => {
+  const name = el('recName').value.trim();
+  const amount = parseInt(el('recAmt').value.replace(/[^0-9]/g, ''), 10);
+  if(!name || !amount){ say('내용이랑 금액을 먼저 적어 줘.'); return; }
+  addRecord({type: recType, name, amount, vat: el('recVat').checked, memo: ''});
+  el('recName').value = ''; el('recAmt').value = '';
+  say('적었어요. 이번 달 ' + recType + '에 ' + won(amount) + ' 넣었습니다.');
+});
+
+/* ---------- 세금계산서 ---------- */
+function renderTax(){
+  const list = records().filter(r => r.vat);
+  let supply = 0, vat = 0;
+  list.forEach(r => {
+    const s = Math.round(r.amount / 1.1);
+    supply += s; vat += r.amount - s;
+  });
+  el('taxSupply').textContent = won(supply);
+  el('taxVat').textContent = won(vat);
+  const box = el('taxList');
+  if(!list.length){
+    box.innerHTML = '<div class="empty">부가세 포함으로 적은 기록이 아직 없어요.</div>';
+    return;
+  }
+  box.innerHTML = '';
+  list.slice(0, 40).forEach(r => {
+    const s = Math.round(r.amount / 1.1), v = r.amount - s;
+    const row = document.createElement('div');
+    row.className = 'rec';
+    const dt = new Date(r.at);
+    row.innerHTML =
+      '<span class="badge">' + r.type + '</span>' +
+      '<div class="t"><div class="n">' + esc(r.name) + '</div>' +
+      '<div class="d">' + (dt.getMonth() + 1) + '.' + dt.getDate() + ' · 공급가 ' + won(s) + '</div></div>' +
+      '<div class="a">' + won(v) + '</div>';
+    box.appendChild(row);
+  });
+}
+
+/* ---------- 장부 CSV ---------- */
+function csvCell(c){ return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }
+function csvFrom(rows){ return '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'); }
+function csvText(){
+  const rows = [['날짜','구분','내용','금액','부가세포함','상세']];
+  thisMonth(records()).slice().reverse().forEach(r => {
+    const d = new Date(r.at);
+    rows.push([
+      d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
+      r.type, r.name, String(r.amount), r.vat ? 'Y' : 'N', r.memo || ''
+    ]);
+  });
+  return csvFrom(rows);
+}
+el('csvBtn').addEventListener('click', e => {
+  if(!thisMonth(records()).length){ e.preventDefault(); say('이번 달 기록이 아직 없어.'); return; }
+  const blob = new Blob([csvText()], {type:'text/csv;charset=utf-8'});
+  el('csvBtn').href = URL.createObjectURL(blob);
+});
+
+/* ---------- 품목·단가표 CSV 내보내기 ---------- */
+function priceCsvText(){
+  const rows = [['품목명','단위','단가','거래처']];
+  let list = shopsList().slice();
+  const cur = (el('shop').value || '').trim();
+  if(cur && list.indexOf(cur) < 0) list.push(cur);
+  ITEMS.forEach(it => {
+    let any = false;
+    list.forEach(s => {
+      const v = parseInt(store.get('price:' + s + ':' + it.id, ''), 10);
+      if(isFinite(v) && v > 0){ rows.push([it.name, it.unit || '', String(v), s]); any = true; }
+    });
+    if(!any) rows.push([it.name, it.unit || '', String(it.base || 0), '']);
+  });
+  return csvFrom(rows);
+}
+el('priceCsvChip').addEventListener('click', () => {
+  if(!ITEMS.length){ say('내보낼 품목이 아직 없어.'); return; }
+  const blob = new Blob([priceCsvText()], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '쿠아네-품목단가.csv';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  say('품목·단가표를 내보냈어. 엑셀에서 열어 고친 뒤 다시 올려도 돼.');
+});
+
+/* ---------- 표 불러오기 ---------- */
+let impCands = [];
+function openImport(){
+  impCands = [];
+  el('impFile').value = '';
+  el('impPreview').innerHTML = '';
+  el('impMsg').textContent = '';
+  el('impOk').disabled = true;
+  el('impOverChk').hidden = true;
+  el('impOverwrite').checked = false;
+  el('imp').classList.add('on');
+}
+el('impChip').addEventListener('click', openImport);
+el('impCancel').addEventListener('click', () => el('imp').classList.remove('on'));
+el('imp').addEventListener('click', e => { if(e.target === el('imp')) el('imp').classList.remove('on'); });
+
+async function readCsvText(file){
+  const buf = await file.arrayBuffer();
+  let text;
+  try{ text = new TextDecoder('utf-8', {fatal:true}).decode(buf); }
+  catch(e){
+    try{ text = new TextDecoder('euc-kr').decode(buf); }
+    catch(e2){ text = new TextDecoder('utf-8').decode(buf); }
+  }
+  return text.replace(/^\uFEFF/, '');
+}
+function parseCsv(text){
+  const rows = [];
+  let row = [], cur = '', q = false;
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){
+      if(c === '"'){
+        if(text[i + 1] === '"'){ cur += '"'; i++; }
+        else q = false;
+      } else cur += c;
+    } else {
+      if(c === '"') q = true;
+      else if(c === ','){ row.push(cur); cur = ''; }
+      else if(c === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+      else if(c !== '\r') cur += c;
+    }
+  }
+  row.push(cur); rows.push(row);
+  return rows.filter(r => r.some(v => String(v).trim() !== ''));
+}
+async function readBookRows(file){
+  const buf = await file.arrayBuffer();
+  if(buf.byteLength > 130000) throw new Error('파일이 너무 커요. 엑셀에서 필요한 줄만 남기거나 CSV로 저장해서 올려 주세요.');
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for(let i = 0; i < bytes.length; i += 0x8000){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  const b64 = btoa(bin);
+  const r = await fetch('/api/import/book', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({data: b64, name: file.name})
+  });
+  const j = await r.json();
+  if(!j || !j.ok) throw new Error((j && j.message) || '엑셀을 읽지 못했어요.');
+  return j.rows || [];
+}
+const HEAD_NAME = /품목|품명|상품|이름|item|name/i;
+const HEAD_UNIT = /단위|규격|unit/i;
+const HEAD_PRICE = /단가|가격|금액|price/i;
+const HEAD_SHOP = /거래처|업체|매입처|shop|vendor|client/i;
+function mapRows(rows){
+  if(!rows || !rows.length) return [];
+  const head = (rows[0] || []).map(v => String(v).trim());
+  const isHead = head.some(h => HEAD_NAME.test(h) || HEAD_PRICE.test(h) || HEAD_UNIT.test(h) || HEAD_SHOP.test(h));
+  let ci = 0, ui = 1, pi = 2, si = 3, start = 0;
+  if(isHead){
+    ci = head.findIndex(h => HEAD_NAME.test(h));
+    ui = head.findIndex(h => HEAD_UNIT.test(h));
+    pi = head.findIndex(h => HEAD_PRICE.test(h));
+    si = head.findIndex(h => HEAD_SHOP.test(h));
+    start = 1;
+  }
+  if(ci < 0) ci = 0;
+  const out = [];
+  for(let r = start; r < rows.length && out.length < 200; r++){
+    const row = rows[r] || [];
+    const name = String(row[ci] == null ? '' : row[ci]).trim();
+    if(!name) continue;
+    const unit = ui >= 0 ? String(row[ui] == null ? '' : row[ui]).trim() : '';
+    const priceRaw = pi >= 0 ? String(row[pi] == null ? '' : row[pi]).replace(/[^0-9.]/g, '') : '';
+    const price = priceRaw ? Math.round(parseFloat(priceRaw)) : 0;
+    const shop = si >= 0 ? String(row[si] == null ? '' : row[si]).trim() : '';
+    const item = findItemByName(name);
+    out.push({name, unit, price: isFinite(price) ? price : 0, shop, item});
+  }
+  return out;
+}
+function impStatus(c){
+  if(!c.item) return {kind:'new', text:'새 품목'};
+  if(!c.price) return {kind:'same', text:'그대로'};
+  if(c.shop){
+    const old = parseInt(store.get('price:' + c.shop + ':' + c.item.id, ''), 10);
+    if(!isFinite(old) || old <= 0) return {kind:'addshop', text:'단가 추가'};
+    if(old === c.price) return {kind:'same', text:'같음'};
+    return {kind:'change', text: num(old) + ' → ' + num(c.price)};
+  }
+  const base = parseInt(c.item.base, 10) || 0;
+  if(!base) return {kind:'addshop', text:'단가 추가'};
+  if(base === c.price) return {kind:'same', text:'같음'};
+  return {kind:'change', text: num(base) + ' → ' + num(c.price)};
+}
+function renderImpPreview(){
+  const box = el('impPreview');
+  if(!impCands.length){ box.innerHTML = '<div class="empty">읽을 품목이 없어요. 첫 줄에 품목명, 그 아래에 품목과 단가를 넣어 주세요.</div>'; el('impOk').disabled = true; return; }
+  const stats = {new:0, addshop:0, change:0, same:0};
+  let html = '';
+  impCands.forEach(c => {
+    const st = impStatus(c);
+    stats[st.kind] = (stats[st.kind] || 0) + 1;
+    html += '<div class="improw">' +
+      '<div class="im-n">' + esc(c.name) + (c.unit ? ' <span style="color:var(--muted);font-weight:400">' + esc(c.unit) + '</span>' : '') +
+      (c.shop ? '<div style="font-size:11px;color:var(--muted)">' + esc(c.shop) + '</div>' : '') + '</div>' +
+      '<div class="im-p">' + (c.price ? num(c.price) + '원' : '—') + '</div>' +
+      '<div class="im-s">' + esc(st.text) + '</div></div>';
+  });
+  box.innerHTML = html;
+  const parts = [];
+  if(stats['new']) parts.push('새 품목 ' + stats['new']);
+  if(stats['addshop']) parts.push('단가 추가 ' + stats['addshop']);
+  if(stats['change']) parts.push('바뀔 단가 ' + stats['change']);
+  if(stats['same']) parts.push('그대로 ' + stats['same']);
+  el('impMsg').textContent = '읽은 줄 ' + impCands.length + '개 · ' + parts.join(' · ');
+  el('impOverChk').hidden = stats['change'] === 0;
+  if(stats['change'] === 0) el('impOverwrite').checked = false;
+  el('impOk').disabled = false;
+}
+el('impFile').addEventListener('change', async () => {
+  const file = el('impFile').files && el('impFile').files[0];
+  if(!file) return;
+  el('impMsg').textContent = '읽는 중…';
+  el('impPreview').innerHTML = '';
+  el('impOk').disabled = true;
+  try{
+    let rows;
+    if(/\.(xlsx|xls)$/i.test(file.name)) rows = await readBookRows(file);
+    else rows = parseCsv(await readCsvText(file));
+    impCands = mapRows(rows);
+    renderImpPreview();
+  }catch(e){
+    impCands = [];
+    el('impMsg').textContent = (e && e.message) ? e.message : '파일을 읽지 못했어요.';
+    el('impPreview').innerHTML = '';
+    el('impOk').disabled = true;
+  }
+});
+el('impOverwrite').addEventListener('change', renderImpPreview);
+el('impOk').addEventListener('click', () => {
+  if(!impCands.length) return;
+  const overwrite = el('impOverwrite').checked;
+  let added = 0, priced = 0, changed = 0, skipped = 0;
+  impCands.forEach(c => {
+    if(!c.item){
+      const id = 'x' + Date.now().toString(36) + added;
+      const it = {id, order: 100 + added, name: c.name, unit: c.unit || '', base: c.price || 0, added: true};
+      store.set('item:' + id, JSON.stringify(it));
+      if(c.shop && c.price) store.set('price:' + c.shop + ':' + id, String(c.price));
+      added++;
+      return;
+    }
+    if(!c.price){ skipped++; return; }
+    if(c.shop){
+      const old = parseInt(store.get('price:' + c.shop + ':' + c.item.id, ''), 10);
+      if(!isFinite(old) || old <= 0){ store.set('price:' + c.shop + ':' + c.item.id, String(c.price)); priced++; }
+      else if(old === c.price){ skipped++; }
+      else if(overwrite){ store.set('price:' + c.shop + ':' + c.item.id, String(c.price)); changed++; }
+      else skipped++;
+    } else {
+      const base = parseInt(c.item.base, 10) || 0;
+      if(!base){ c.item.base = c.price; store.set('item:' + c.item.id, JSON.stringify(c.item)); priced++; }
+      else if(base === c.price){ skipped++; }
+      else if(overwrite){ c.item.base = c.price; store.set('item:' + c.item.id, JSON.stringify(c.item)); changed++; }
+      else skipped++;
+    }
+    if(c.unit && !c.item.unit){ c.item.unit = c.unit; store.set('item:' + c.item.id, JSON.stringify(c.item)); }
+  });
+  loadItems();
+  ITEMS.forEach(it => { if(!(it.id in qtys)) qtys[it.id] = 0; if(!(it.id in oq)) oq[it.id] = 0; });
+  renderOrder(); renderSets(); renderInboxItems(); renderShopChips();
+  el('imp').classList.remove('on');
+  const msg = [];
+  if(added) msg.push('새 품목 ' + added + '개');
+  if(priced) msg.push('단가 ' + priced + '개');
+  if(changed) msg.push('바꾼 단가 ' + changed + '개');
+  if(skipped) msg.push('그대로 둔 ' + skipped + '개');
+  say('표에서 ' + (msg.length ? msg.join(', ') : '아무것도') + ' 가져왔어.');
+});
+
+/* ---------- 가게 정보 (맞춤 세팅 화면) ---------- */
+function storeInfo(){
+  return {
+    name: (store.get('store:name', '') || '').trim(),
+    phone: (store.get('store:phone', '') || '').trim(),
+    req: (store.get('store:req', '') || '').trim()
+  };
+}
+function openStore(){
+  const s = storeInfo();
+  el('stName').value = s.name;
+  el('stPhone').value = s.phone;
+  el('stReq').value = s.req;
+  el('store').classList.add('on');
+}
+function closeStore(){
+  store.set('store:seen', '1');
+  el('store').classList.remove('on');
+}
+el('storeBtn').addEventListener('click', openStore);
+el('storeClose').addEventListener('click', closeStore);
+el('store').addEventListener('click', e => { if(e.target === el('store')) closeStore(); });
+el('storeOk').addEventListener('click', () => {
+  store.set('store:name', el('stName').value.trim());
+  store.set('store:phone', el('stPhone').value.trim());
+  store.set('store:req', el('stReq').value.trim());
+  store.set('store:seen', '1');
+  el('store').classList.remove('on');
+  renderOrder();
+  say('가게 정보를 저장했어요. 발주서에 이 이름과 연락처가 들어가요.');
+});
+
+/* ---------- 탭 ---------- */
+document.querySelectorAll('.tabs button').forEach(b => {
+  b.addEventListener('click', () => {
+    const v = b.dataset.view;
+    document.querySelectorAll('.tabs button').forEach(o => o.classList.toggle('on', o === b));
+    ['order','inbox','book','tax'].forEach(k => { el('view-' + k).hidden = k !== v; });
+    document.body.className = 'tab-' + v;
+    el('sendbar').style.display = v === 'order' ? '' : 'none';
+    if(v === 'book') renderBook();
+    if(v === 'tax') renderTax();
+    if(v === 'inbox'){ renderInboxItems(); loadPOs(); }
+    window.scrollTo({top:0});
+  });
+});
+
+/* ---------- 말풍선 ---------- */
+function say(text){
+  const box = el('say');
+  box.textContent = text;
+  box.classList.add('show');
+  clearTimeout(say.t);
+  say.t = setTimeout(() => box.classList.remove('show'), 4600);
+}
+
+/* ---------- 단가/세트 입력 ---------- */
+let editMode = null, editItem = null;
+function openEdit(mode, itemId){
+  editMode = mode; editItem = itemId || null;
+  el('edit').classList.add('on');
+  el('editInput').value = '';
+  if(mode === 'price'){
+    const it = itemById(itemId);
+    if(!it) return;
+    el('editTitle').textContent = it.name + ' 단가';
+    el('editHint').textContent = shopName() + ' 기준으로 저장돼. 숫자만 넣어 줘.';
+    el('editInput').inputMode = 'numeric';
+    el('editInput').value = String(priceOf(it));
+  } else {
+    el('editTitle').textContent = '자주 쓰는 발주 이름';
+    el('editHint').textContent = '예: 월요일 정기 발주';
+    el('editInput').inputMode = 'text';
+  }
+  setTimeout(() => el('editInput').focus(), 60);
+}
+function openPrice(itemId){ openEdit('price', itemId); }
+el('editCancel').addEventListener('click', () => el('edit').classList.remove('on'));
+el('edit').addEventListener('click', e => { if(e.target === el('edit')) el('edit').classList.remove('on'); });
+el('editOk').addEventListener('click', () => {
+  const v = el('editInput').value.trim();
+  if(editMode === 'price'){
+    const n = parseInt(v.replace(/[^0-9]/g, ''), 10);
+    if(!n){ say('숫자로 넣어 줘.'); return; }
+    store.set('price:' + shopName() + ':' + editItem, String(n));
+    el('edit').classList.remove('on');
+    renderOrder();
+    say('단가 바꿨어. 이 거래처에만 적용돼.');
+  } else {
+    if(!v){ say('이름을 넣어 줘.'); return; }
+    const pack = {};
+    ITEMS.forEach(it => { if(qtys[it.id] > 0) pack[it.id] = qtys[it.id]; });
+    store.set('set:' + v, JSON.stringify(pack));
+    el('edit').classList.remove('on');
+    renderSets();
+    say('"' + v + '" 저장했어. 다음엔 칩만 누르면 돼.');
+  }
+});
+
+/* ---------- 발주 탭 입력 ---------- */
+el('shop').value = store.get('shop', el('shop').value);
+el('shop').addEventListener('change', () => {
+  const v = (el('shop').value || '').trim();
+  store.set('shop', v);
+  rememberShop(v);
+  renderShopChips(); renderOrder(); loadPhone();
+});
+el('memo').value = store.get('memo', '');
+el('memo').addEventListener('change', () => store.set('memo', el('memo').value.trim()));
+el('phone').addEventListener('change', () => {
+  const v = (el('phone').value || '').trim();
+  store.set('phone:' + shopName(), v);
+  if(ordShopName() === shopName()) el('ordPhone').value = v;
+});
+
+/* ---------- 설명 ---------- */
+const HELP = [
+  {t:'1. 주문이 들어오면', b:'주문 탭에서 (a) 품목을 직접 골라 넣거나 (b) 주문서 글을 그대로 붙여넣으면 줄마다 품목·수량을 읽어요. 저장을 누르면 고양이 소리와 함께 발주서가 저절로 만들어져요.', h:'배민·요기요 주문은 자동으로 안 들어와요. 화면에 넣어 주셔야 해요.'},
+  {t:'2. 품목 이름만 처 보세요', b:'발주 탭의 "품목 이름으로 찾기"에 이름을 처면, 지난번에 어느 거래처에서 얼마에 시켰는지가 바로 뜨고, 그 금액으로 채워져요. 단가가 달라졌으면 "지난번 3,500원 → 3,800원"처럼 조용한 글씨로 표시해요.', h:'지난번 금액은 실제로 만든 발주서 기록에서 가져와요. 거래처별 단가표에 적은 금액이 있으면 그게 먼저예요.'},
+  {t:'3. 자동 발주가 쓰는 규칙', b:'품목표에서 이름을 찾아 거래처 단가표의 단가를 붙여요. 품목표에 없는 이름은 "확인 필요"로 표시하고 단가를 비워 둬요. 만든 발주서는 "대기"로만 생겨요.', h:'거래처로 자동으로 보내는 일은 절대 없어요. 보내는 건 사장님이 확인하고 문자 앱에서 직접.'},
+  {t:'4. 발주서 확인하고 보내기', b:'주문 탭 아래 발주서를 누르면 내용과 규칙이 보여요. 열어 본 순간 "확인함"으로 바뀌고, 문자로 보내기를 누르면 문자 앱이 열려요. 보내면 장부에 매입으로 한 줄 적혀요.', h:'글은 직접 고쳐도 되고, 복사 버튼으로 카톡에 바로 붙여 넣을 수 있어요.'},
+  {t:'5. 복사·인쇄', b:'발주서 안의 복사 버튼을 누르면 카톡에 그대로 붙는 문장이 복사돼요. 자동 복사가 막히면 글자를 골라 두니 길게 눌러 복사하면 돼요. 인쇄는 발주서·거래명세서 두 가지로 A4에 맞춰 나가요.', h:'인쇄 창이 안 뜨면 컴퓨터 브라우저에서 열어 인쇄(Ctrl+P)해 주세요. 인쇄 버튼은 브라우저가 직접 띄우는 창이라 팝업이 막혀 있으면 안 열릴 수 있어요.'},
+  {t:'6. 송장·입고 체크', b:'발주서에 택배사와 송장번호를 적으면 배송 상태를 확인해 보여 줘요. 들어온 물건부터 체크하면 안 들어온 물건만 남아요.', h:'실제 택배 접수(운송장 발급)는 택배사와 계약이 있어야 해서 이 앱에서는 안 돼요. 이미 받은 송장만 확인해요.'},
+  {t:'7. 표 불러오기·내보내기', b:'발주 탭의 "표 불러오기"로 엑셀(.xls·.xlsx)이나 CSV를 올리면 품목·단가(거래처별 단가 포함)로 읽어요. 넣기 전에 미리보기로 보여 주고, 지금 품목은 지우지 않고 더해요.', h:'CSV는 엑셀에서 열리게 UTF-8로 내보내요. 시트가 여러 장인 엑셀은 첫 장만 읽어요.'},
+  {t:'8. 발주 직접 넣기', b:'발주 탭에서 품목 오른쪽 + 를 눌러 수량을 올리고 발주 보내기를 누르면 발주서 글과 문자 링크가 나와요. 품목 이름 아래 금액을 누르면 그 거래처 단가를 바꿀 수 있어요.', h:'자주 쓰는 조합은 지금 수량 저장으로 칩을 만들어 두면 편해요.'}
+];
+let helpStep = 0;
+function showHelp(){
+  const h = HELP[helpStep];
+  el('sheetTitle').textContent = h.t;
+  el('sheetBody').textContent = h.b;
+  el('sheetHint').textContent = h.h;
+  el('sheetNext').textContent = helpStep === HELP.length - 1 ? '알겠어요' : '다음';
+}
+el('helpBtn').addEventListener('click', () => { helpStep = 0; showHelp(); el('sheet').classList.add('on'); });
+el('sheetNext').addEventListener('click', () => {
+  if(helpStep === HELP.length - 1){ el('sheet').classList.remove('on'); return; }
+  helpStep++; showHelp();
+});
+el('sheetClose').addEventListener('click', () => el('sheet').classList.remove('on'));
+el('sheet').addEventListener('click', e => { if(e.target === el('sheet')) el('sheet').classList.remove('on'); });
+
+/* ---------- 발주서 글 ---------- */
+function docText(){
+  return orderText(pseudoPo());
+}
+function resetAfterSend(){
+  ITEMS.forEach(it => { qtys[it.id] = 0; store.set('qty:' + it.id, '0'); });
+  el('memo').value = ''; store.set('memo', '');
+  renderOrder();
+}
+el('send').addEventListener('click', () => {
+  const s = updateSum();
+  if(!s.kinds) return;
+  const text = docText();
+  el('docText').textContent = text;
+  el('docSms').href = 'sms:' + (el('phone').value || '').replace(/[^0-9+]/g, '') + '?&body=' + encodeURIComponent(text);
+  addRecord({type:'매입', name: shopName() + ' 발주', amount: s.total, vat: true, memo: (el('memo').value || '').trim()});
+  el('doc').classList.add('on');
+});
+el('docClose').addEventListener('click', () => { el('doc').classList.remove('on'); resetAfterSend(); });
+el('doc').addEventListener('click', e => { if(e.target === el('doc')) { el('doc').classList.remove('on'); resetAfterSend(); } });
+el('docCopy').addEventListener('click', () => copyFrom('docText', 'docCopyMsg', el('docCopy')));
+el('docPrint').addEventListener('click', () => openPrint('po', pseudoPo()));
+el('docText').addEventListener('input', () => syncSms(el('docText'), el('docSms'), el('phone').value));
+
+/* ---------- 부팅 ---------- */
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden){ loadPOs(); loadHist().then(() => renderShopChips()); }
+});
+
+async function boot(){
+  try{
+    const r = await fetch('/api/mine');
+    if(!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    if(j && j.data && typeof j.data === 'object'){ MEM = j.data; }
+    else { MEM = lsRead(); serverStore = false; }
+  }catch(e){
+    /* 서버가 없으면(정적 호스팅) 브라우저에 저장해 둔 것으로 시작한다. */
+    MEM = lsRead(); serverStore = false;
+  }
+  const seeded = seedItems();
+  ready = true;
+  loadItems();
+  ITEMS.forEach(it => {
+    const v = parseInt(MEM['qty:' + it.id] || '0', 10);
+    qtys[it.id] = clampQty(isFinite(v) ? v : 0);
+    oq[it.id] = 0;
+  });
+  if(MEM['shop']) el('shop').value = MEM['shop'];
+  el('memo').value = MEM['memo'] || '';
+  el('ordShop').value = MEM['ordShop'] || (MEM['shop'] || '햇살분식');
+  await loadHist();
+  renderOrder(); renderSets(); renderShopChips(); loadPhone(); loadOrdPhone(); renderBook(); renderTax();
+  renderInboxItems(); setMode('pick');
+  await loadPOs();
+  if(seeded) push();
+  // 처음 들어온 사람에게는 가게 정보(가게 이름·연락처·기본 요청사항)부터 받는다.
+  if(!MEM['store:seen'] && !storeInfo().name) openStore();
+}
+boot();
+</script>
+</body>
+</html>
