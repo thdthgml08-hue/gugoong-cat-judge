@@ -242,6 +242,130 @@ const HUMANS = [
     },
     why: '꼬리를 발끝으로 훑었다. 꼬리는 고양이의 사적인 부위다.',
     react: 'sweat'
+  },
+
+  /* ── 편의점에서 만나는 인간 ── */
+  {
+    id: 'storeboss',
+    name: '편의점 사장님',
+    tag: '계산대 아래는 내 자리',
+    bubble: '또 왔네. 오늘은 뭐 드릴까, 손님.',
+    look: { skin: '#f0c8a2', hair: '#3b2b22', hairStyle: 'short', shirt: '#4f7a5c', pants: '#3a3f46', acc: 'none' },
+    clues: {
+      smell: '원두 커피와 삼각김밥 김. 계산대 아래에서 츄르 비닐 냄새가 올라온다.',
+      eyes: '들어오는 손님은 안 보고, 나를 본다. 눈이 접혔다.',
+      act: '계산대 밑에서 츄르 하나를 꺼내 내 앞에 놓고, 장부에 “외상”이라 적는다.'
+    },
+    truth: 'plus',
+    lines: {
+      plus: '장부에 적힌 외상은 고양이의 신용이다. 합격.',
+      minus: '외상을 적어 준 손을 감점할 수는 없다. 이건 합격이다.',
+      ninety: '90점을 줄 뻔했다. 계산대 아래를 비워 둔 인간이다. 합격.'
+    },
+    why: '계산대 밑을 내 몫으로 비워 두고, 장부에 적어 두었다. +다.',
+    react: 'heart'
+  },
+  {
+    id: 'snack',
+    name: '과자 봉지 손님',
+    tag: '봉지 뜯는 소리',
+    bubble: '(봉지를 뜯으며) 아, 매워… 물 어디 있지.',
+    look: { skin: '#f2cba6', hair: '#4a3328', hairStyle: 'long', shirt: '#c0605a', pants: '#3a3f4a', acc: 'none' },
+    clues: {
+      smell: '매운 양념과 비닐. 코끝이 따갑다.',
+      eyes: '봉지 속만 본다. 발밑에 내가 있는 걸 모른다.',
+      act: '한 입 먹고 부스러기를 바닥에 떨어뜨린 채 계산대로 간다.'
+    },
+    truth: 'minus',
+    lines: {
+      plus: '과자를 먹었다고 합격? 바닥을 보라. 감점이다.',
+      minus: '부스러기는 치우는 게 아니라 안 흘리는 거다. 감점.',
+      ninety: '90점은 바닥을 안 더럽힌 손님 몫이다. 오늘은 감점.'
+    },
+    why: '바닥에 부스러기를 남기고 갔다. 청소는 내가 하지 않는다.',
+    react: 'sweat'
+  },
+  {
+    id: 'night',
+    name: '야간 알바생',
+    tag: '새벽 3시, 반쯤 감긴 눈',
+    bubble: '어서 오세요… 아, 고양이였네. 앉을래?',
+    look: { skin: '#eac5a0', hair: '#241d1a', hairStyle: 'bun', shirt: '#8a7bb5', pants: '#2c2c34', acc: 'none' },
+    clues: {
+      smell: '에너지 드링크와 차가운 손끝. 피로 냄새가 난다.',
+      eyes: '초점이 흐리다. 나를 두 번 보고야 알아본다.',
+      act: '진열대 정리를 접고 바닥에 앉아, 무릎을 톡톡 쳐 보인다.'
+    },
+    truth: 'plus',
+    lines: {
+      plus: '졸려도 무릎을 내준 자. 합격.',
+      minus: '피곤하다고 감점? 무릎은 이미 내 자리였다. 합격.',
+      ninety: '90점은 아깝다. 이 무릎은 100점이다. 합격.'
+    },
+    why: '진열대보다 내 쪽을 먼저 봤다. 피곤한데도. +다.',
+    react: 'heart'
+  },
+
+  /* ── 공원에서 만나는 인간 ── */
+  {
+    id: 'pigeon',
+    name: '비둘기 할머니',
+    tag: '식빵 두 봉지',
+    bubble: '얘들아, 오늘은 식빵이란다. 구공이는… 이쪽.',
+    look: { skin: '#f2cba6', hair: '#d8d2c8', hairStyle: 'bun', shirt: '#c9a0b8', pants: '#6b5a4a', acc: 'bag' },
+    clues: {
+      smell: '식빵 냄새와 비둘기 냄새. 봉지는 두 개, 아직 하나는 안 열었다.',
+      eyes: '비둘기만 본다. 그런데 봉지 하나를 내 쪽으로 조금 밀어 둔다.',
+      act: '부스러기를 뿌리고, 남은 봉지를 벤치 밑 내 자리에 두고 간다.'
+    },
+    truth: 'plus',
+    lines: {
+      plus: '동족이 아닌 비둘기까지 먹이는 손. 봉지는 하나 남겼다. 합격.',
+      minus: '빵 두 봉지 중 하나는 내 몫이었다. 감점은 못 한다. 합격.',
+      ninety: '90점? 벤치 밑 봉지를 확인하고 다시 말하겠다. 합격.'
+    },
+    why: '벤치 밑에 남은 봉지가 있었다. 나 몫으로.',
+    react: 'heart'
+  },
+  {
+    id: 'jog',
+    name: '아침 조깅러',
+    tag: '이어폰 두 개',
+    bubble: '(이어폰 낀 채) …아, 고양이.',
+    look: { skin: '#e9c2a0', hair: '#33261f', hairStyle: 'short', shirt: '#5f8a68', pants: '#3b3f46', acc: 'phone' },
+    clues: {
+      smell: '땀과 운동화. 숨이 아직 차다.',
+      eyes: '나를 보고 반 박자 멈칫하더니 다시 앞을 본다.',
+      act: '지나가다 달팽이를 손에 받아 풀숲에 놓고, 나는 그냥 지나친다.'
+    },
+    truth: 'ninety',
+    lines: {
+      plus: '칭찬은 싸다. 이 인간이 오늘 나를 안았다는 기록은 없다.',
+      minus: '달팽이를 살린 손이다. 감점할 수는 없다. 90점.',
+      ninety: '90점. 달팽이는 살리고 나는 안았지 않은 인간. 나머지 10점은 다음에.'
+    },
+    why: '미안한 눈은 있었지만 발은 멈추지 않았다. 90점.',
+    react: 'question'
+  },
+  {
+    id: 'leash',
+    name: '강아지 산책자',
+    tag: '목줄이 느슨함',
+    bubble: '초코야! 고양이한테 가면 안 돼! …늦었다.',
+    look: { skin: '#f1c9a4', hair: '#3a2c23', hairStyle: 'cap', shirt: '#9c7a55', pants: '#3d4148', acc: 'none' },
+    clues: {
+      smell: '강아지 냄새, 젖은 흙, 그리고 개 사료. 내 쪽엔 아무것도 없다.',
+      eyes: '강아지를 쫓는 눈. 나는 그 눈의 끝에 걸려 있다.',
+      act: '목줄을 한 박자 늦게 당긴다. 강아지가 내 꼬리까지 왔다.'
+    },
+    truth: 'minus',
+    lines: {
+      plus: '강아지를 사랑하는 마음은 알겠다. 내 꼬리는 안 그렇다.',
+      minus: '목줄은 끈이 아니라 약속이다. 한 박자 늦었다. 감점.',
+      ninety: '90점을 줄 뻔했다. 꼬리 끝이 아직 젖어 있다. 감점.'
+    },
+    why: '목줄이 늦었다. 꼬리는 강아지 입에 닿을 뻔했다.',
+    react: 'sweat'
   }
 ];
 
@@ -286,15 +410,16 @@ const DAY_END = {
 };
 
 const RANKS = [
-  { min: 12, title: '냥냥 심사위원장', desc: '인간의 냄새만으로 하루를 채점하는 경지. 구공이가 널 인정했다.' },
-  { min: 10, title: '집사 감별사', desc: '빈손과 츄르를 구별하는 눈. 이 정도면 동네 고양이들이 줄을 선다.' },
-  { min: 7, title: '동네 고양이', desc: '평범하다. 나쁘지 않다. 다만 츄르 앞에서는 더 예민해져야 한다.' },
-  { min: 4, title: '견습 고양이', desc: '냄새는 맡았지만 결론이 흔들렸다. 관찰을 두 번 더 하자.' },
+  { min: 18, title: '냥냥 심사위원장', desc: '인간의 냄새만으로 하루를 채점하는 경지. 구공이가 널 인정했다.' },
+  { min: 15, title: '집사 감별사', desc: '빈손과 츄르를 구별하는 눈. 이 정도면 동네 고양이들이 줄을 선다.' },
+  { min: 11, title: '동네 고양이', desc: '평범하다. 나쁘지 않다. 다만 츄르 앞에서는 더 예민해져야 한다.' },
+  { min: 6, title: '견습 고양이', desc: '냄새는 맡았지만 결론이 흔들렸다. 관찰을 두 번 더 하자.' },
   { min: 0, title: '문 앞의 얼룩', desc: '오늘의 심사는 물거품. 내일은 진짜 고양이처럼 해보자.' }
 ];
 
-/* v2: 장면(집 안/골목)과 캐릭터 스프라이트
-   hScale: 화면에 그릴 때 어른 키(1.0)에 대한 비율 — 아이는 작게 그린다. */
+/* v3: 장면(집 안/골목/편의점/공원)과 캐릭터 스프라이트
+   hScale: 화면에 그릴 때 어른 키(1.0)에 대한 비율 — 아이는 작게 그린다.
+   새로 생긴 편의점·공원 사람들은 화풍이 같은 기존 일러스트를 다시 쓴다. */
 const SPRITES = {
   bab:      { scene: 'in',  sprite: 'assets/people/bab.png' },
   churu:    { scene: 'in',  sprite: 'assets/people/churu.png' },
@@ -307,6 +432,37 @@ const SPRITES = {
   empty:    { scene: 'out', sprite: 'assets/people/empty.png' },
   parcel:   { scene: 'out', sprite: 'assets/people/parcel.png' },
   kin:      { scene: 'out', sprite: 'assets/people/kin.png', hScale: 0.7 },
-  tsundere: { scene: 'out', sprite: 'assets/people/tsundere.png' }
+  tsundere: { scene: 'out', sprite: 'assets/people/tsundere.png' },
+  storeboss:{ scene: 'store', sprite: 'assets/people/dawn.png' },
+  snack:    { scene: 'store', sprite: 'assets/people/shout.png' },
+  night:    { scene: 'store', sprite: 'assets/people/photo.png' },
+  pigeon:   { scene: 'park',  sprite: 'assets/people/bab.png' },
+  jog:      { scene: 'park',  sprite: 'assets/people/empty.png' },
+  leash:    { scene: 'park',  sprite: 'assets/people/play.png' }
 };
 HUMANS.forEach(h => Object.assign(h, SPRITES[h.id] || { scene: 'out', sprite: 'assets/people/bab.png' }));
+
+/* 한 컷 이벤트 — 장소에 들어서면 낮엔 확률로 한 번, 화면에 레터박스 컷이 뜬다.
+   gain: 그 장소에서 얻게 되는 냥력. 한 번 본 컷은 다시 나올 확률이 낮아진다. */
+const EVENTS = [
+  {
+    id: 'cup', place: 'in', title: '쨍그랑',
+    sub: '컵이 책상 끝에서 미끄러졌다. 사뿐히.', gain: 15
+  },
+  {
+    id: 'boxdrop', place: 'out', title: '툭',
+    sub: '택배기사가 상자를 떨어뜨리고 갔다. 좋은 요새다.', gain: 20
+  },
+  {
+    id: 'straycat', place: 'out', title: '코 인사',
+    sub: '길고양이가 다가와 코를 맞댔다. 오늘은 통과다.', gain: 15
+  },
+  {
+    id: 'counter', place: 'store', title: '계산대 위',
+    sub: '구공이가 계산대 위에 올라갔다. 아무도 쫓지 않았다.', gain: 30
+  },
+  {
+    id: 'pigeons', place: 'park', title: '퍼드덕',
+    sub: '비둘기 떼가 한꺼번에 날아올랐다. 내가 왕이다.', gain: 20
+  }
+];

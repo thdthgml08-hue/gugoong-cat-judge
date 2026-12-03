@@ -298,6 +298,52 @@ html, body {
 .day-card .sub { font-size: 11.5px; color: #f0dcbc; }
 .day-card .tip { font-size: 10.5px; color: #c9ab82; margin-top: 4px; }
 
+/* ───── 한 컷 이벤트 (레터박스) ───── */
+.cut {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  background: #14100c;
+  cursor: pointer;
+  animation: cutIn .3s ease-out both;
+}
+.cut[hidden] { display: none; }
+@keyframes cutIn { from { opacity: 0; } to { opacity: 1; } }
+.cut-bar { flex: 0 0 auto; background: #0b0907; }
+.cut-bar.top { flex-basis: 11%; }
+.cut-bar.bottom {
+  flex-basis: 28%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 9px 8px;
+  border-top: 2px solid rgba(247, 233, 208, .16);
+  color: var(--cream);
+}
+.cut-bar.bottom::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: rgba(232, 180, 90, .65);
+  transform-origin: left;
+  animation: cutProg var(--cut-dur, 2.8s) linear forwards;
+}
+@keyframes cutProg { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.cut-frame { flex: 1 1 auto; position: relative; overflow: hidden; background: #1a1410; }
+#cut-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cut-line { margin: 0; display: flex; flex-direction: column; gap: 1px; }
+.cut-line b { font-size: 13px; color: var(--gold); letter-spacing: 2px; }
+.cut-line span { font-size: 10px; line-height: 1.45; color: #e8d9bf; }
+.cut-gain { position: absolute; right: 9px; top: 7px; font-size: 11px; font-weight: 700; color: #9fd39f; }
+.cut-skip { position: absolute; right: 9px; bottom: 5px; font-size: 8.5px; color: #7d6d58; }
+
 /* ───── 캡션(관찰 기록·심사평) ───── */
 .play {
   flex: 1 1 auto;
@@ -455,6 +501,7 @@ html, body {
 .modal-card h3 { margin: 0 0 12px; font-size: 16px; color: var(--brown-dark); }
 .rule-list { list-style: none; margin: 0 0 12px; padding: 0; font-size: 11.5px; line-height: 1.65; }
 .rule-list li { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 9px; color: var(--ink-soft); }
+.rule-list li.wide { display: block; padding-left: 2px; }
 .rule-list b { color: var(--ink); }
 .mini {
   flex: 0 0 auto;
