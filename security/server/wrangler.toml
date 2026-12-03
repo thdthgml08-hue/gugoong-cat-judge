@@ -1,0 +1,16 @@
+# 구공이 보안 친구 판별 서버 (Cloudflare Workers)
+name = "gugoong-security"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# 이 주소에서 온 요청만 받는다 (쉼표로 여러 개)
+ALLOWED_ORIGINS = "https://thdthgml08-hue.github.io"
+# 한 사람(IP)이 하루에 판별할 수 있는 횟수
+DAILY_LIMIT = "20"
+
+# 하루 횟수를 세는 저장소. `npx wrangler kv namespace create LIMITS` 로 만든 id를 넣는다.
+# [[kv_namespaces]]
+# binding = "LIMITS"
+# id = "여기에-id"

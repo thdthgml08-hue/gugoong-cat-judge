@@ -30,6 +30,10 @@
 
   var ASSET = "../assets/icon-180.png";
 
+  /* AI 판별 서버 주소. 비어 있으면 데모 모드(단어 규칙)로만 판별한다.
+   * 서버를 배포한 뒤 예: "https://gugoong-security.<이름>.workers.dev/api/check" */
+  var API_URL = "";
+
   var state = {
     pending: null,        // 'installed' | 'device' | 'steps' | 'info' | 'recall_input' | 'recall_file'
     caseHasInput: false,  // 이번 사건에 '주소/정보 입력'이 포함됐는지
@@ -336,6 +340,40 @@
     };
 
     return { level: level, reasons: reasons, title: titles[level] };
+  }
+
+  /* AI 서버가 있으면 AI로, 없거나 실패하면 데모 규칙으로 판별한다.
+   * done(result, viaAI) — result는 analyze()와 같은 모양 */
+  var AI_TITLES = { "위험": "위험 신호가 여러 개 겹쳐 있어", "주의": "조심해야 할 신호가 있어", "확인 필요": "단정할 수 없어" };
+
+  function judgeText(text, block, done) {
+    if (!API_URL || !window.fetch) { done(analyze(text), false); return; }
+    var wait = block.appendChild(dim("구공이가 문자를 꼼꼼히 냄새 맡는 중…"));
+    scrollDown();
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 30000);
+    fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      return res.json().then(function (body) { return { ok: res.ok, body: body }; });
+    }).then(function (r) {
+      clearTimeout(timer);
+      if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
+      var b = r.body || {};
+      if (r.ok && AI_TITLES[b.level] && b.reasons && b.reasons.length) {
+        done({ level: b.level, title: b.title || AI_TITLES[b.level], reasons: b.reasons }, true);
+        return;
+      }
+      if (b.error === "daily_limit") block.appendChild(dim("오늘 AI 판별 횟수를 다 썼어. 대신 기본 규칙으로 볼게."));
+      done(analyze(text), false);
+    }).catch(function () {
+      clearTimeout(timer);
+      if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
+      done(analyze(text), false);
+    });
   }
 
   /* 대기 중인 질문보다 새 문자·링크 판별을 먼저 해야 하는 입력인지 */
@@ -740,11 +778,17 @@
   // 6) 의심 문구 판별
   function flowTextVerdict(text, saved) {
     clearPending();
-    var a = analyze(text);
     var block = addBot([
       "붙여넣어 준 문구를 같이 볼게. 이름·주소 같은 건 이미 가렸다고 생각하고 볼 테니 괜찮아."
     ]);
-    block.appendChild(riskCard(a.level, a.title, a.reasons, GUIDE_OFFICIAL));
+    judgeText(text, block, function (a) {
+      block.appendChild(riskCard(a.level, a.title, a.reasons, GUIDE_OFFICIAL));
+      verdictChoices(block, saved);
+      scrollDown();
+    });
+  }
+
+  function verdictChoices(block, saved) {
     choices(block, [
       { label: "그 링크 눌렀어", value: "clicked" },
       { label: "안 눌렀어", value: "safe" }
@@ -1137,8 +1181,10 @@
     if (t.length >= 2) {
       if (c) {
         var b = addBot([c + "같이 볼게. 붙여넣어 준 문구를 하나씩 읽어 볼게."]);
-        var a = analyze(t);
-        b.appendChild(riskCard(a.level, a.title, a.reasons, GUIDE_OFFICIAL));
+        judgeText(t, b, function (a) {
+          b.appendChild(riskCard(a.level, a.title, a.reasons, GUIDE_OFFICIAL));
+          scrollDown();
+        });
         return;
       }
       return flowTextVerdict(t);
