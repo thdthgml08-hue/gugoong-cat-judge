@@ -209,8 +209,8 @@
   .im2 input{margin-top:6px}
   .imlist{margin:16px 0 12px}
   .imrow{padding:11px 0; border-top:1px solid var(--line)}
-  .imtop{display:flex; align-items:center; gap:8px}
-  .imn{flex:1; min-width:0; font-size:15px; font-weight:600}
+  .imtop{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .imn{flex:1 1 120px; min-width:0; font-size:15px; font-weight:600}
   .imu{font-size:12px; color:var(--muted); font-weight:400; margin-top:1px}
   .imprice{font-size:13px; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums}
   .imtop button{border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit;
@@ -2336,6 +2336,8 @@ el('bkOk').addEventListener('click', () => {
   lsWrite();
   if(serverStore) push();
   renderShopChips();
+  renderBook(); renderTax();
+  POS = localPos(); renderPoList(); updateBadge();
   el('bkup').classList.remove('on');
   say('백업을 불러왔어. 품목 ' + ITEMS.length + '개로 시작할게.');
 });
@@ -2542,7 +2544,6 @@ function docText(){
 let docSaved = false, docClearArm = false;
 function resetAfterSend(){
   ITEMS.forEach(it => { qtys[it.id] = 0; store.set('qty:' + it.id, '0'); });
-  el('memo').value = ''; store.set('memo', '');
   renderOrder();
 }
 /* 미리보기만 연다 — 장부·수량은 손대지 않는다. */
