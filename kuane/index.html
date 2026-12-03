@@ -53,6 +53,8 @@
   .chip:active{transform:scale(.97)}
   .chip .delx{border:0; background:transparent; color:var(--muted); font-size:15px; line-height:1; padding:0 0 0 2px}
   .chip.save{background:var(--accent-soft); border-color:var(--accent)}
+  /* 첫 화면 칩 줄은 옆으로 밀지 않고 줄바꿈해서 라벨이 잘리지 않게 한다(390px). */
+  #dataChips{flex-wrap:wrap; overflow:visible; row-gap:8px}
   .item{display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--line)}
   .item:last-child{border-bottom:0}
   .name{flex:1; min-width:0; font-weight:600; font-size:15px}
@@ -346,7 +348,7 @@
     </svg>
     <div style="flex:1;min-width:0">
       <h1>쿠아네</h1>
-      <div class="sub">주문이 들어오면 발주서가 저절로 만들어져</div>
+      <div class="sub">주문이 들어오면 발주서가 저절로 만들어져요</div>
     </div>
     <button class="help" id="storeBtn">가게 정보</button>
     <button class="help" id="helpBtn">설명</button>
@@ -458,10 +460,10 @@
         <button data-type="매입">매입</button>
       </div>
       <div class="field">
-        <input id="recName" placeholder="내용 (예: 점심 손님 결제)">
+        <input id="recName" placeholder="예: 점심 매출">
         <input id="recAmt" class="amt" inputmode="numeric" placeholder="금액">
       </div>
-      <label class="chk"><input type="checkbox" id="recVat" checked> 부가세 포함 금액이야</label>
+      <label class="chk"><input type="checkbox" id="recVat" checked> 부가세 포함 금액이에요</label>
       <button class="add" id="addBtn">장부에 적기</button>
     </div>
     <div class="sec-title">이번 달 기록</div>
@@ -484,7 +486,7 @@
 
 <div class="sendbar" id="sendbar">
   <div class="sum">
-    <span class="k" id="summary">아직 아무것도 없어</span>
+    <span class="k" id="summary">아직 아무것도 없어요</span>
     <span class="v" id="total">0원</span>
   </div>
   <button id="send" disabled>발주 보내기</button>
@@ -688,7 +690,7 @@ const num = n => Number(n || 0).toLocaleString('ko-KR');
 const pad = n => String(n).padStart(2, '0');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const normKey = s => String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
-const clampQty = n => Math.max(0, Math.min(99, isFinite(n) ? n : 0));
+const clampQty = n => Math.max(0, Math.min(999, isFinite(n) ? n : 0));
 
 const DEFAULT_ITEMS = [
   {id:'rice',  order:1, name:'쌀',   unit:'20kg', base:48000, aliases:['쌀']},
@@ -763,7 +765,8 @@ function priceFor(it, shop){
   const v = parseInt(store.get('price:' + s + ':' + it.id, ''), 10);
   if(isFinite(v) && v > 0) return v;
   const h = histSame(it.id, s);
-  if(h && h.price > 0) return h.price;
+  /* 기본단가를 고친 뒤에는 그 값이 새 기준이다. 옛 거래처 단가·지난 발주 금액이 덮지 않게 한다. */
+  if(h && h.price > 0 && (h.at || 0) > (Number(it.baseAt) || 0)) return h.price;
   return parseInt(it.base, 10) || 0;
 }
 function priceOf(it){ return priceFor(it, shopName()); }
@@ -771,10 +774,18 @@ function itemById(id){ return ITEMS.find(i => i.id === id) || null; }
 function findItemByName(name){
   const n = normKey(name);
   if(!n) return null;
+  /* 1) 이름이 똑같거나 2) 다른 이름(달걀→계란, 파→대파)이 똑같으면 그 품목. */
   let hit = ITEMS.find(it => normKey(it.name) === n);
   if(hit) return hit;
-  hit = ITEMS.find(it => normKey(it.name) && (n.indexOf(normKey(it.name)) >= 0 || normKey(it.name).indexOf(n) >= 0));
-  return hit || null;
+  hit = ITEMS.find(it => (Array.isArray(it.aliases) ? it.aliases : []).some(a => normKey(a) === n));
+  if(hit) return hit;
+  /* 3) 일부만 맞을 때는 두 글자 이상 이름이 딱 하나만 걸릴 때만 고른다.
+        '파'가 양파로, '쌀국수'가 쌀로 잘못 들어가지 않게 — 애매하면 '확인 필요'로 남긴다. */
+  const part = ITEMS.filter(it => {
+    const k = normKey(it.name);
+    return k.length >= 2 && n.indexOf(k) >= 0;
+  });
+  return part.length === 1 ? part[0] : null;
 }
 /* 예시 품목인가 — 깔린 그대로면 예시, 이름·단위·단가를 바꾸면 예시 표시를 뗀다. */
 function isExampleItem(it){
@@ -866,7 +877,7 @@ function updateSum(){
     if(q > 0){ total += q * priceOf(it); kinds++; count += q; }
   });
   el('total').textContent = won(total);
-  el('summary').textContent = kinds ? kinds + ' 품목 · ' + count + '개' : '아직 아무것도 없어';
+  el('summary').textContent = kinds ? kinds + ' 품목 · ' + count + '개' : '아직 아무것도 없어요';
   el('send').disabled = kinds === 0;
   return {total, kinds, count};
 }
@@ -923,7 +934,7 @@ function addFromFind(id){
   el('findInput').value = '';
   el('findBox').hidden = true;
   renderOrder();
-  say(it.name + ' ' + qtys[id] + '개 담았어' + (h ? ' · 지난번 ' + h.shop + ' ' + num(h.price) + '원' : '') + '.');
+  say(it.name + ' ' + qtys[id] + '개 담았어요' + (h ? ' · 지난번 ' + h.shop + ' ' + num(h.price) + '원' : '') + '.');
 }
 el('findInput').addEventListener('input', renderFind);
 el('findInput').addEventListener('keydown', e => {
@@ -1015,7 +1026,9 @@ function openItemForm(id){
   el('imErr').textContent = '';
   el('imForm').hidden = false;
   renderItemList();
-  setTimeout(() => { try{ el('imName').focus(); }catch(e){} }, 60);
+  /* 목록 아래쪽에서 「수정」을 눌러도 입력칸이 보이도록 폼까지 올려 준다. */
+  try{ el('imForm').scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){}
+  setTimeout(() => { try{ el('imName').focus({preventScroll:true}); }catch(e){} }, 60);
 }
 function closeItemForm(){
   imEdit = null;
@@ -1032,12 +1045,22 @@ function saveItemForm(){
   if(imEdit){
     const it = itemById(imEdit);
     if(!it){ el('imErr').textContent = '이 품목을 찾지 못했어요. 창을 닫고 다시 열어 주세요.'; return; }
-    store.set('item:' + it.id, JSON.stringify(Object.assign({}, it, {name: name, unit: unit, base: base, example: false})));
-    msg = '"' + name + '" 품목을 고쳤어.';
+    const baseChanged = (Number(it.base) || 0) !== base;
+    const patch = {name: name, unit: unit, base: base, example: false};
+    if(baseChanged){
+      /* 기본단가를 고치면 그게 새 기준이다. 거래처별로 따로 적은 단가와
+         지난 발주 금액이 고친 값을 덮지 않게 한다. */
+      patch.baseAt = Date.now();
+      Object.keys(MEM).forEach(k => {
+        if(k.indexOf('price:') === 0 && k.slice(k.lastIndexOf(':') + 1) === it.id) store.del(k);
+      });
+    }
+    store.set('item:' + it.id, JSON.stringify(Object.assign({}, it, patch)));
+    msg = '"' + name + '" 품목을 고쳤어요.' + (baseChanged ? ' 단가는 모든 거래처에 ' + num(base) + '원으로 맞췄어요.' : '');
   } else {
     const id = newItemId();
     store.set('item:' + id, JSON.stringify({id: id, order: nextItemOrder(), name: name, unit: unit, base: base, added: true}));
-    msg = '"' + name + '" 품목을 넣었어.';
+    msg = '"' + name + '" 품목을 넣었어요.';
   }
   imEdit = null;
   el('imForm').hidden = true;
@@ -1059,7 +1082,7 @@ function deleteItemNow(id){
   delete qtys[id]; delete oq[id];
   afterItemsChanged();
   renderItemList();
-  say('"' + it.name + '" 품목을 지웠어. 지난 발주서·장부 기록은 그대로야.');
+  say('"' + it.name + '" 품목을 지웠어요. 지난 발주서·장부 기록은 그대로예요.');
 }
 function deleteExampleItems(){
   const exs = ITEMS.filter(isExampleItem);
@@ -1075,7 +1098,7 @@ function deleteExampleItems(){
   });
   afterItemsChanged();
   renderItemList();
-  say('예시 품목 ' + exs.length + '개를 지웠어. 이제 가게 품목만 남았어.');
+  say('예시 품목 ' + exs.length + '개를 지웠어요. 이제 가게 품목만 남았어요.');
 }
 function afterItemsChanged(){
   loadItems();
@@ -1133,14 +1156,14 @@ function renderSets(){
       '<button class="delx" data-delset="' + esc(s.name) + '" aria-label="지우기">×</button>';
     chip.addEventListener('click', ev => {
       if(ev.target.closest('button[data-delset]')){
-        store.del('set:' + s.name); renderSets(); say('그 세트 지웠어.'); return;
+        store.del('set:' + s.name); renderSets(); say('그 세트 지웠어요.'); return;
       }
       ITEMS.forEach(it => {
         const q = clampQty((s.items || {})[it.id] || 0);
         qtys[it.id] = q; store.set('qty:' + it.id, String(q));
       });
       renderOrder();
-      say('"' + s.name + '" 불러왔어. 수량 확인하고 보내면 돼.');
+      say('"' + s.name + '" 불러왔어요. 수량 확인하고 보내면 돼요.');
     });
     box.appendChild(chip);
   });
@@ -1149,7 +1172,7 @@ function renderSets(){
   save.textContent = '＋ 지금 수량 저장';
   save.addEventListener('click', () => {
     const s = updateSum();
-    if(!s.kinds){ say('먼저 수량을 올려 줘.'); return; }
+    if(!s.kinds){ say('먼저 수량을 올려 주세요.'); return; }
     openEdit('set');
   });
   box.appendChild(save);
@@ -1268,7 +1291,7 @@ el('modePaste').addEventListener('click', () => setMode('paste'));
 /* ---------- 붙여넣기 읽기 ---------- */
 el('parseBtn').addEventListener('click', async () => {
   const text = (el('ordText').value || '').trim();
-  if(!text){ say('주문서를 먼저 붙여넣어 줘.'); return; }
+  if(!text){ say('주문서를 먼저 붙여넣어 주세요.'); return; }
   const shop = (el('ordShop').value || '').trim() || shopName();
   let j = null;
   if(serverStore){
@@ -1286,13 +1309,13 @@ el('parseBtn').addEventListener('click', async () => {
     preview = (j.lines || []);
     previewIgnored = (j.ignored || []);
     if(!preview.length){
-      say('읽은 줄이 없어. "쌀 2포"처럼 품목과 수량을 한 줄에 써 줘.');
+      say('읽은 줄이 없어요. "쌀 2포"처럼 품목과 수량을 한 줄에 써 주세요.');
     } else {
-      say(preview.length + '줄 읽었어. 확인 필요 ' + preview.filter(p => !p.item_id).length + '개.');
+      say(preview.length + '줄 읽었어요. 확인 필요 ' + preview.filter(p => !p.item_id).length + '개예요.');
     }
     renderPreview();
   }catch(e){
-    say('읽지 못했어. 잠시 뒤 다시 해 볼까?');
+    say('읽지 못했어요. 잠시 뒤 다시 해 볼까요?');
   }
 });
 /* '쌀 2포'·'계란 3판'처럼 품목과 수량을 한 줄에서 찾아 읽는다. */
@@ -1306,7 +1329,13 @@ function parseOrderTextLocal(text){
     const qty = m ? parseFloat(m[1]) : 0;
     const namePart = m ? raw.slice(0, m.index).replace(/[·:xX×*]+$/, '').trim() : raw;
     const it = findItemByName(namePart) || findItemByName(raw);
-    if(!it || !(qty > 0)){ ignored.push(raw); return; }
+    if(!(qty > 0)){ ignored.push(raw); return; }
+    if(!it){
+      /* 수량은 있는데 품목을 못 찾으면 버리지 않고 '확인 필요'로 남겨서 직접 고르게 한다. */
+      out.push({item_id: '', name: namePart || raw, unit: '', qty: clampQty(Math.round(qty)),
+        price: 0, matched: false, raw: raw, typed_name: namePart || raw});
+      return;
+    }
     out.push({item_id: it.id, name: it.name, unit: it.unit || '', qty: clampQty(Math.round(qty)),
       price: priceFor(it, shop), matched: true, raw: raw, typed_name: namePart});
   });
@@ -1401,7 +1430,7 @@ el('ordSave').addEventListener('click', async () => {
     item_id: p.item_id || '', name: p.name, unit: p.unit || '', qty: p.qty,
     price: p.item_id ? p.price : 0, matched: !!p.item_id
   }));
-  if(!lines.length){ say('품목을 먼저 골라 줘.'); return; }
+  if(!lines.length){ say('품목을 먼저 골라 주세요.'); return; }
   const who = (el('ordCustomer').value || '').trim();
   const phone = (el('ordPhone').value || '').trim() || store.get('phone:' + shop, '');
   const memo = (el('ordMemo').value || '').trim() || storeInfo().req;
@@ -1469,7 +1498,7 @@ function playMeow(){
 }
 function ringBell(info){
   playMeow();
-  if(info) showBell('냥! 주문 들어왔어',
+  if(info) showBell('냥! 주문 들어왔어요',
     esc(info.shop) + ' · ' + info.lines.length + '품목 · ' + won(info.total) + ' · 발주서 만드는 중');
 }
 document.addEventListener('pointerdown', function unlock(){
@@ -1820,7 +1849,7 @@ function buildPrint(kind, po){
     '<div class="sign"><div>보낸 사람</div><div>받는 사람</div></div>';
 }
 function openPrint(kind, po){
-  if(!po || !(po.lines || []).length){ say('인쇄할 품목이 없어.'); return; }
+  if(!po || !(po.lines || []).length){ say('인쇄할 품목이 없어요.'); return; }
   el('printDoc').innerHTML =
     '<div class="pbar"><button id="pvClose">닫기</button>' +
     '<button class="pri" id="pvPrint">인쇄</button>' +
@@ -1852,7 +1881,7 @@ async function setPoStatus(id, status, quiet){
       if(i >= 0) POS[i] = j.po;
       if(curPo && curPo.id === id){ curPo = j.po; if(el('poSheet').classList.contains('on')) paintPoHead(j.po); }
       renderPoList(); updateBadge();
-      if(!quiet) say(status === '보냄' ? '보냄으로 표시했어.' : '발주서 상태를 바꿨어.');
+      if(!quiet) say(status === '보냄' ? '보냄으로 표시했어요.' : '발주서 상태를 바꿨어요.');
       if(status === '보냄') recordFromPo(j.po);
       return j.po;
     }
@@ -1862,11 +1891,11 @@ async function setPoStatus(id, status, quiet){
   if(p){
     const next = Object.assign({}, p, {status: status});
     putLocalPo(next);
-    if(!quiet) say(status === '보냄' ? '보냄으로 표시했어.' : '발주서 상태를 바꿨어.');
+    if(!quiet) say(status === '보냄' ? '보냄으로 표시했어요.' : '발주서 상태를 바꿨어요.');
     if(status === '보냄') recordFromPo(next);
     return next;
   }
-  if(!quiet) say('상태를 바꾸지 못했어. 잠깐 뒤에 다시 해 줘.');
+  if(!quiet) say('상태를 바꾸지 못했어요. 잠깐 뒤에 다시 해 주세요.');
   return null;
 }
 function recordFromPo(po){
@@ -1916,7 +1945,7 @@ el('poCancel').addEventListener('click', async () => {
   const next = curPo.status === '취소' ? '대기' : '취소';
   const po = await setPoStatus(curPo.id, next, true);
   if(po){
-    say(po.status === '취소' ? '발주서를 취소로 표시했어.' : '다시 대기로 돌렸어.');
+    say(po.status === '취소' ? '발주서를 취소로 표시했어요.' : '다시 대기로 돌렸어요.');
   }
 });
 
@@ -1937,7 +1966,7 @@ el('poDel').addEventListener('click', async () => {
     }catch(e){ gone = false; }
   }
   if(!gone && !Object.prototype.hasOwnProperty.call(MEM, 'po:' + id)){
-    say('지우지 못했어. 잠깐 뒤에 다시 해 줘.');
+    say('지우지 못했어요. 잠깐 뒤에 다시 해 주세요.');
     return;
   }
   if(MEM['po:' + id]) store.del('po:' + id);
@@ -1947,7 +1976,7 @@ el('poDel').addEventListener('click', async () => {
   el('poSheet').classList.remove('on');
   renderPoList(); updateBadge();
   loadHist().then(() => renderShopChips());
-  say('발주서 ' + id + ' 지웠어.');
+  say('발주서 ' + id + ' 지웠어요.');
 });
 
 /* ---------- 장부 ---------- */
@@ -2020,10 +2049,10 @@ document.querySelectorAll('.seg button[data-type]').forEach(b => {
 el('addBtn').addEventListener('click', () => {
   const name = el('recName').value.trim();
   const amount = parseInt(el('recAmt').value.replace(/[^0-9]/g, ''), 10);
-  if(!name || !amount){ say('내용이랑 금액을 먼저 적어 줘.'); return; }
+  if(!name || !amount){ say('내용이랑 금액을 먼저 적어 주세요.'); return; }
   addRecord({type: recType, name, amount, vat: el('recVat').checked, memo: ''});
   el('recName').value = ''; el('recAmt').value = '';
-  say('적었어요. 이번 달 ' + recType + '에 ' + won(amount) + ' 넣었습니다.');
+  say('적었어요. 이번 달 ' + recType + '에 ' + won(amount) + ' 넣었어요.');
 });
 
 /* ---------- 부가세 계산 ---------- */
@@ -2103,9 +2132,9 @@ function csvText(){
 }
 el('csvBtn').addEventListener('click', e => {
   e.preventDefault();
-  if(!thisMonth(records()).length){ say('이번 달 기록이 아직 없어.'); return; }
-  if(downloadText('쿠아네-장부.csv', csvText(), 'text/csv')) say('이번 달 장부를 내려받았어. 다운로드 폴더를 확인해 줘.');
-  else say('내려받기가 막혔어. 브라우저를 바꿔서 다시 해 볼까?');
+  if(!thisMonth(records()).length){ say('이번 달 기록이 아직 없어요.'); return; }
+  if(downloadText('쿠아네-장부.csv', csvText(), 'text/csv')) say('이번 달 장부를 내려받았어요. 다운로드 폴더를 확인해 주세요.');
+  else say('내려받기가 막혔어요. 브라우저를 바꿔서 다시 해 볼까요?');
 });
 
 /* ---------- 품목·단가표 CSV 내보내기 ---------- */
@@ -2125,10 +2154,10 @@ function priceCsvText(){
   return csvFrom(rows);
 }
 el('priceCsvChip').addEventListener('click', () => {
-  if(!ITEMS.length){ say('내보낼 품목이 아직 없어.'); return; }
+  if(!ITEMS.length){ say('내보낼 품목이 아직 없어요.'); return; }
   if(downloadText('쿠아네-품목단가.csv', priceCsvText(), 'text/csv'))
-    say('품목·단가표를 내려받았어. 엑셀에서 열어 고친 뒤 「표 불러오기」로 다시 올려도 돼.');
-  else say('내려받기가 막혔어. 브라우저를 바꿔서 다시 해 볼까?');
+    say('품목·단가표를 내려받았어요. 엑셀에서 열어 고친 뒤 「표 불러오기」로 다시 올려도 돼요.');
+  else say('내려받기가 막혔어요. 브라우저를 바꿔서 다시 해 볼까요?');
 });
 
 /* ---------- 표 불러오기 ---------- */
@@ -2316,7 +2345,7 @@ el('impOk').addEventListener('click', () => {
   if(priced) msg.push('단가 ' + priced + '개');
   if(changed) msg.push('바꾼 단가 ' + changed + '개');
   if(skipped) msg.push('그대로 둔 ' + skipped + '개');
-  say('표에서 ' + (msg.length ? msg.join(', ') : '아무것도') + ' 가져왔어.');
+  say('표에서 ' + (msg.length ? msg.join(', ') : '아무것도') + ' 가져왔어요.');
 });
 
 /* ---------- 백업 저장·불러오기 ---------- */
@@ -2328,8 +2357,8 @@ function backupName(){
 el('bkSaveChip').addEventListener('click', () => {
   const text = JSON.stringify({app: '쿠아네', v: 1, at: new Date().toISOString(), data: MEM}, null, 1);
   if(downloadText(backupName(), text, 'application/json'))
-    say('백업 파일을 저장했어. 다른 기기에서 「백업 불러오기」로 그대로 되살릴 수 있어.');
-  else say('백업 파일을 만들지 못했어. 브라우저를 바꿔서 다시 해 볼까?');
+    say('백업 파일을 저장했어요. 다른 기기에서 「백업 불러오기」로 그대로 되살릴 수 있어요.');
+  else say('백업 파일을 만들지 못했어요. 브라우저를 바꿔서 다시 해 볼까요?');
 });
 let bkPending = null;
 el('bkLoadChip').addEventListener('click', () => { el('bkFile').value = ''; el('bkFile').click(); });
@@ -2380,7 +2409,7 @@ el('bkOk').addEventListener('click', () => {
   renderBook(); renderTax();
   POS = localPos(); renderPoList(); updateBadge();
   el('bkup').classList.remove('on');
-  say('백업을 불러왔어. 품목 ' + ITEMS.length + '개로 시작할게.');
+  say('백업을 불러왔어요. 품목 ' + ITEMS.length + '개로 시작할게요.');
 });
 
 /* ---------- 송장 조회 (발주 탭 칩) ---------- */
@@ -2413,13 +2442,13 @@ el('tkNumber').addEventListener('input', renderTkLinks);
 el('tkGo').addEventListener('click', () => {
   const carrier = el('tkCarrier').value;
   const number = (el('tkNumber').value || '').replace(/[^0-9A-Za-z-]/g, '');
-  if(!number){ say('송장번호를 먼저 넣어 줘.'); return; }
+  if(!number){ say('송장번호를 먼저 넣어 주세요.'); return; }
   const pick = TRACK_PAGES.find(p => p[0] === carrier) || TRACK_PAGES[0];
   store.set('track:last', JSON.stringify({carrier: carrier, number: number}));
   try{
     const w = window.open(pick[2](number), '_blank', 'noopener');
-    if(!w) say('새 창이 막혔어. 아래 링크를 눌러 줘.');
-  }catch(e){ say('아래 링크를 눌러 줘.'); }
+    if(!w) say('새 창이 막혔어요. 아래 링크를 눌러 주세요.');
+  }catch(e){ say('아래 링크를 눌러 주세요.'); }
 });
 
 /* ---------- 가게 정보 (맞춤 세팅 화면) ---------- */
@@ -2495,7 +2524,7 @@ function openEdit(mode, itemId){
     const it = itemById(itemId);
     if(!it) return;
     el('editTitle').textContent = it.name + ' 단가';
-    el('editHint').textContent = shopName() + ' 기준으로 저장돼. 숫자만 넣어 줘.';
+    el('editHint').textContent = shopName() + ' 기준으로 저장돼요. 숫자만 넣어 주세요.';
     el('editInput').inputMode = 'numeric';
     el('editInput').value = String(priceOf(it));
   } else if(mode === 'shop'){
@@ -2516,26 +2545,26 @@ el('editOk').addEventListener('click', () => {
   const v = el('editInput').value.trim();
   if(editMode === 'price'){
     const n = parseInt(v.replace(/[^0-9]/g, ''), 10);
-    if(!n){ say('숫자로 넣어 줘.'); return; }
+    if(!n){ say('숫자로 넣어 주세요.'); return; }
     store.set('price:' + shopName() + ':' + editItem, String(n));
     el('edit').classList.remove('on');
     renderOrder();
-    say('단가 바꿨어. 이 거래처에만 적용돼.');
+    say('단가 바꿨어요. 이 거래처에만 적용돼요.');
   } else if(editMode === 'shop'){
-    if(!v){ say('거래처 이름을 넣어 줘.'); return; }
+    if(!v){ say('거래처 이름을 넣어 주세요.'); return; }
     el('shop').value = v; store.set('shop', v); rememberShop(v);
     if(!(el('ordShop').value || '').trim()){ el('ordShop').value = v; store.set('ordShop', v); }
     el('edit').classList.remove('on');
     renderShopChips(); renderOrder(); loadPhone(); loadOrdPhone();
-    say('"' + v + '" 거래처로 바꿨어. 이 거래처 단가는 품목 이름 아래 금액을 눌러 정해 줘.');
+    say('"' + v + '" 거래처로 바꿨어요. 이 거래처 단가는 품목 이름 아래 금액을 눌러 정해 주세요.');
   } else {
-    if(!v){ say('이름을 넣어 줘.'); return; }
+    if(!v){ say('이름을 넣어 주세요.'); return; }
     const pack = {};
     ITEMS.forEach(it => { if(qtys[it.id] > 0) pack[it.id] = qtys[it.id]; });
     store.set('set:' + v, JSON.stringify(pack));
     el('edit').classList.remove('on');
     renderSets();
-    say('"' + v + '" 저장했어. 다음엔 칩만 누르면 돼.');
+    say('"' + v + '" 저장했어요. 다음엔 칩만 누르면 돼요.');
   }
 });
 
@@ -2558,7 +2587,7 @@ el('phone').addEventListener('change', () => {
 /* ---------- 설명 ---------- */
 const HELP = [
   {t:'1. 주문이 들어오면', b:'주문 탭에서 (a) 품목을 직접 골라 넣거나 (b) 주문서 글을 그대로 붙여넣으면 줄마다 품목·수량을 읽어요. 저장을 누르면 고양이 소리와 함께 발주서가 저절로 만들어져요.', h:'배민·요기요 주문은 자동으로 안 들어와요. 화면에 넣어 주셔야 해요.'},
-  {t:'2. 품목 이름만 처 보세요', b:'발주 탭의 "품목 이름으로 찾기"에 이름을 처면, 지난번에 어느 거래처에서 얼마에 시켰는지가 바로 뜨고, 그 금액으로 채워져요. 단가가 달라졌으면 "지난번 3,500원 → 3,800원"처럼 조용한 글씨로 표시해요.', h:'지난번 금액은 실제로 만든 발주서 기록에서 가져와요. 거래처별 단가표에 적은 금액이 있으면 그게 먼저예요.'},
+  {t:'2. 품목 이름만 쳐 보세요', b:'발주 탭의 "품목 이름으로 찾기"에 이름을 치면, 지난번에 어느 거래처에서 얼마에 시켰는지가 바로 뜨고, 그 금액으로 채워져요. 단가가 달라졌으면 "지난번 3,500원 → 3,800원"처럼 조용한 글씨로 표시해요.', h:'지난번 금액은 실제로 만든 발주서 기록에서 가져와요. 거래처별 단가표에 적은 금액이 있으면 그게 먼저예요.'},
   {t:'3. 자동 발주가 쓰는 규칙', b:'품목표에서 이름을 찾아 거래처 단가표의 단가를 붙여요. 품목표에 없는 이름은 "확인 필요"로 표시하고 단가를 비워 둬요. 만든 발주서는 "대기"로만 생겨요.', h:'거래처로 자동으로 보내는 일은 절대 없어요. 보내는 건 사장님이 확인하고 문자 앱에서 직접.'},
   {t:'4. 발주서 확인하고 보내기', b:'주문 탭 아래 발주서를 누르면 내용과 규칙이 보여요. 열어 본 순간 "확인함"으로 바뀌고, 문자로 보내기를 누르면 문자 앱이 열려요. 보내면 장부에 매입으로 한 줄 적혀요.', h:'글은 직접 고쳐도 되고, 복사 버튼으로 카톡에 바로 붙여 넣을 수 있어요.'},
   {t:'5. 복사·인쇄', b:'발주서 안의 복사 버튼을 누르면 카톡에 그대로 붙는 문장이 복사돼요. 자동 복사가 막히면 글자를 골라 두니 길게 눌러 복사하면 돼요. 인쇄는 발주서·거래명세서 두 가지로 A4에 맞춰 나가요.', h:'인쇄 창이 안 뜨면 컴퓨터 브라우저에서 열어 인쇄(Ctrl+P)해 주세요. 인쇄 버튼은 브라우저가 직접 띄우는 창이라 팝업이 막혀 있으면 안 열릴 수 있어요.'},
@@ -2590,6 +2619,7 @@ function docText(){
 let docSaved = false, docClearArm = false;
 function resetAfterSend(){
   ITEMS.forEach(it => { qtys[it.id] = 0; store.set('qty:' + it.id, '0'); });
+  store.del('docSavedSig');   // 비우고 새로 담은 발주는 같은 조합이어도 새 발주로 적는다
   renderOrder();
 }
 /* 미리보기만 연다 — 장부·수량은 손대지 않는다. */
@@ -2608,12 +2638,26 @@ function openDocPreview(){
   el('doc').classList.add('on');
 }
 /* 복사·문자·공유를 실제로 눌렀을 때만 장부에 적는다. 같은 미리보기에서 한 번만. */
+/* 같은 날·같은 거래처·같은 수량이면 같은 발주로 본다. 창을 닫았다 다시 열어도 장부에 두 번 안 적히게. */
+function docSig(){
+  const d = new Date();
+  const day = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  const lines = ITEMS.filter(it => (qtys[it.id] || 0) > 0).map(it => it.id + '=' + qtys[it.id]).join(',');
+  return day + '|' + shopName() + '|' + lines;
+}
 function saveDocOnce(){
   if(docSaved) return false;
   const s = updateSum();
   if(!s.kinds) return false;
+  if(store.get('docSavedSig', '') === docSig()){
+    docSaved = true;
+    el('docSavedMsg').className = 'copymsg ok';
+    el('docSavedMsg').textContent = '이 발주는 이미 장부에 적혀 있어서 또 적지 않았어요.';
+    return false;
+  }
   addRecord({type:'매입', name: shopName() + ' 발주', amount: s.total, vat: true, memo: (el('memo').value || '').trim()});
   rememberLastOrder();
+  store.set('docSavedSig', docSig());
   if(!serverStore) lsWrite();   // 문자 앱으로 넘어가기 전에 바로 저장해 둔다
   docSaved = true;
   el('docSavedMsg').className = 'copymsg ok';
@@ -2641,7 +2685,7 @@ function applyLastOrder(){
   o.lines.forEach(l => { if(itemById(l.id)){ qtys[l.id] = clampQty(l.qty); hit++; } });
   ITEMS.forEach(it => store.set('qty:' + it.id, String(qtys[it.id] || 0)));
   renderOrder();
-  say(hit ? '지난번 조합 ' + hit + '품목을 그대로 담았어. 수량만 확인해 줘.' : '지난번 품목이 지금 목록에 없어서 담지 못했어.');
+  say(hit ? '지난번 조합 ' + hit + '품목을 그대로 담았어요. 수량만 확인해 주세요.' : '지난번 품목이 지금 목록에 없어서 담지 못했어요.');
 }
 el('send').addEventListener('click', () => {
   if(!MEM['store:seen'] && !storeInfo().name){ pendingSend = true; openStore(); return; }
@@ -2662,15 +2706,15 @@ el('docShare').addEventListener('click', async () => {
     return;
   }
   const ok = await copyFrom('docText', 'docCopyMsg', el('docCopy'));
-  if(ok){ saveDocOnce(); say('이 브라우저는 공유 창이 없어서 복사했어. 카톡에 붙여 넣어 줘.'); }
-  else say('공유도 복사도 막혔어. 글자를 길게 눌러 복사해 줘.');
+  if(ok){ saveDocOnce(); say('이 브라우저는 공유 창이 없어서 복사했어요. 카톡에 붙여 넣어 주세요.'); }
+  else say('공유도 복사도 막혔어요. 글자를 길게 눌러 복사해 주세요.');
 });
 el('docPrint').addEventListener('click', () => openPrint('po', pseudoPo()));
 el('docClearQty').addEventListener('click', () => {
   if(!docClearArm){ docClearArm = true; el('docClearQty').textContent = '정말 비울까요?'; return; }
   docClearArm = false; el('docClearQty').textContent = '수량 비우기';
   resetAfterSend();
-  say('수량을 비웠어.');
+  say('수량을 비웠어요.');
 });
 el('docText').addEventListener('input', () => syncSms(el('docText'), el('docSms'), el('phone').value));
 
