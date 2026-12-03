@@ -33,6 +33,65 @@
   --check-bg: #eaf2fd;
   --check-line: #c8ddf6;
   --shadow: 0 2px 10px rgba(93, 58, 27, .07);
+
+  /* ══════════ 편의점 배경 (구공이 902) ══════════
+     배경은 이 블록의 변수만으로 그려집니다. 외부 이미지·CDN 없이 순수 CSS
+     그라데이션이라, 색만 바꾸면 장면 전체의 분위기가 바뀝니다.
+
+     ▶ 배경 끄기(원래 크림색 화면으로 완전 원복): 바로 아래 --scene-on 을 0 으로.
+       그 한 줄이면 장면과 가독성 막이 모두 사라지고 예전 화면 그대로가 됩니다. */
+  --scene-on: 1;                    /* 1 = 편의점 배경 켜짐 · 0 = 원복 */
+
+  /* 가게 벽·천장 기본색 (위에서 아래로) */
+  --scene-wall-1: #f8efdb;
+  --scene-wall-2: #f1e4ca;
+  --scene-wall-3: #e9dabd;
+
+  /* 간판 띠 — 구공이 게임 편의점 간판과 같은 초록 */
+  --scene-sign-1: rgba(122, 168, 134, .92);
+  --scene-sign-2: rgba(95, 138, 104, .92);
+  --scene-sign-3: rgba(76, 116, 86, .92);
+  --scene-sign-glow: rgba(255, 242, 205, .55);
+  --scene-tag: rgba(244, 236, 214, .72);          /* 간판 위 가격표 */
+
+  /* 유리 진열창 안쪽 불빛 (따뜻한 노란 조명) */
+  --scene-glass-1: rgba(255, 249, 228, .95);
+  --scene-glass-2: rgba(252, 232, 184, .62);
+  --scene-glass-3: rgba(246, 224, 178, .40);
+
+  /* 유리창 틀(세로 기둥)과 유리 반사 */
+  --scene-frame: rgba(138, 102, 62, .32);
+  --scene-sheen: rgba(255, 255, 255, .45);
+  --scene-shelf: rgba(150, 112, 70, .34);
+
+  /* 진열대 위 상품 색 — 게임 속 편의점 진열대 색을 그대로 가져옴 */
+  --scene-goods-1: rgba(201, 111, 90, .55);
+  --scene-goods-2: rgba(95, 138, 134, .55);
+  --scene-goods-3: rgba(201, 155, 90, .55);
+  --scene-goods-4: rgba(138, 123, 181, .48);
+  --scene-goods-5: rgba(122, 168, 134, .48);
+
+  /* 바닥 타일 */
+  --scene-floor: #e6d8bc;
+  --scene-floor-line: rgba(118, 96, 68, .18);
+  --scene-floor-edge: rgba(150, 120, 85, .34);
+  --scene-door-glow: rgba(255, 238, 190, .62);
+
+  /* 가장자리 어둡게 */
+  --scene-vignette: rgba(93, 58, 27, .16);
+
+  /* 가독성 막 — 장면 위에 얇게 덮는 크림색 유리 (글씨 대비 확보) */
+  --scene-veil-1: rgba(253, 247, 236, .34);
+  --scene-veil-2: rgba(251, 243, 230, .42);
+  --scene-veil-3: rgba(248, 239, 224, .38);
+
+  /* 하단 입력창 띠 */
+  --dock-1: rgba(247, 236, 216, 0);
+  --dock-2: rgba(247, 236, 216, .96);
+  --dock-3: #f5e8d2;
+
+  /* 넓은 화면에서 앱 기둥에 까는 얇은 종이 */
+  --app-surface: rgba(255, 253, 248, .35);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -49,9 +108,129 @@ body {
   font-size: 16px;
   line-height: 1.55;
   overflow: hidden;
+  /* 배경을 끄면(--scene-on: 0) 이 크림색 그라데이션이 그대로 보인다. */
   background-image:
     radial-gradient(120% 70% at 50% -10%, #fff8ea 0%, rgba(255, 248, 234, 0) 60%),
     linear-gradient(180deg, #f9efdd 0%, #f3e4ca 100%);
+}
+
+/* ───────── 편의점 장면 ─────────
+   유리 진열창 너머로 가게 안이 환하게 보이는 24시간 편의점 정면을
+   CSS 그라데이션만으로 그린다. 위에서부터: 간판 띠 → 유리창 기둥·반사·
+   진열대 상품 → 바닥 타일 → 벽.  · 배경 끄기: :root 의 --scene-on: 0 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--scene-on);
+  --scene-top: calc(63px + env(safe-area-inset-top, 0px));   /* 헤더 바로 아래 */
+  --scene-glass-h: calc(66% - 93px);                          /* 간판 아래 ~ 바닥 위 */
+  background-color: var(--scene-wall-2);
+  background-image:
+    /* 1. 문 앞에 떨어지는 불빛 */
+    radial-gradient(46% 18% at 50% 74%, var(--scene-door-glow) 0%, rgba(255, 236, 190, 0) 74%),
+    /* 2. 간판 위 가격표 */
+    repeating-linear-gradient(90deg, transparent 0 20px, var(--scene-tag) 20px 34px, transparent 34px 64px),
+    /* 3. 간판 오른쪽 상품 그림 */
+    repeating-linear-gradient(90deg, var(--scene-goods-1) 0 7px, transparent 7px 11px, var(--scene-goods-3) 11px 18px, transparent 18px 22px, var(--scene-goods-2) 22px 29px),
+    /* 4. 간판 띠 (초록 간판) */
+    linear-gradient(180deg, var(--scene-sign-1) 0 3px, var(--scene-sign-2) 3px 26px, var(--scene-sign-3) 26px 30px),
+    /* 5. 간판이 유리에 드리우는 그늘 */
+    linear-gradient(180deg, rgba(70, 45, 25, .16) 0%, rgba(70, 45, 25, 0) 100%),
+    /* 6. 간판 아래로 새어 나오는 빛 */
+    linear-gradient(180deg, var(--scene-sign-glow) 0%, rgba(255, 242, 205, 0) 100%),
+    /* 7. 유리창 윗틀 */
+    linear-gradient(180deg, var(--scene-frame) 0 2px, transparent 2px),
+    /* 8. 유리창 세로 기둥 */
+    repeating-linear-gradient(90deg, transparent 0 70px, var(--scene-frame) 70px 73px, transparent 73px 143px),
+    /* 9. 유리 반사 */
+    linear-gradient(118deg, var(--scene-sheen) 0 15%, rgba(255, 255, 255, 0) 42%),
+    /* 10. 진열대 윗판 */
+    linear-gradient(180deg, var(--scene-shelf) 0 3px, rgba(90, 60, 35, .12) 3px 4px, transparent 4px),
+    /* 11~13. 진열대 상품 세 줄 */
+    repeating-linear-gradient(90deg, var(--scene-goods-1) 0 7px, var(--scene-goods-2) 7px 14px, var(--scene-goods-3) 14px 21px, var(--scene-goods-4) 21px 26px, var(--scene-goods-5) 26px 32px, transparent 32px 40px),
+    repeating-linear-gradient(90deg, var(--scene-goods-1) 0 7px, var(--scene-goods-2) 7px 14px, var(--scene-goods-3) 14px 21px, var(--scene-goods-4) 21px 26px, var(--scene-goods-5) 26px 32px, transparent 32px 40px),
+    repeating-linear-gradient(90deg, var(--scene-goods-1) 0 7px, var(--scene-goods-2) 7px 14px, var(--scene-goods-3) 14px 21px, var(--scene-goods-4) 21px 26px, var(--scene-goods-5) 26px 32px, transparent 32px 40px),
+    /* 14~16. 진열대 선반 세 단 */
+    linear-gradient(180deg, var(--scene-shelf) 0 3px, rgba(90, 60, 35, .10) 3px 4px, transparent 4px),
+    linear-gradient(180deg, var(--scene-shelf) 0 3px, rgba(90, 60, 35, .10) 3px 4px, transparent 4px),
+    linear-gradient(180deg, var(--scene-shelf) 0 3px, rgba(90, 60, 35, .10) 3px 4px, transparent 4px),
+    /* 17. 유리창 안쪽 불빛 */
+    linear-gradient(180deg, var(--scene-glass-1) 0%, var(--scene-glass-2) 52%, var(--scene-glass-3) 100%),
+    /* 18. 바닥 타일 가로줄 */
+    repeating-linear-gradient(180deg, transparent 0 29px, var(--scene-floor-line) 29px 30px),
+    /* 19. 바닥 타일 세로줄 */
+    repeating-linear-gradient(90deg, transparent 0 29px, var(--scene-floor-line) 29px 30px),
+    /* 20. 바닥 턱 */
+    linear-gradient(180deg, var(--scene-floor-edge) 0 3px, transparent 3px),
+    /* 21. 바닥 */
+    linear-gradient(180deg, var(--scene-floor) 0 100%),
+    /* 22. 가장자리 그늘 */
+    radial-gradient(130% 86% at 50% 34%, rgba(0, 0, 0, 0) 58%, var(--scene-vignette) 100%),
+    /* 23. 벽 */
+    linear-gradient(180deg, var(--scene-wall-1) 0%, var(--scene-wall-2) 58%, var(--scene-wall-3) 100%);
+  background-repeat: no-repeat;
+  background-size:
+    100% 100%,
+    100% 4px,
+    29px 9px,
+    100% 30px,
+    100% 12px,
+    100% 16px,
+    100% 2px,
+    100% var(--scene-glass-h),
+    100% var(--scene-glass-h),
+    100% 4px,
+    100% 11px,
+    100% 11px,
+    100% 11px,
+    100% 4px,
+    100% 4px,
+    100% 4px,
+    100% var(--scene-glass-h),
+    100% 34%,
+    100% 34%,
+    100% 34%,
+    100% 34%,
+    100% 100%,
+    100% 100%;
+  background-position:
+    0 0,
+    0 calc(var(--scene-top) + 9px),
+    calc(100% - 52px) calc(var(--scene-top) + 11px),
+    0 var(--scene-top),
+    0 calc(var(--scene-top) + 30px),
+    0 calc(var(--scene-top) + 30px),
+    0 calc(var(--scene-top) + 30px),
+    0 calc(var(--scene-top) + 32px),
+    0 calc(var(--scene-top) + 32px),
+    0 calc(var(--scene-top) + 318px),
+    0 calc(var(--scene-top) + 330px),
+    0 calc(var(--scene-top) + 356px),
+    0 calc(var(--scene-top) + 382px),
+    0 calc(var(--scene-top) + 341px),
+    0 calc(var(--scene-top) + 367px),
+    0 calc(var(--scene-top) + 393px),
+    0 calc(var(--scene-top) + 32px),
+    0 100%,
+    0 100%,
+    0 100%,
+    0 100%,
+    0 0,
+    0 0;
+}
+
+/* 가독성 막 — 장면 위에 얇은 크림 유리를 한 겹 덮어 글씨 대비를 지킨다. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--scene-on);
+  background: linear-gradient(180deg, var(--scene-veil-1) 0%, var(--scene-veil-2) 46%, var(--scene-veil-3) 100%);
 }
 
 .app {
@@ -62,6 +241,7 @@ body {
   max-width: 620px;
   margin: 0 auto;
   position: relative;
+  z-index: 1;               /* 편의점 장면(body::before)과 가독성 막(body::after) 위에 */
 }
 
 /* ───────── 헤더 ───────── */
@@ -458,7 +638,7 @@ body {
 .dock {
   flex: none;
   padding: 6px 12px calc(10px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(247, 236, 216, 0) 0%, rgba(247, 236, 216, .96) 22%, #f5e8d2 100%);
+  background: linear-gradient(180deg, var(--dock-1) 0%, var(--dock-2) 22%, var(--dock-3) 100%);
 }
 
 .safety {
@@ -553,8 +733,67 @@ body {
   .app {
     border-left: 1px solid var(--line);
     border-right: 1px solid var(--line);
-    background: rgba(255, 253, 248, .35);
+    background: var(--app-surface);
   }
+}
+
+/* ───────── 다크 모드: 밤의 편의점 ─────────
+   가게 안 불빛만 따뜻하게 남기고 바깥은 어둡게. 카드·말풍선은 밝은 종이
+   그대로라 글씨 대비는 오히려 더 또렷하다. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --scene-wall-1: #1a2230;
+    --scene-wall-2: #141c27;
+    --scene-wall-3: #101620;
+
+    --scene-sign-1: rgba(126, 176, 140, .78);
+    --scene-sign-2: rgba(96, 142, 108, .78);
+    --scene-sign-3: rgba(58, 92, 66, .78);
+    --scene-tag: rgba(240, 232, 210, .55);
+
+    --scene-glass-1: rgba(255, 214, 142, .46);
+    --scene-glass-2: rgba(255, 198, 112, .20);
+    --scene-glass-3: rgba(255, 190, 100, .07);
+
+    --scene-frame: rgba(190, 210, 225, .20);
+    --scene-sheen: rgba(190, 220, 255, .12);
+
+    --scene-goods-1: rgba(201, 111, 90, .46);
+    --scene-goods-2: rgba(95, 138, 134, .46);
+    --scene-goods-3: rgba(201, 155, 90, .46);
+    --scene-goods-4: rgba(138, 123, 181, .38);
+    --scene-goods-5: rgba(122, 168, 134, .38);
+
+    --scene-floor: #1e2736;
+    --scene-floor-line: rgba(190, 210, 225, .12);
+    --scene-floor-edge: rgba(190, 210, 225, .20);
+    --scene-door-glow: rgba(255, 210, 140, .40);
+
+    --scene-vignette: rgba(0, 0, 0, .42);
+
+    --scene-veil-1: rgba(14, 19, 28, .44);
+    --scene-veil-2: rgba(14, 19, 28, .54);
+    --scene-veil-3: rgba(14, 19, 28, .52);
+
+    --dock-1: rgba(18, 24, 34, .30);
+    --dock-2: rgba(20, 27, 38, .92);
+    --dock-3: #161d29;
+
+    --app-surface: rgba(12, 17, 26, .38);
+  }
+
+  /* 어두운 장면 위에 바로 놓이는 글씨만 밝게 (카드 안 글씨는 그대로) */
+  .hint { color: #c8b39a; }
+  .composer textarea::placeholder { color: #9c8b76; }
+
+  /* 상단 띠도 밤에 맞춰 어둡게 — 브랜드 글씨만 밝히고 버튼은 밝은 종이 그대로 */
+  .topbar {
+    background: rgba(20, 27, 38, .90);
+    border-bottom-color: rgba(190, 210, 225, .16);
+  }
+  .brand h1 { color: #f7ecd8; }
+  .brand h1 .num { color: #e9a53a; }
+  .brand p { color: #a8977f; }
 }
 
 @media (prefers-reduced-motion: reduce) {
