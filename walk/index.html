@@ -741,6 +741,7 @@ function ac() {
     audio.ctx = new C(); audio.master = audio.ctx.createGain(); audio.master.gain.value = audio.on ? 0.9 : 0; audio.master.connect(audio.ctx.destination);
     const len = audio.ctx.sampleRate; audio.noiseBuf = audio.ctx.createBuffer(1, len, len);
     const d = audio.noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    loadSample('cat-meow'); loadSample('cat-purr');
   }
   if (audio.ctx.state === 'suspended') audio.ctx.resume();
   return audio.ctx;
@@ -752,6 +753,24 @@ function noiseBurst({ dur = 0.08, freq = 1500, q = 0.8, gain = 0.2, type = 'band
   const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(audio.master); s.start(t, rr(0, 0.5)); s.stop(t + dur + 0.05);
 }
+// 녹음 파일(야옹·골골): 저장소에선 ../assets/sounds/, 배포본에선 sounds/ 에서 찾는다
+// 못 불러오면 예전처럼 합성음으로 대신한다
+const SAMPLES = {};
+async function loadSample(name) {
+  for (const base of ['../assets/sounds/', 'sounds/']) {
+    try {
+      const r = await fetch(base + name + '.mp3'); if (!r.ok) continue;
+      SAMPLES[name] = await audio.ctx.decodeAudioData(await r.arrayBuffer()); return;
+    } catch (e) { /* 다음 경로 */ }
+  }
+}
+function playSample(name, { rate = 1, gain = 1, lowpass = 0 } = {}) {
+  const b = SAMPLES[name]; const c = audio.ctx; if (!b || !c) return false;
+  const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate;
+  const g = c.createGain(); g.gain.value = gain; let node = s;
+  if (lowpass) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass; s.connect(f); node = f; }
+  node.connect(g); g.connect(audio.master); s.start(); return true;
+}
 const sfx = {
   step(surface) {
     if (surface === 'snow') { noiseBurst({ dur: 0.12, freq: 2200, q: 0.7, gain: 0.22 }); noiseBurst({ dur: 0.06, freq: 900, q: 1.2, gain: 0.1, delay: 0.03 }); }
@@ -759,7 +778,8 @@ const sfx = {
     else noiseBurst({ dur: 0.04, freq: 500, q: 0.7, gain: 0.04, type: 'lowpass' });
   },
   meow(scale = 1, gainMul = 1, far = false) {
-    const c = ac(); if (!c) return; const t = c.currentTime + 0.02; const dur = rr(0.85, 1.15) * scale;
+    const c = ac(); if (!c) return;
+    if (playSample('cat-meow', { rate: rr(0.95, 1.05) / scale, gain: 0.65 * gainMul, lowpass: far ? 1800 : 0 })) return; const t = c.currentTime + 0.02; const dur = rr(0.85, 1.15) * scale;
     const out = c.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(0.35 * gainMul, t + 0.06);
     out.gain.setValueAtTime(0.35 * gainMul, t + dur * 0.7); out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let dest = out;
@@ -780,7 +800,8 @@ const sfx = {
   },
   sniff() { for (let i = 0; i < 3; i++) noiseBurst({ dur: 0.09, freq: 2600, q: 1.5, gain: 0.08, delay: i * 0.16 }); },
   purr(sec = 2.5) {
-    const c = ac(); if (!c) return; const t = c.currentTime;
+    const c = ac(); if (!c) return;
+    if (playSample('cat-purr', { gain: 0.7 })) return; const t = c.currentTime;
     const s = c.createBufferSource(); s.buffer = audio.noiseBuf; s.loop = true;
     const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180;
     const am = c.createGain(); am.gain.value = 0;
