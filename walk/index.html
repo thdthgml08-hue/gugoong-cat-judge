@@ -87,6 +87,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
 .act small { font-size: 15px; }
 .act.big { height: 68px; min-width: 96px; border-radius: 34px; background: var(--yellow); font-size: 22px; }
 .act.sniff { background: #ffd6e6; }
+.act.swat { background: #ffcf9e; }
 .act.hidden { display: none; }
 
 .overlay, .sheet { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px;
@@ -145,6 +146,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
   <div id="hint" class="hint">왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러봐. 세게 끌면 뛰어!</div>
 
   <div class="actions">
+    <button id="btn-swat" class="act swat hidden" type="button">🐾 냥펀치</button>
     <button id="btn-sniff" class="act sniff hidden" type="button">👃 <span id="sniff-label">킁킁</span></button>
     <button id="btn-lie" class="act" type="button">😺<small id="lie-label">눕기</small></button>
     <button id="btn-meow" class="act big" type="button">아오옹</button>
@@ -170,7 +172,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
         👃 꽃이나 풀 근처에선 <b>킁킁</b> 버튼이 떠<br>
         🐦 비둘기한텐 <b>살금살금</b>! 뛰면 날아가<br>
         🐭 담장 밑 쥐돌이: 조금만 끌어서 살금살금 → <b>덮치기</b><br>
-        ⌨️ WASD/방향키 · C 살금살금 · M 울기 · L 눕기 · E 킁킁
+        🐶 졸졸 따라오는 강아지가 귀찮으면 <b>냥펀치</b><br>
+        ⌨️ WASD/방향키 · C 살금살금 · M 울기 · L 눕기 · E 킁킁 · F 냥펀치
       </div>
       <button class="btn" id="btn-start" type="button">산책 나가기</button>
     </div>
@@ -824,6 +827,24 @@ const sfx = {
       o.frequency.setValueAtTime(rr(3000, 3500), t); o.frequency.exponentialRampToValueAtTime(rr(4200, 4800), t + 0.05);
       const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
       o.connect(g); g.connect(audio.master); o.start(t); o.stop(t + 0.07); } },
+  bark(vol = 1) { const c = ac(); if (!c) return; const t0 = c.currentTime;
+    for (let k = 0; k < 2; k++) {
+      const t = t0 + k * 0.22; const o = c.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(rr(420, 480), t); o.frequency.exponentialRampToValueAtTime(260, t + 0.13);
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 1.2;
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35 * vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(f); f.connect(g); g.connect(audio.master); o.start(t); o.stop(t + 0.18);
+      noiseBurst({ dur: 0.08, freq: 1200, q: 0.8, gain: 0.12 * vol, delay: k * 0.22 });
+    } },
+  yelp() { const c = ac(); if (!c) return; const t0 = c.currentTime;
+    [[0, 1300, 700, 0.12], [0.16, 1100, 600, 0.16]].forEach(([st, f0, f1, du]) => {
+      const t = t0 + st; const o = c.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + du);
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 1.5;
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + du);
+      o.connect(f); f.connect(g); g.connect(audio.master); o.start(t); o.stop(t + du + 0.02);
+    }); },
+  swat() { noiseBurst({ dur: 0.12, freq: 2500, q: 0.5, gain: 0.12, type: 'highpass' }); noiseBurst({ dur: 0.05, freq: 400, q: 1, gain: 0.3, type: 'lowpass', delay: 0.16 }); },
   pounce() { noiseBurst({ dur: 0.22, freq: 1100, q: 0.6, gain: 0.16, type: 'lowpass' }); },
   flap() { for (let i = 0; i < 9; i++) noiseBurst({ dur: 0.06, freq: 700, q: 0.7, gain: 0.16 * (1 - i / 10), delay: i * 0.055 }); },
   ding() { const c = ac(); if (!c) return; const t = c.currentTime;
@@ -905,7 +926,7 @@ function updatePigeons(dt, T) {
   for (const p of pigeons) {
     const dx = S.x - p.x, dz = S.z - p.z, d = Math.hypot(dx, dz);
     if (p.mode !== 'fly') {
-      if ((d < 1.5 && Math.abs(S.speed) > 1.5) || d < 0.28) startFly(p, d);
+      if ((d < 1.5 && Math.abs(S.speed) > 1.5) || d < 0.28 || (Math.hypot(dog.x - p.x, dog.z - p.z) < 0.7 && dog.speed > 1.2)) startFly(p, d);
     }
     if (p.mode === 'fly') {
       const f = p.fly; f.t += dt / f.dur; const t = clamp(f.t, 0, 1), e = t * t * (3 - 2 * t);
@@ -1038,6 +1059,128 @@ function updateMouse(dt, T) {
   m.tail.forEach((s, i) => { s.rotation.y = Math.sin(T * (run ? 12 : 3) - i * 0.7) * 0.25; s.rotation.x = i === 0 ? -0.3 : 0.08; });
 }
 
+/* ───────────── 강아지 친구 ───────────── */
+const DM = {
+  fur: new THREE.MeshStandardMaterial({ color: 0xc98a4b, map: FUR_MAP, roughness: 0.9 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xf6efe4, map: FUR_MAP, roughness: 0.9 }),
+  ear: new THREE.MeshStandardMaterial({ color: 0x8a5a2e, roughness: 0.9 }),
+  nose: new THREE.MeshStandardMaterial({ color: 0x151313, roughness: 0.25 }),
+  eye: new THREE.MeshStandardMaterial({ color: 0x0c0a09, roughness: 0.08 }),
+  shine: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  tongue: new THREE.MeshStandardMaterial({ color: 0xe86a7a, roughness: 0.4 }),
+  collar: new THREE.MeshStandardMaterial({ color: 0xd8343a, roughness: 0.5 }),
+};
+function makeDog() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  pm(sphG, DM.fur, [0, 0.3, 0.02], [0.13, 0.12, 0.24], body);
+  pm(sphG, DM.white, [0, 0.27, -0.12], [0.1, 0.1, 0.1], body);
+  pm(new THREE.TorusGeometry(0.07, 0.012, 8, 20), DM.collar, [0, 0.38, -0.17], null, body).rotation.x = Math.PI / 2 - 0.5;
+  const head = new THREE.Group(); head.position.set(0, 0.46, -0.22); body.add(head);
+  pm(sphG, DM.fur, [0, 0, 0], [0.1, 0.095, 0.1], head);
+  pm(sphG, DM.white, [0, -0.03, -0.085], [0.055, 0.045, 0.07], head);
+  pm(sphG, DM.nose, [0, -0.005, -0.15], [0.02, 0.016, 0.015], head);
+  const tongue = pm(sphG, DM.tongue, [0, -0.068, -0.12], [0.022, 0.006, 0.035], head); tongue.rotation.x = 0.5;
+  for (const s of [-1, 1]) {
+    pm(sphG, DM.eye, [s * 0.045, 0.025, -0.08], [0.014, 0.016, 0.012], head);
+    pm(sphG, DM.shine, [s * 0.042, 0.033, -0.091], [0.004, 0.004, 0.004], head);
+  }
+  const ears = [];
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Group(); ear.position.set(s * 0.075, 0.06, -0.01); head.add(ear);
+    pm(sphG, DM.ear, [s * 0.015, -0.05, 0], [0.025, 0.06, 0.045], ear); ears.push(ear);
+  }
+  const tail = new THREE.Group(); tail.position.set(0, 0.36, 0.24); body.add(tail);
+  pm(new THREE.CylinderGeometry(0.018, 0.028, 0.16, 8), DM.fur, [0, 0.08, 0], null, tail);
+  const legsD = [];
+  for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const leg = new THREE.Group(); leg.position.set(lx * 0.07, 0.24, lz * 0.14); g.add(leg);
+    pm(new THREE.CylinderGeometry(0.03, 0.026, 0.22, 10), lz < 0 ? DM.white : DM.fur, [0, -0.11, 0], null, leg);
+    pm(sphG, DM.white, [0, -0.222, -0.012], [0.034, 0.02, 0.042], leg);
+    legsD.push(leg);
+  }
+  scene.add(g);
+  return { g, body, head, ears, tail, legs: legsD, tongue };
+}
+const dog = Object.assign(makeDog(), { x: 1.3, z: 4.7, yaw: 0, speed: 0, mode: 'follow', t: 0, phase: 0,
+  ang: 1.2, rad: 0.8, angT: 2, barkCd: 3, lickCd: 0, kx: 0, kz: 0, grumbled: false });
+dog.g.position.set(dog.x, 0, dog.z);
+function pushOut(o, r) {
+  for (const c of colliders.circles) {
+    const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz), m = c.r + r;
+    if (d < m && d > 1e-5) { o.x = c.x + dx / d * m; o.z = c.z + dz / d * m; }
+  }
+  for (const b of colliders.boxes) {
+    if (o.x > b.minx - r && o.x < b.maxx + r && o.z > b.minz - r && o.z < b.maxz + r) {
+      const pen = [o.x - (b.minx - r), (b.maxx + r) - o.x, o.z - (b.minz - r), (b.maxz + r) - o.z];
+      const i = pen.indexOf(Math.min(...pen));
+      if (i === 0) o.x = b.minx - r; else if (i === 1) o.x = b.maxx + r; else if (i === 2) o.z = b.minz - r; else o.z = b.maxz + r;
+    }
+  }
+  o.x = clamp(o.x, -27, 27); o.z = clamp(o.z, -22.3, 8.0);
+}
+function swat(auto) {
+  if (S.swatT >= 0 || dog.mode !== 'follow') return;
+  const dx = dog.x - S.x, dz = dog.z - S.z, dist = Math.hypot(dx, dz);
+  if (dist > 1.05) return;
+  S.yaw = Math.atan2(-dx, -dz); S.swatT = 0; S.annoy = 0; dog.grumbled = false;
+  caption(auto ? '귀찮아!! 냥펀치!' : '냥펀치!', 'yellow', 1.4); sfx.swat();
+  setTimeout(() => {
+    if (dog.mode !== 'follow') return;
+    const L = Math.max(0.1, dist);
+    dog.mode = 'hit'; dog.t = 0; dog.kx = dx / L * 2.2; dog.kz = dz / L * 2.2;
+    sfx.yelp(); caption('깨갱!', '', 1.2); S.swats++; setTimeout(() => find('dog'), 900);
+  }, 170);
+}
+function updateDog(dt, T) {
+  const d = dog, dx = S.x - d.x, dz = S.z - d.z, dist = Math.hypot(dx, dz);
+  d.barkCd -= dt; d.lickCd -= dt;
+  if (d.mode === 'follow') {
+    d.angT -= dt;
+    if (d.angT <= 0) { d.ang = rr(-2.6, 2.6); d.rad = rr(0.45, 1.3); d.angT = rr(1.5, 4); }
+    const a = S.yaw + d.ang, tx = S.x - Math.sin(a) * d.rad, tz = S.z - Math.cos(a) * d.rad;
+    const vx = tx - d.x, vz = tz - d.z, L = Math.hypot(vx, vz);
+    d.speed = damp(d.speed, L > 0.08 ? Math.min(2.8, L * 2.2) : 0, 5, dt);
+    if (L > 0.05) d.yaw += wrapA(Math.atan2(-vx, -vz) - d.yaw) * Math.min(1, dt * 8);
+    if (d.speed < 0.3) d.yaw += wrapA(Math.atan2(-dx, -dz) - d.yaw) * Math.min(1, dt * 4); // 멈추면 고양이를 본다
+    d.x += -Math.sin(d.yaw) * d.speed * dt; d.z += -Math.cos(d.yaw) * d.speed * dt;
+    if (dist < 0.75 && !S.lying) S.annoy = Math.min(1, S.annoy + dt * 0.12);
+    if (d.barkCd <= 0 && dist < 5) {
+      d.barkCd = rr(4, 9); sfx.bark(clamp(1 - dist / 6, 0.3, 1));
+      if (dist < 2.5 && capTimer <= 0) caption(rnd() < 0.5 ? '멍멍!' : '왕!', '', 1.0);
+    }
+    if (S.lying && dist < 0.9 && d.lickCd <= 0) { d.lickCd = 5; caption('할짝할짝… 으, 침 묻었잖아!', '', 2.2); S.annoy = Math.min(1, S.annoy + 0.35); }
+  } else if (d.mode === 'hit') {
+    d.t += dt; d.speed = 0; d.x += d.kx * dt; d.z += d.kz * dt; d.kx *= Math.exp(-4 * dt); d.kz *= Math.exp(-4 * dt);
+    if (d.t > 0.7) { d.mode = 'sulk'; d.t = 0; }
+  } else if (d.mode === 'sulk') {
+    d.t += dt; d.yaw += wrapA(Math.atan2(-dx, -dz) - d.yaw) * Math.min(1, dt * 2);
+    if (d.t > 3.2) { d.mode = 'follow'; d.angT = 0; caption('…그래도 좋다고 또 따라온다', '', 2.2); }
+  }
+  const nd = Math.hypot(S.x - d.x, S.z - d.z);
+  if (nd < 0.38 && nd > 1e-4) { d.x = S.x - (S.x - d.x) / nd * 0.38; d.z = S.z - (S.z - d.z) / nd * 0.38; }
+  pushOut(d, 0.18);
+  S.dogNear = d.mode === 'follow' && dist < 1.0;
+  if (dist > 1.5) S.annoy = Math.max(0, S.annoy - dt * 0.1);
+  if (S.annoy > 0.55 && !d.grumbled) { d.grumbled = true; caption('아 쯤… 저리 가', '', 1.8); }
+  if (S.annoy >= 1 && d.mode === 'follow' && dist < 1.0 && !S.lying) swat(true);
+
+  // 자세
+  d.g.position.set(d.x, 0, d.z); d.g.rotation.y = d.yaw;
+  d.phase += d.speed * dt * 9;
+  const trot = clamp(d.speed / 1.5, 0, 1), happy = d.mode === 'follow', sulk = d.mode === 'sulk';
+  d.legs.forEach((l, i) => { l.rotation.x = Math.sin(d.phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.6 * trot; });
+  const hop = happy && d.speed < 0.3 && dist < 1.1 ? Math.max(0, Math.sin(T * 9)) * 0.03 : 0;
+  d.body.position.y = Math.abs(Math.sin(d.phase)) * 0.02 * trot + hop - (sulk ? 0.05 : 0);
+  d.body.rotation.x = sulk ? 0.3 : 0;
+  d.body.rotation.z = d.mode === 'hit' ? Math.sin(d.t * 20) * 0.15 * (1 - d.t / 0.7) : 0;
+  d.tail.rotation.x = sulk ? 0.9 : -0.6;
+  d.tail.rotation.z = sulk ? 0 : Math.sin(T * (happy ? 22 : 4)) * 0.6;
+  d.ears.forEach((e, i) => { const s = i ? 1 : -1; e.rotation.z = s * (sulk ? 0.7 : 0.25 + Math.sin(d.phase) * 0.15 * trot); });
+  d.head.rotation.y = clamp(wrapA(Math.atan2(-dx, -dz) - d.yaw), -0.8, 0.8);
+  d.head.rotation.x = sulk ? -0.35 : 0;
+  d.tongue.visible = !sulk;
+}
+
 /* ───────────── 탐험 도감 ───────────── */
 const SPOTS = [
   { id: 'sun', e: '☀️', n: '햇살 명당', h: '주차된 차 옆에서 눕기' },
@@ -1050,6 +1193,7 @@ const SPOTS = [
   { id: 'shadow', e: '🐈‍⬛', n: '그림자 산책', h: '해를 등지고 내 그림자 따라 걷기' },
   { id: 'pigeon', e: '🐦', n: '비둘기 친구', h: '살금살금 다가가서 인사 (뛰면 날아가!)' },
   { id: 'mouse', e: '🐭', n: '쥐돌이 술래잡기', h: '담장 밑 쥐돌이한테 살금살금 → 덮치기' },
+  { id: 'dog', e: '🐶', n: '귀찮은 강아지 친구', h: '졸졸 따라오는 강아지한테 냥펀치!' },
 ];
 
 /* ───────────── 상태 ───────────── */
@@ -1065,12 +1209,13 @@ const S = {
   cross: null, basePitch: -0.35, lastNear: '',
   echoCd: 0, flapCd: 0, nearPigeon: null,
   pounceT: -1, mouseNear: false,
+  annoy: 0, swatT: -1, dogNear: false, swats: 0,
 };
 
 /* ───────────── UI ───────────── */
 const ui = {
   caption: $('caption'), toast: $('toast'), cold: $('cold'), coldBar: $('cold-bar'), rec: $('rec-time'), count: $('book-count'),
-  sniff: $('btn-sniff'), sniffLabel: $('sniff-label'), lieLabel: $('lie-label'), stick: $('stick'), knob: $('knob'), hint: $('hint'),
+  sniff: $('btn-sniff'), swat: $('btn-swat'), sniffLabel: $('sniff-label'), lieLabel: $('lie-label'), stick: $('stick'), knob: $('knob'), hint: $('hint'),
 };
 let capTimer = 0;
 function caption(text, style = '', dur = 2.2) {
@@ -1132,6 +1277,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') meow();
   if (e.code === 'KeyL') toggleLie();
   if (e.code === 'KeyE') sniff();
+  if (e.code === 'KeyF' && !S.lying) swat(false);
 });
 addEventListener('keyup', (e) => input.keys.delete(e.code));
 addEventListener('blur', () => input.keys.clear());
@@ -1139,6 +1285,7 @@ addEventListener('blur', () => input.keys.clear());
 $('btn-meow').addEventListener('click', () => meow());
 $('btn-lie').addEventListener('click', () => toggleLie());
 $('btn-sniff').addEventListener('click', () => sniff());
+$('btn-swat').addEventListener('click', () => { if (S.started && !S.paused && !S.lying) swat(false); });
 $('btn-book').addEventListener('click', () => { renderBook(); $('book').classList.remove('hidden'); S.paused = true; });
 $('btn-book-close').addEventListener('click', () => { $('book').classList.add('hidden'); S.paused = false; });
 $('btn-continue').addEventListener('click', () => { $('done').classList.add('hidden'); S.paused = false; });
@@ -1362,6 +1509,9 @@ function update(dt, T) {
   S.flapCd -= dt;
   updatePigeons(dt, T);
   updateMouse(dt, T);
+  updateDog(dt, T);
+  if (S.swatT >= 0) { S.swatT += dt; if (S.swatT > 0.5) S.swatT = -1; }
+  ui.swat.classList.toggle('hidden', !S.dogNear || S.swatT >= 0 || S.lying);
 
   // 킁킁 버튼
   const st = sniffTarget();
@@ -1405,6 +1555,10 @@ function pose(dt, T) {
     let pawRx = -Math.max(0, Math.cos(p)) * 0.5 * clamp(moving, 0, 1);
     if (S.sniffT >= 0 && i === 0) { const s = Math.sin(clamp(S.sniffT / 1.8, 0, 1) * Math.PI); fz -= 0.04 * s; }
     if (S.pounceT >= 0) { const s = Math.sin(clamp(S.pounceT / 0.6, 0, 1) * Math.PI); fz -= 0.13 * s; fy += 0.05 * s; }
+    if (S.swatT >= 0 && leg.side === 1) {
+      const s = Math.sqrt(Math.sin(clamp(S.swatT / 0.5, 0, 1) * Math.PI));
+      fy = lerp(fy, 0.17, s); fz = lerp(fz, -0.36, s); fx = lerp(fx, 0.09 - 0.18 * clamp(S.swatT / 0.35, 0, 1), s); pawRx = lerp(pawRx, -0.6, s);
+    }
     if (S.shakeT >= 0 && leg.side === 1) {
       const s = Math.sin(clamp(S.shakeT / 1.5, 0, 1) * Math.PI);
       fy = lerp(fy, 0.11 + Math.sin(T * 42) * 0.018, s); fz = lerp(fz, -0.16, s); fx = lerp(fx, 0.035, s);
