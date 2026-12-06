@@ -88,6 +88,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
 .act.big { height: 68px; min-width: 96px; border-radius: 34px; background: var(--yellow); font-size: 22px; }
 .act.sniff { background: #ffd6e6; }
 .act.swat { background: #ffcf9e; }
+.act.throw { background: #ffb3a0; }
+.cold.eat { top: calc(env(safe-area-inset-top) + 156px); background: rgba(120, 60, 20, 0.55); }
 .act.hidden { display: none; }
 
 .overlay, .sheet { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px;
@@ -136,16 +138,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
   <div class="hud">
     <span class="rec"><i></i>REC <span id="rec-time">00:00</span></span>
     <span class="sp"></span>
+    <span id="carry" class="pill" style="display:none">🌭 <b id="carry-n">0</b></span>
     <button id="btn-book" class="pill" type="button">탐험 <b id="book-count">0/8</b></button>
     <button id="btn-sound" class="ico" type="button" aria-label="소리 켜기/끄기">🔊</button>
   </div>
   <div id="cold" class="cold"><span>🐾 발 시림</span><div class="bar"><i id="cold-bar"></i></div></div>
+  <div id="eat" class="cold eat"><span id="eat-text">🌭</span></div>
   <div id="toast" class="toast"></div>
   <div id="caption" class="caption"></div>
   <div id="stick" class="stick"><div id="knob"></div></div>
   <div id="hint" class="hint">왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러봐. 세게 끌면 뛰어!</div>
 
   <div class="actions">
+    <button id="btn-throw" class="act throw hidden" type="button">🌭 던지기</button>
     <button id="btn-swat" class="act swat hidden" type="button">🐾 냥펀치</button>
     <button id="btn-sniff" class="act sniff hidden" type="button">👃 <span id="sniff-label">킁킁</span></button>
     <button id="btn-lie" class="act" type="button">😺<small id="lie-label">눕기</small></button>
@@ -173,7 +178,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
         🐦 비둘기한텐 <b>살금살금</b>! 뛰면 날아가<br>
         🐭 담장 밑 쥐돌이: 조금만 끌어서 살금살금 → <b>덮치기</b><br>
         🐶 동네 강아지 일곱 마리가 졸졸… 귀찮으면 <b>냥펀치</b><br>
-        ⌨️ WASD/방향키 · C 살금살금 · M 울기 · L 눕기 · E 킁킁 · F 냥펀치
+        🌭 길에 떨어진 소시지를 주워 강아지한테 <b>던지면</b> 30초 동안 못 잇아와<br>
+        ⌨️ WASD/방향키 · C 살금살금 · M 울기 · L 눕기 · E 킁킁 · F 냥펀치 · T 소시지
       </div>
       <button class="btn" id="btn-start" type="button">산책 나가기</button>
     </div>
@@ -846,6 +852,7 @@ const sfx = {
       o.connect(f); f.connect(g); g.connect(audio.master); o.start(t); o.stop(t + du + 0.02);
     }); },
   swat() { noiseBurst({ dur: 0.12, freq: 2500, q: 0.5, gain: 0.12, type: 'highpass' }); noiseBurst({ dur: 0.05, freq: 400, q: 1, gain: 0.3, type: 'lowpass', delay: 0.16 }); },
+  pop() { noiseBurst({ dur: 0.05, freq: 1800, q: 2, gain: 0.14 }); noiseBurst({ dur: 0.04, freq: 3200, q: 3, gain: 0.08, delay: 0.05 }); },
   pounce() { noiseBurst({ dur: 0.22, freq: 1100, q: 0.6, gain: 0.16, type: 'lowpass' }); },
   flap() { for (let i = 0; i < 9; i++) noiseBurst({ dur: 0.06, freq: 700, q: 0.7, gain: 0.16 * (1 - i / 10), delay: i * 0.055 }); },
   ding() { const c = ac(); if (!c) return; const t = c.currentTime;
@@ -1209,6 +1216,18 @@ function updateDogs(dt, T) {
       if (S.lying && dist < 0.9 && d.lickCd <= 0 && S.lickCd <= 0) {
         d.lickCd = 6; S.lickCd = 3; caption(`${d.name}: 할짝할짝… 으, 침 묻었잖아!`, '', 2.2); S.annoy = Math.min(1, S.annoy + 0.3);
       }
+    } else if (d.mode === 'eat') {
+      const th = S.thrown;
+      if (!th) { d.mode = 'follow'; d.angT = 0; }
+      else {
+        const rad = 0.22 + 0.2 * d.s, tx = th.tx + Math.sin(d.eatAng) * rad, tz = th.tz + Math.cos(d.eatAng) * rad;
+        const vx = tx - d.x, vz = tz - d.z, L = Math.hypot(vx, vz);
+        d.speed = damp(d.speed, L > 0.06 ? Math.min(d.maxSp, L * 2.5) : 0, 5, dt);
+        const face = L > 0.12 ? Math.atan2(-vx, -vz) : Math.atan2(-(th.tx - d.x), -(th.tz - d.z));
+        d.yaw += wrapA(face - d.yaw) * Math.min(1, dt * 6);
+        d.x += -Math.sin(d.yaw) * d.speed * dt; d.z += -Math.cos(d.yaw) * d.speed * dt;
+        d.munch = L < 0.18;
+      }
     } else if (d.mode === 'hit') {
       d.t += dt; d.speed = 0; d.x += d.kx * dt; d.z += d.kz * dt; d.kx *= Math.exp(-4 * dt); d.kz *= Math.exp(-4 * dt);
       if (d.t > 0.7) { d.mode = 'sulk'; d.t = 0; }
@@ -1230,7 +1249,7 @@ function updateDogs(dt, T) {
     // 자세
     d.g.position.set(d.x, 0, d.z); d.g.rotation.y = d.yaw;
     d.phase += d.speed * dt * 9 / d.s;
-    const trot = clamp(d.speed / 1.5, 0, 1), happy = d.mode === 'follow', sulk = d.mode === 'sulk', sniffing = d.mode === 'idle';
+    const trot = clamp(d.speed / 1.5, 0, 1), happy = d.mode === 'follow' || d.mode === 'eat', sulk = d.mode === 'sulk', sniffing = d.mode === 'idle';
     d.legs.forEach((l, i) => { l.rotation.x = Math.sin(d.phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.6 * Math.max(trot, sniffing ? 0.4 * clamp(d.speed / 0.3, 0, 1) : 0); });
     const hop = happy && d.speed < 0.3 && dist < 1.3 ? Math.max(0, Math.sin(T * 9 + d.phase)) * 0.03 : 0;
     d.body.position.y = Math.abs(Math.sin(d.phase)) * 0.02 * trot + hop - (sulk ? 0.05 : 0);
@@ -1242,8 +1261,8 @@ function updateDogs(dt, T) {
       const k = i ? 1 : -1;
       e.rotation.z = d.type.ears === 'up' ? k * (sulk ? 0.9 : -0.15) : k * (sulk ? 0.7 : 0.25 + Math.sin(d.phase) * 0.15 * trot);
     });
-    d.head.rotation.y = sniffing ? Math.sin(T * 1.5 + d.phase) * 0.4 : clamp(wrapA(Math.atan2(-dx, -dz) - d.yaw), -0.8, 0.8);
-    d.head.rotation.x = sulk ? -0.35 : sniffing ? -0.5 : 0;
+    d.head.rotation.y = d.mode === 'eat' ? 0 : sniffing ? Math.sin(T * 1.5 + d.phase) * 0.4 : clamp(wrapA(Math.atan2(-dx, -dz) - d.yaw), -0.8, 0.8);
+    d.head.rotation.x = sulk ? -0.35 : sniffing ? -0.5 : (d.mode === 'eat' && d.munch) ? -0.65 + Math.sin(T * 14 + d.phase) * 0.12 : 0;
     d.tongue.visible = happy;
   }
   // 귀찮음: 붙어 있는 강아지 수만큼 빨리 찬다
@@ -1254,6 +1273,77 @@ function updateDogs(dt, T) {
   if (S.annoy > 0.55 && !S.grumbled) { S.grumbled = true; caption(near > 2 ? '아 쫌… 다들 저리 가!' : '아 쫌… 저리 가', '', 1.8); }
   if (S.annoy >= 1 && S.dogNear && !S.lying) swat(true);
   if (pack >= 5 && !S.found.has('pack')) { caption('강아지 군단 결성… 나 인기 많네?', 'yellow', 2.4); find('pack'); }
+}
+
+/* ───────────── 길에 떨어진 소시지 ───────────── */
+const SAUSAGE_SPOTS = [[3, 4.6], [-9, 3.7], [9, -4.4], [-14, -3.8], [18, 1.8], [-4, -6.8], [12, 6.3], [-20, -1.5], [6, -9], [-11, 6.4]];
+const sausageMat = new THREE.MeshPhysicalMaterial({ color: 0xc4553a, roughness: 0.35, clearcoat: 0.6 });
+const sausageGeo = new THREE.CapsuleGeometry(0.017, 0.085, 4, 10);
+function makeBundle() {
+  const g = new THREE.Group();
+  [-0.036, 0, 0.036].forEach((z, i) => {
+    const m = new THREE.Mesh(sausageGeo, sausageMat); m.rotation.z = Math.PI / 2; m.rotation.y = (i - 1) * 0.15;
+    m.position.set(0, 0.018, z); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  });
+  scene.add(g); return g;
+}
+const streetSausages = [];
+function placeSausage(it, first) {
+  const used = new Set(streetSausages.filter((o) => o !== it && o.spot >= 0).map((o) => o.spot));
+  const free = SAUSAGE_SPOTS.map((p, i) => i).filter((i) => !used.has(i) &&
+    (first || Math.hypot(SAUSAGE_SPOTS[i][0] - S.x, SAUSAGE_SPOTS[i][1] - S.z) > 6));
+  if (!free.length) { it.respawn = 5; return; }
+  const k = free[Math.floor(rnd() * free.length)]; it.spot = k;
+  it.m.position.set(SAUSAGE_SPOTS[k][0], 0, SAUSAGE_SPOTS[k][1]); it.m.rotation.y = rr(0, 6.28); it.m.visible = true; it.respawn = -1;
+}
+for (let i = 0; i < 5; i++) { const it = { m: makeBundle(), spot: -1, respawn: -1 }; streetSausages.push(it); placeSausage(it, true); }
+function updateCarry() { ui.carry.style.display = S.carry > 0 ? '' : 'none'; ui.carryN.textContent = S.carry; }
+function throwSausage() {
+  if (S.carry <= 0 || S.thrown) return;
+  S.carry--; updateCarry();
+  const o = { x: S.x - Math.sin(S.yaw) * 2.6, z: S.z - Math.cos(S.yaw) * 2.6 }; pushOut(o, 0.1);
+  S.thrown = { m: makeBundle(), sx: S.x, sz: S.z, tx: o.x, tz: o.z, t: 0, ground: false, eatT: 30, noEat: false };
+  caption('소시지 투척!', 'yellow', 1.2); sfx.pounce();
+}
+function updateSausages(dt, T) {
+  for (const it of streetSausages) {
+    if (it.respawn >= 0) { it.respawn -= dt; if (it.respawn < 0) placeSausage(it, false); continue; }
+    const d = Math.hypot(it.m.position.x - S.x, it.m.position.z - S.z);
+    if (d < 2.2 && !S.sausageSeen) { S.sausageSeen = true; caption('어? 길에 소시지가?', '', 1.8); }
+    if (d < 0.4 && S.carry < 3 && !S.lying) {
+      it.m.visible = false; it.spot = -1; it.respawn = 40; S.carry++; updateCarry(); sfx.pop();
+      caption(S.carry === 1 ? '소시지 득템! 🌭' : `소시지 ${S.carry}개째 챙겨두기`, '', 2.0);
+      if (S.carry === 1) toast('강아지 근처에서 <b>🌭 던지기</b>를 누르면 30초 동안 못 따라와!', 3.2);
+    }
+  }
+  const th = S.thrown;
+  if (th) {
+    if (!th.ground) {
+      th.t += dt / 0.6; const t = Math.min(1, th.t);
+      th.m.position.set(lerp(th.sx, th.tx, t), Math.sin(t * Math.PI) * 0.6, lerp(th.sz, th.tz, t)); th.m.rotation.x += dt * 12;
+      if (th.t >= 1) {
+        th.ground = true; th.m.position.y = 0; th.m.rotation.x = 0; sfx.step('road');
+        const eaters = dogs.filter((d) => (d.mode === 'follow' || d.mode === 'sulk') && Math.hypot(d.x - th.tx, d.z - th.tz) < 9);
+        eaters.forEach((d, i) => { d.mode = 'eat'; d.eatAng = i / eaters.length * Math.PI * 2; d.munch = false; });
+        if (eaters.length) {
+          sfx.bark(1, eaters[0].type.bark); S.annoy = 0; find('sausage');
+          caption(eaters.length > 1 ? `강아지 ${eaters.length}마리: 소시지다!!` : `${eaters[0].name}: 소시지다!!`, 'yellow', 1.8);
+          setTimeout(() => { if (S.thrown === th) caption('지금이다, 튜튜!', '', 1.6); }, 2000);
+        } else { th.noEat = true; th.eatT = 4; caption('…아무도 안 오네', '', 1.6); }
+      }
+    } else {
+      th.eatT -= dt;
+      if (!th.noEat) { ui.eat.classList.add('on'); ui.eatText.textContent = `🌭 강아지들 먹방 중 ${Math.max(0, Math.ceil(th.eatT))}초`; }
+      th.m.scale.setScalar(clamp(th.eatT / 30, 0.15, 1));
+      if (th.eatT <= 0) {
+        scene.remove(th.m); S.thrown = null; ui.eat.classList.remove('on');
+        if (dogs.some((d) => d.mode === 'eat')) caption('다 먹었다… 다시 쫓아온다!', '', 2.2);
+        dogs.forEach((d) => { if (d.mode === 'eat') { d.mode = 'follow'; d.angT = 0; } });
+      }
+    }
+  }
+  ui.throwBtn.classList.toggle('hidden', !(S.carry > 0 && !S.thrown && !S.lying &&
+    dogs.some((d) => d.mode === 'follow' && Math.hypot(d.x - S.x, d.z - S.z) < 5)));
 }
 
 /* ───────────── 탐험 도감 ───────────── */
@@ -1270,6 +1360,7 @@ const SPOTS = [
   { id: 'mouse', e: '🐭', n: '쥐돌이 술래잡기', h: '담장 밑 쥐돌이한테 살금살금 → 덮치기' },
   { id: 'dog', e: '🐶', n: '귀찮은 강아지 친구', h: '졸졸 따라오는 강아지한테 냥펀치!' },
   { id: 'pack', e: '🐕', n: '강아지 군단', h: '강아지 다섯 마리 이상 줄줄이 데리고 다니기' },
+  { id: 'sausage', e: '🌭', n: '소시지 작전', h: '길에 떨어진 소시지를 주워 강아지한테 던지기' },
 ];
 
 /* ───────────── 상태 ───────────── */
@@ -1286,12 +1377,14 @@ const S = {
   echoCd: 0, flapCd: 0, nearPigeon: null,
   pounceT: -1, mouseNear: false,
   annoy: 0, swatT: -1, dogNear: false, swats: 0, grumbled: false, lickCd: 0,
+  carry: 0, thrown: null, sausageSeen: false,
 };
 
 /* ───────────── UI ───────────── */
 const ui = {
   caption: $('caption'), toast: $('toast'), cold: $('cold'), coldBar: $('cold-bar'), rec: $('rec-time'), count: $('book-count'),
-  sniff: $('btn-sniff'), swat: $('btn-swat'), sniffLabel: $('sniff-label'), lieLabel: $('lie-label'), stick: $('stick'), knob: $('knob'), hint: $('hint'),
+  sniff: $('btn-sniff'), swat: $('btn-swat'), throwBtn: $('btn-throw'),
+  carry: $('carry'), carryN: $('carry-n'), eat: $('eat'), eatText: $('eat-text'), sniffLabel: $('sniff-label'), lieLabel: $('lie-label'), stick: $('stick'), knob: $('knob'), hint: $('hint'),
 };
 let capTimer = 0;
 function caption(text, style = '', dur = 2.2) {
@@ -1354,6 +1447,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyL') toggleLie();
   if (e.code === 'KeyE') sniff();
   if (e.code === 'KeyF' && !S.lying) swat(false);
+  if (e.code === 'KeyT' && !S.lying) throwSausage();
 });
 addEventListener('keyup', (e) => input.keys.delete(e.code));
 addEventListener('blur', () => input.keys.clear());
@@ -1361,6 +1455,7 @@ addEventListener('blur', () => input.keys.clear());
 $('btn-meow').addEventListener('click', () => meow());
 $('btn-lie').addEventListener('click', () => toggleLie());
 $('btn-sniff').addEventListener('click', () => sniff());
+$('btn-throw').addEventListener('click', () => { if (S.started && !S.paused && !S.lying) throwSausage(); });
 $('btn-swat').addEventListener('click', () => { if (S.started && !S.paused && !S.lying) swat(false); });
 $('btn-book').addEventListener('click', () => { renderBook(); $('book').classList.remove('hidden'); S.paused = true; });
 $('btn-book-close').addEventListener('click', () => { $('book').classList.add('hidden'); S.paused = false; });
@@ -1612,6 +1707,7 @@ function update(dt, T) {
   updatePigeons(dt, T);
   updateMouse(dt, T);
   updateDogs(dt, T);
+  updateSausages(dt, T);
   if (S.swatT >= 0) { S.swatT += dt; if (S.swatT > 0.5) S.swatT = -1; }
   ui.swat.classList.toggle('hidden', !S.dogNear || S.swatT >= 0 || S.lying);
 
