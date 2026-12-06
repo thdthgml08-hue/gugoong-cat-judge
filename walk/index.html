@@ -216,7 +216,8 @@ const rr = (a, b) => a + rnd() * (b - a);
 /* ───────────── 렌더러 · 카메라 ───────────── */
 const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+let quality = Math.min(devicePixelRatio, 1.5); // 폰에서 너무 느리면 자동으로 더 낮춘다
+renderer.setPixelRatio(quality);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -1479,9 +1480,35 @@ function drawGrain() {
 /* ───────────── 루프 ───────────── */
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpF = new THREE.Vector3();
 let last = performance.now(), frame = 0;
+// 화면이 버벅이면(초당 40장 미만) 해상도 → 그림자 품질 순서로 낮춘다
+let perfT = 0, perfN = 0, shadowLow = false;
+function perfCheck(raw) {
+  if (!S.started || S.paused || raw > 0.5) return;
+  perfT += raw; perfN++;
+  if (perfT < 2) return;
+  const fps = perfN / perfT; perfT = perfN = 0;
+  if (fps >= 40) return;
+  if (quality > 1) { quality = Math.max(1, quality - 0.25); renderer.setPixelRatio(quality); resize(); }
+  else if (!shadowLow) {
+    shadowLow = true; sun.shadow.mapSize.set(1024, 1024);
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  }
+}
+// 작은 조각(눈·코·점·발가락 등)은 그림자를 안 그리게 해서 가볍게
+scene.updateMatrixWorld(true);
+{
+  const ws = new THREE.Vector3();
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.castShadow || o.parent === ghost) return;
+    o.getWorldScale(ws);
+    const r = o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere);
+    if (r.radius * Math.max(ws.x, ws.y, ws.z) < 0.03) o.castShadow = false;
+  });
+}
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; frame++;
+  const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; frame++;
+  perfCheck(raw);
   const T = now / 1000;
   skyMat.uniforms.time.value = T; sparkle.uniforms.time.value = T;
   if (frame % 3 === 0) drawGrain();
