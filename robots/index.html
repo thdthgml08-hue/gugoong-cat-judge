@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제2관 · 로봇·휴머노이드관</title>
+<meta name="description" content="휴머노이드 로봇 500년의 꿈과 지금 공장에 서 있는 로봇들 — 아틀라스·옵티머스·스팟, 그리고 로봇을 상상하게 만든 SF 작품들.">
+<link rel="icon" href="../assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<style>
+/* VOICE  조용한 전시관의 안내판
+   IDEA   캄캄한 관 안, 조명 하나씩 켜진 전시대에 로봇이 서 있음
+   PICTURE 남색 벽과 크림색 라벨, 바닥에 길게 떨어진 빛
+   COLOUR/TYPE 갈색·크림 + 밤하늘 남색, Galmuri11 (1관과 같은 톤)
+   LAYOUT 위에 관 그림과 제목, 관 안내 탭, 아래에 1부·2부·3부 */
+@font-face { font-family:'Galmuri11'; src:url('../assets/fonts/Galmuri11.woff2') format('woff2'); font-weight:400; font-display:swap; }
+@font-face { font-family:'Galmuri11'; src:url('../assets/fonts/Galmuri11-Bold.woff2') format('woff2'); font-weight:700; font-display:swap; }
+:root{
+  --cream:#f7e9d0; --paper:#fffaf0; --ink:#33241a; --ink-soft:#6b5540;
+  --brown:#7a4f2a; --brown-dark:#5a3720; --orange:#d98b4a; --green:#5f8a68;
+  --night:#1e2436; --steel:#8b93ab; --shadow:0 3px 0 rgba(90,55,32,.35);
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:#2a2018;color:var(--ink);
+  font-family:'Galmuri11','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;}
+body{display:flex;justify-content:center;padding:20px 16px 40px;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere;}
+.wrap{width:100%;max-width:560px;}
+.hero{border:3px solid var(--brown);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);background:var(--night);}
+.hero svg{display:block;width:100%;height:auto;}
+header{text-align:center;padding:16px 0 6px;}
+h1{margin:0 0 6px;font-size:24px;color:var(--cream);letter-spacing:-.5px;line-height:1.4;}
+header p{margin:0;color:#c9b28f;font-size:13px;line-height:1.7;}
+nav{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:16px 0 14px;}
+nav a{font-size:12px;text-decoration:none;color:var(--brown-dark);background:var(--cream);
+  border:2px solid var(--brown);border-radius:999px;padding:9px 10px;min-height:40px;display:inline-flex;align-items:center;line-height:1.3;}
+nav a[aria-current="true"]{background:var(--orange);color:#fffaf0;border-color:var(--brown-dark);}
+nav a.back{background:transparent;color:#c9b28f;border-color:#6b6a5e;}
+nav a.other{background:#26304a;color:#e6d5b6;border-color:#4a5680;}
+nav a:focus-visible,a.card:focus-visible{outline:3px solid #f3d9a4;outline-offset:2px;}
+section{display:none;}
+section.on{display:block;}
+.intro{color:#e6d5b6;font-size:13px;line-height:1.75;margin:0 0 12px;text-align:center;}
+.lane{margin:22px 0 10px;text-align:center;font-size:12px;color:#a99b83;letter-spacing:.06em;}
+.list{display:flex;flex-direction:column;gap:14px;}
+.card{display:block;text-decoration:none;color:var(--ink);background:var(--paper);
+  border:3px solid var(--brown);border-radius:14px;padding:16px;box-shadow:var(--shadow);}
+.card h2{margin:0 0 4px;font-size:19px;line-height:1.4;}
+.card h2 small{font-size:12px;color:#8f7a5e;font-weight:400;letter-spacing:0;}
+.card .meta{font-size:12px;color:#8f7a5e;margin:0 0 10px;line-height:1.7;}
+.card p{margin:0 0 10px;font-size:14px;color:var(--ink-soft);line-height:1.8;word-break:keep-all;}
+.card p:last-child{margin-bottom:0;}
+.card p b{color:var(--brown);}
+.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;
+  background:var(--cream);border:2px solid var(--brown);color:var(--brown-dark);margin-bottom:8px;}
+.tag.steel{background:#e8eaf1;border-color:#6a7490;color:#3f4864;}
+.tag.warm{background:#fde3e0;border-color:#b1544c;color:#8d3f39;}
+.figure{background:radial-gradient(120% 90% at 50% 15%, #2b3350 0%, #1a2033 70%);border:2px solid #4a5680;
+  border-radius:10px;padding:6px 6px 0;margin-bottom:12px;}
+.figure svg{display:block;width:100%;height:auto;}
+.figure figcaption{text-align:center;color:#a9b2cd;font-size:11px;padding:6px 4px 8px;line-height:1.6;}
+ul.spec{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ul.spec li{background:#fbf1de;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5;color:var(--brown-dark);word-break:keep-all;}
+ul.spec li span{display:block;font-size:11px;color:#8f7a5e;margin-bottom:2px;}
+ul.spec li.wide{grid-column:1 / -1;}
+blockquote{margin:14px 0;padding:13px 15px;border-left:5px solid var(--orange);background:#fbf1de;
+  border-radius:0 10px 10px 0;}
+blockquote p{margin:0;font-size:15px;line-height:1.8;color:var(--brown-dark);}
+blockquote cite{display:block;margin-top:6px;font-size:11px;font-style:normal;color:#8f7a5e;}
+ol.timeline{list-style:none;margin:0 0 6px;padding:0;position:relative;}
+ol.timeline:before{content:"";position:absolute;left:37px;top:8px;bottom:8px;border-left:2px dashed #e2cfae;}
+ol.timeline li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;padding:0 0 16px;position:relative;}
+ol.timeline li:last-child{padding-bottom:0;}
+ol.timeline > li > b{position:relative;z-index:1;font-size:13px;color:#fffaf0;background:var(--brown);
+  border-radius:999px;padding:5px 0;text-align:center;align-self:start;letter-spacing:.02em;}
+ol.timeline .era{display:block;font-size:11px;color:var(--orange);margin-bottom:2px;letter-spacing:.04em;}
+ol.timeline h3{margin:0 0 4px;font-size:16px;line-height:1.4;color:var(--ink);}
+ol.timeline p{margin:0;font-size:13.5px;line-height:1.8;color:var(--ink-soft);word-break:keep-all;}
+.work{border-left:5px solid var(--brown);}
+.work .year{display:inline-block;font-size:12px;color:var(--orange);margin-bottom:2px;}
+.work p.where{font-size:12px;color:#8f7a5e;margin:0 0 8px;}
+footer{margin-top:24px;text-align:center;color:#8f7a5e;font-size:11px;line-height:1.9;}
+footer a{color:#c9b28f;}
+@media (max-width:420px){
+  h1{font-size:21px;}
+  ul.spec{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  ul.spec li{font-size:12px;padding:7px 8px;}
+  ol.timeline li{grid-template-columns:66px minmax(0,1fr);gap:10px;}
+  ol.timeline:before{left:32px;}
+  nav a{font-size:12px;padding:8px 11px;}
+}
+@media (prefers-reduced-motion:no-preference){
+  .tw{animation:tw 3s ease-in-out infinite;}
+  .tw:nth-child(2n){animation-delay:1.2s;}
+  .tw:nth-child(3n){animation-delay:2.1s;}
+  @keyframes tw{0%,100%{opacity:.3}50%{opacity:1}}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero" aria-hidden="true">
+    <svg viewBox="0 0 560 250">
+      <defs>
+        <linearGradient id="hall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151a2b"/><stop offset="1" stop-color="#2b3350"/></linearGradient>
+        <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6b0" stop-opacity=".35"/><stop offset="1" stop-color="#ffe6b0" stop-opacity="0"/></linearGradient>
+        <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aab3c9"/><stop offset="1" stop-color="#6a7490"/></linearGradient>
+      </defs>
+      <rect width="560" height="250" fill="url(#hall)"/>
+
+      <!-- 벽면 아치 두 개 -->
+      <path d="M92 214 v-92 a62 62 0 0 1 124 0 v92 z" fill="#232a45"/>
+      <path d="M344 214 v-92 a62 62 0 0 1 124 0 v92 z" fill="#232a45"/>
+      <g fill="none" stroke="#3d4766" stroke-width="2">
+        <path d="M92 214 v-92 a62 62 0 0 1 124 0 v92"/>
+        <path d="M344 214 v-92 a62 62 0 0 1 124 0 v92"/>
+      </g>
+
+      <!-- 천장 조명과 빛줄기 -->
+      <rect x="146" y="20" width="16" height="6" rx="3" fill="#ffd98a"/>
+      <rect x="398" y="20" width="16" height="6" rx="3" fill="#ffd98a"/>
+      <path d="M154 26 L118 214 L190 214 Z" fill="url(#cone)"/>
+      <path d="M406 26 L370 214 L442 214 Z" fill="url(#cone)"/>
+
+      <!-- 왼쪽 전시대: 휴머노이드 -->
+      <rect x="118" y="200" width="84" height="14" rx="4" fill="#5a3720"/>
+      <rect x="122" y="196" width="76" height="6" rx="3" fill="#7a4f2a"/>
+      <g>
+        <!-- 머리 -->
+        <rect x="150" y="66" width="22" height="19" rx="7" fill="url(#steel)"/>
+        <rect x="153" y="72" width="16" height="5" rx="2.5" fill="#ffd98a"/>
+        <!-- 목 -->
+        <rect x="155" y="85" width="12" height="6" fill="#4a5470"/>
+        <!-- 몸통 -->
+        <path d="M143 91 h36 l5 44 h-46 z" fill="url(#steel)"/>
+        <rect x="155" y="102" width="12" height="16" rx="3" fill="#3c4566"/>
+        <rect x="158" y="106" width="6" height="4" rx="2" fill="#7fd6a0"/>
+        <!-- 어깨 -->
+        <circle cx="141" cy="98" r="8" fill="#7c869f"/>
+        <circle cx="181" cy="98" r="8" fill="#7c869f"/>
+        <!-- 팔 -->
+        <rect x="130" y="104" width="10" height="32" rx="5" fill="#8b93ab"/>
+        <rect x="128" y="136" width="12" height="26" rx="5" fill="#9aa3ba"/>
+        <path d="M128 162 h4 v7 M134 162 h4 v7" stroke="#c9d0e0" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="182" y="104" width="10" height="32" rx="5" fill="#8b93ab"/>
+        <rect x="180" y="136" width="12" height="26" rx="5" fill="#9aa3ba"/>
+        <path d="M180 162 h4 v7 M186 162 h4 v7" stroke="#c9d0e0" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- 골반 -->
+        <rect x="146" y="133" width="30" height="12" rx="4" fill="#6a7490"/>
+        <!-- 다리 -->
+        <rect x="147" y="144" width="11" height="30" rx="4" fill="#9aa3ba"/>
+        <rect x="164" y="144" width="11" height="30" rx="4" fill="#9aa3ba"/>
+        <circle cx="152" cy="176" r="5" fill="#7c869f"/>
+        <circle cx="170" cy="176" r="5" fill="#7c869f"/>
+        <rect x="148" y="178" width="9" height="20" rx="3" fill="#8b93ab"/>
+        <rect x="165" y="178" width="9" height="20" rx="3" fill="#8b93ab"/>
+        <rect x="144" y="196" width="16" height="5" rx="2" fill="#4a5470"/>
+        <rect x="162" y="196" width="16" height="5" rx="2" fill="#4a5470"/>
+      </g>
+
+      <!-- 오른쪽 전시대: 로봇개 -->
+      <rect x="368" y="200" width="76" height="14" rx="4" fill="#5a3720"/>
+      <rect x="372" y="196" width="68" height="6" rx="3" fill="#7a4f2a"/>
+      <g>
+        <!-- 다리 -->
+        <path d="M381 154 l-6 22 l6 20 M397 154 l4 24 l-5 18 M417 154 l-4 24 l5 18 M433 154 l6 22 l-6 20"
+              fill="none" stroke="#7c869f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- 몸통 -->
+        <rect x="377" y="130" width="62" height="28" rx="12" fill="#f0b36a"/>
+        <rect x="383" y="136" width="18" height="8" rx="4" fill="#d98b4a"/>
+        <!-- 목 -->
+        <path d="M436 138 l14 -8" stroke="#e2a45c" stroke-width="9" stroke-linecap="round"/>
+        <!-- 머리 -->
+        <rect x="446" y="116" width="24" height="18" rx="6" fill="#f0b36a"/>
+        <rect x="450" y="121" width="12" height="7" rx="3" fill="#3c4566"/>
+        <circle cx="456" cy="124.5" r="2" fill="#7fd6a0"/>
+        <!-- 등 위 센서 -->
+        <rect x="404" y="120" width="18" height="10" rx="3" fill="#4a5470"/>
+        <circle cx="413" cy="120" r="4" fill="#ffd98a"/>
+        <!-- 꼬리 -->
+        <path d="M377 134 l-10 -8" stroke="#e2a45c" stroke-width="6" stroke-linecap="round"/>
+      </g>
+
+      <!-- 바닥 -->
+      <rect y="214" width="560" height="36" fill="#1a1e2e"/>
+      <line x1="0" y1="214" x2="560" y2="214" stroke="#3d4766" stroke-width="2"/>
+      <path d="M160 214 q-70 12 -120 20 M160 214 q70 12 120 20" stroke="#ffd98a" stroke-width="2" opacity=".12" fill="none"/>
+
+      <!-- 벽면 명패 -->
+      <rect x="238" y="42" width="84" height="30" rx="5" fill="#f7e9d0"/>
+      <text x="280" y="62" text-anchor="middle" font-size="14" font-family="Galmuri11,sans-serif" fill="#5a3720" font-weight="700">제2관</text>
+      <g fill="#fff6dc" opacity=".7">
+        <circle class="tw" cx="40" cy="40" r="1.6"/><circle class="tw" cx="520" cy="60" r="1.6"/><circle class="tw" cx="330" cy="24" r="1.4"/>
+      </g>
+    </svg>
+  </div>
+
+  <header>
+    <h1>제2관 · 로봇·휴머노이드관</h1>
+    <p>사람처럼 걷고, 짐을 들고, 공장에 서기 시작한 로봇들.<br>꿈꾼 지 500년, 그 꿈을 먼저 상상한 이야기들.</p>
+  </header>
+
+  <nav aria-label="관 안내">
+    <a class="back" href="../hub/">← AI 창작소</a>
+    <a class="other" href="../shelter/">1관 · AI 쉼터</a>
+    <a href="#friends">1부 · 로봇 친구들</a>
+    <a href="#history">2부 · 500년 역사</a>
+    <a href="#scifi">3부 · SF 작품</a>
+  </nav>
+
+  <section id="friends">
+    <p class="intro">지금 실제로 걷고 일하는 로봇 세 대를 전시대에 세웠어요.<br>위에서부터 한 대씩 살펴보세요.</p>
+    <div class="list">
+
+      <article class="card">
+        
+          <span class="tag steel">전동 휴머노이드 · Boston Dynamics</span>
+          <h2>아틀라스 <small>Atlas</small></h2>
+          <p class="meta">2024 유압식 은퇴 → 2026.01 CES 전동식 양산형 공개</p>
+        
+
+        <figure class="figure">
+          <svg viewBox="0 0 320 230" role="img" aria-label="남색 전시대 위에 선 아틀라스 — 넓은 어깨, 회전하는 허리, 세 개 손가락을 가진 휴머노이드">
+            <rect width="320" height="230" fill="none"/>
+            <path d="M160 12 L96 208 L224 208 Z" fill="#ffe6b0" opacity=".07"/>
+            <rect x="96" y="204" width="128" height="16" rx="4" fill="#5a3720"/>
+            <rect x="104" y="200" width="112" height="5" rx="2.5" fill="#7a4f2a"/>
+            <g>
+              <rect x="146" y="34" width="28" height="24" rx="9" fill="#aab3c9"/>
+              <rect x="150" y="42" width="20" height="6" rx="3" fill="#ffd98a"/>
+              <rect x="156" y="58" width="8" height="7" fill="#4a5470"/>
+              <path d="M136 65 h48 l6 56 h-60 z" fill="#8b93ab"/>
+              <rect x="150" y="80" width="20" height="24" rx="4" fill="#3c4566"/>
+              <rect x="155" y="86" width="10" height="5" rx="2" fill="#7fd6a0"/>
+              <circle cx="134" cy="74" r="10" fill="#7c869f"/>
+              <circle cx="186" cy="74" r="10" fill="#7c869f"/>
+              <rect x="120" y="82" width="12" height="40" rx="6" fill="#8b93ab"/>
+              <rect x="188" y="82" width="12" height="40" rx="6" fill="#8b93ab"/>
+              <rect x="117" y="120" width="15" height="34" rx="6" fill="#9aa3ba"/>
+              <rect x="188" y="120" width="15" height="34" rx="6" fill="#9aa3ba"/>
+              <rect x="116" y="151" width="17" height="10" rx="3" fill="#b9c0d4"/><path d="M122 153 v7 M128 153 v7" stroke="#7c869f" stroke-width="1.6"/>
+              <rect x="187" y="151" width="17" height="10" rx="3" fill="#b9c0d4"/><path d="M193 153 v7 M199 153 v7" stroke="#7c869f" stroke-width="1.6"/>
+              <rect x="136" y="118" width="48" height="14" rx="5" fill="#6a7490"/>
+              <rect x="141" y="132" width="14" height="34" rx="5" fill="#9aa3ba"/>
+              <rect x="165" y="132" width="14" height="34" rx="5" fill="#9aa3ba"/>
+              <circle cx="148" cy="172" r="6" fill="#7c869f"/>
+              <circle cx="172" cy="172" r="6" fill="#7c869f"/>
+              <rect x="141" y="176" width="13" height="22" rx="4" fill="#8b93ab"/>
+              <rect x="166" y="176" width="13" height="22" rx="4" fill="#8b93ab"/>
+              <rect x="134" y="196" width="20" height="6" rx="3" fill="#4a5470"/>
+              <rect x="166" y="196" width="20" height="6" rx="3" fill="#4a5470"/>
+            </g>
+          </svg>
+          <figcaption>1.9 m · 90 kg · 56자유도 — 사람과 같은 작업대에서 일하는 크기</figcaption>
+        </figure>
+
+        <ul class="spec">
+          <li><span>키 · 몸무게</span>1.9&nbsp;m · 90&nbsp;kg</li>
+          <li><span>자유도</span>56개 (관절 360° 회전)</li>
+          <li><span>운반</span>순간 50&nbsp;kg · 지속 30&nbsp;kg</li>
+          <li><span>배터리</span>4시간 · 스스로 교체</li>
+        </ul>
+
+        <p>2013년 처음 나온 아틀라스는 <b>유압식</b>이었어요. 몸속에 기름이 도는 방식이라 힘은 세지만 무겁고 다루기 어려웠죠. 그 로봇이 2017년 백플립을 하고, 2018년에는 계단과 상자를 넘는 파쿠르를 보여 주면서 세상은 "휴머노이드가 저걸 한다고?" 하고 놀랐어요. 넘어져도 스스로 일어나고, 옆에서 밀어도 버티는 모습이 그대로 공개됐거든요.</p>
+        <p>그 유압식 아틀라스는 <b>2024년 4월에 은퇴</b>했어요. 대신 전기 모터로 다시 태어난 전동식 아틀라스가 <b>2026년 1월 CES</b>에서 양산형으로 공개됐고, 그해부터 현대차 미국 조지아 공장(HMGMA)에서 부품을 나르고 정리하는 일을 배우고 있어요. 허리와 머리, 무릎이 360도로 돌아가서 사람은 팔을 꺾어야 하는 자세도 그냥 돌아서 해요.</p>
+        <p>배터리가 떨어지면 멈춰 서는 게 아니라 충전대를 찾아가 <b>스스로 배터리를 갈고</b> 3분 만에 돌아와요. 그래서 밤새 라인을 세우지 않고 일할 수 있어요. 세 개 손가락 그리퍼로 집고, 손바닥에 촉각 센서가 있어서 힘을 얼마나 줬는지도 느껴요.</p>
+
+        <blockquote>
+          <p>"아틀라스는 최초의 휴머노이드는 아니지만, 인간형 로봇의 가능성을 세상에 각인시킨 존재다."</p>
+          <cite>제2관 · 아틀라스 전시대</cite>
+        </blockquote>
+      </article>
+
+      <article class="card">
+        
+          <span class="tag warm">휴머노이드 · Tesla</span>
+          <h2>옵티머스 <small>Optimus</small></h2>
+          <p class="meta">2세대 기준 1.73 m · 57 kg · 2026년 가을 프리몬트 초기 생산</p>
+        
+
+        <figure class="figure">
+          <svg viewBox="0 0 320 230" role="img" aria-label="하얀 몸체에 검은 얼굴 화면을 가진 옵티머스 — 사람과 거의 같은 비율의 휴머노이드">
+            <path d="M160 12 L100 208 L220 208 Z" fill="#ffe6b0" opacity=".07"/>
+            <rect x="98" y="204" width="124" height="16" rx="4" fill="#5a3720"/>
+            <rect x="106" y="200" width="108" height="5" rx="2.5" fill="#7a4f2a"/>
+            <g>
+              <rect x="147" y="36" width="26" height="26" rx="11" fill="#f2ede2"/>
+              <rect x="150" y="41" width="20" height="15" rx="5" fill="#2b3350"/>
+              <circle cx="156" cy="48" r="2" fill="#8fd8ff"/>
+              <circle cx="164" cy="48" r="2" fill="#8fd8ff"/>
+              <rect x="157" y="62" width="6" height="7" fill="#d9d2c4"/>
+              <path d="M140 69 h40 l8 52 h-56 z" fill="#f2ede2"/>
+              <path d="M147 84 h26 v20 h-26 z" fill="#e3dccd"/>
+              <rect x="152" y="88" width="16" height="4" rx="2" fill="#c9c1b0"/>
+              <circle cx="137" cy="76" r="9" fill="#e3dccd"/>
+              <circle cx="183" cy="76" r="9" fill="#e3dccd"/>
+              <rect x="124" y="82" width="11" height="38" rx="5.5" fill="#f2ede2"/>
+              <rect x="185" y="82" width="11" height="38" rx="5.5" fill="#f2ede2"/>
+              <rect x="121" y="118" width="14" height="32" rx="6" fill="#f7f3ea"/>
+              <rect x="185" y="118" width="14" height="32" rx="6" fill="#f7f3ea"/>
+              <rect x="118" y="148" width="8" height="12" rx="4" fill="#d9d2c4"/>
+              <rect x="194" y="148" width="8" height="12" rx="4" fill="#d9d2c4"/>
+              <rect x="139" y="118" width="42" height="14" rx="5" fill="#e3dccd"/>
+              <rect x="143" y="132" width="13" height="32" rx="5" fill="#f2ede2"/>
+              <rect x="164" y="132" width="13" height="32" rx="5" fill="#f2ede2"/>
+              <circle cx="150" cy="170" r="5.5" fill="#d9d2c4"/>
+              <circle cx="170" cy="170" r="5.5" fill="#d9d2c4"/>
+              <rect x="143" y="174" width="12" height="24" rx="4" fill="#f2ede2"/>
+              <rect x="165" y="174" width="12" height="24" rx="4" fill="#f2ede2"/>
+              <rect x="137" y="196" width="19" height="6" rx="3" fill="#5a3720"/>
+              <rect x="165" y="196" width="19" height="6" rx="3" fill="#5a3720"/>
+            </g>
+          </svg>
+          <figcaption>1.73 m · 57 kg — 사람과 거의 같은 키와 무게로 설계된 2세대 기준</figcaption>
+        </figure>
+
+        <ul class="spec">
+          <li><span>키 · 몸무게</span>1.73&nbsp;m · 57&nbsp;kg급</li>
+          <li><span>머리</span>테슬라 비전 AI (카메라로 보고 판단)</li>
+          <li class="wide"><span>손</span>사람 손가락처럼 접히는 정교한 다관절</li>
+          <li class="wide"><span>일정</span>2026년 가을 프리몬트 초기 생산 · 외부 공급은 2027년 말 목표</li>
+        </ul>
+
+        <p>옵티머스의 무기는 <b>테슬라가 자율주행에서 쌓은 비전 AI</b>예요. 라이다 같은 비싼 센서 대신 카메라로 보고, 그 화면을 신경망이 해석해서 "저 상자를 왼쪽 선반에 놓아라" 같은 일을 스스로 판단해요. 자동차가 도로를 읽던 방식이 그대로 로봇의 눈과 판단으로 옮겨 온 거예요.</p>
+        <p>손가락은 이 로봇의 자존심이에요. 사람 손처럼 여러 마디로 접히고, 힘 조절도 세밀해서 얇은 것을 집어도 구기지 않아요. 테슬라 엔지니어들이 "손이 가장 어렵다"고 말할 정도로, 로봇이 사람 도구를 그대로 쓰려면 손이 관건이거든요.</p>
+        <p><b>2026년 가을, 프리몬트 공장에서 초기 생산</b>이 시작됐어요. 처음 만든 로봇들은 테슬라 자기 공장에서 일하고, 다른 회사에 파는 것은 <b>2027년 말</b>이 목표예요. 값은 차 한 대 정도에서 시작해 점점 싸질 거라고 해요. 집에 한 대씩 있는 날을 그리는 로봇이에요.</p>
+      </article>
+
+      <article class="card">
+        
+          <span class="tag">4족 보행 로봇개 · Boston Dynamics</span>
+          <h2>스팟 <small>Spot</small></h2>
+          <p class="meta">2015 공개 · 40여 개국 2,000대 이상 현장 투입</p>
+        
+
+        <figure class="figure">
+          <svg viewBox="0 0 320 230" role="img" aria-label="노란 몸통에 네 다리와 등 위 센서, 머리 카메라를 단 로봇개 스팟">
+            <path d="M160 40 L70 208 L250 208 Z" fill="#ffe6b0" opacity=".07"/>
+            <rect x="86" y="204" width="148" height="16" rx="4" fill="#5a3720"/>
+            <rect x="94" y="200" width="132" height="5" rx="2.5" fill="#7a4f2a"/>
+            <g>
+              <path d="M116 154 l-8 18 l5 22" fill="none" stroke="#7c869f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M136 154 l7 20 l-5 20" fill="none" stroke="#7c869f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M180 154 l-7 20 l5 20" fill="none" stroke="#7c869f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M200 154 l8 18 l-5 22" fill="none" stroke="#7c869f" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="98" y="124" width="110" height="34" rx="16" fill="#f0b36a"/>
+              <rect x="108" y="131" width="34" height="9" rx="4.5" fill="#d98b4a"/>
+              <path d="M204 138 l12 2" stroke="#e2a45c" stroke-width="14" stroke-linecap="round"/>
+              <rect x="210" y="126" width="32" height="26" rx="8" fill="#f0b36a"/>
+              <rect x="217" y="133" width="17" height="10" rx="4" fill="#3c4566"/>
+              <circle cx="229" cy="138" r="2.5" fill="#7fd6a0"/>
+              <rect x="150" y="112" width="22" height="13" rx="3" fill="#4a5470"/>
+              <circle cx="161" cy="112" r="5" fill="#ffd98a"/>
+              <rect x="180" y="100" width="9" height="25" rx="3" fill="#7c869f"/>
+              <circle cx="184" cy="101" r="5" fill="#9aa3ba"/>
+              <path d="M184 101 l17 -9" stroke="#9aa3ba" stroke-width="6" stroke-linecap="round"/>
+              <circle cx="202" cy="91" r="5" fill="#b9c0d4"/>
+              <path d="M98 132 l-13 -9" stroke="#e2a45c" stroke-width="7" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <figcaption>계단을 오르고, 팔로 문손잡이를 돌리고, 열화상 카메라로 기계를 살펴요</figcaption>
+        </figure>
+
+        <ul class="spec">
+          <li><span>현장</span>40여 개국 · 2,000대 이상</li>
+          <li><span>몸</span>네 다리 보행 · 계단·경사 오르기</li>
+          <li><span>팔</span>문손잡이 조작·밸브 돌리기</li>
+          <li><span>머리</span>제미나이 로보틱스 AI 탑재</li>
+        </ul>
+
+        <p>스팟은 사람을 닮지는 않았지만, 사람이 하기 싫은 일을 대신하는 방식이 가장 현실적이에요. 다리가 넷이라 계단과 자갈길도 걷고, 넘어져도 다시 일어나요. 등에 카메라와 열화상 센서를 달고 공장을 순찰하면서 <b>기계가 뜨거워지는 곳, 계기판 숫자가 달라진 곳</b>을 찾아내요.</p>
+        <p>달린 팔로는 문손잡이를 돌려 문을 열고, 밸브를 잡아 돌려요. 사람이 직접 들어가기 위험한 곳, 어둡고 뜨거운 지하 기계실 같은 곳에 먼저 들어가는 거예요. 2026년 4월부터는 <b>제미나이 로보틱스</b>가 얹혀서 계기판을 읽는 정확도가 크게 올랐어요. 어려운 눈금과 액체 높이까지 읽어 내요.</p>
+        <p>지금 이 로봇은 전 세계 40여 개국, 2,000대 넘게 현장에 투입돼 있어요. 휴머노이드가 "언젠가"라면, 스팟은 <b>이미 팔리고 일하는 로봇</b>이에요.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <section id="history">
+    <p class="intro">휴머노이드는 갑자기 나타난 게 아니에요.<br>500년 동안 사람이 상상하고, 그리고, 조금씩 만들어 온 존재예요.</p>
+    <div class="card">
+      <ol class="timeline">
+        <li>
+          <b>1495</b>
+          <div>
+            <span class="era">고대 오토마타</span>
+            <h3>다 빈치의 기계 기사</h3>
+            <p>레오나르도 다 빈치가 노트에 남긴 설계도. 도르래와 기어로 앉고, 팔을 들고, 고개를 돌려요. 실제로 만들지는 못했지만 "사람처럼 움직이는 기계"를 처음 종이 위에 그려 낸 그림이에요. 그전에도 신전의 자동인형과 시계탑의 인형들이 있었어요.</p>
+          </div>
+        </li>
+        <li>
+          <b>1920</b>
+          <div>
+            <span class="era">로봇 개념의 탄생</span>
+            <h3>《R.U.R.》 — 카렐 차페크</h3>
+            <p>체코 작가 카렐 차페크의 희곡. 공장에서 찍어 낸 인조 인간이 인간 대신 일하다가 결국 인간을 멸망시켜요. 여기서 <b>'로봇(robot)'</b>이라는 단어가 처음 세상에 나왔어요. 체코어 '로보타(robota)'는 강제 노동이라는 뜻이에요.</p>
+          </div>
+        </li>
+        <li>
+          <b>1973</b>
+          <div>
+            <span class="era">최초의 휴머노이드</span>
+            <h3>WABOT-1 — 와세다대</h3>
+            <p>일본 와세다대 카토 이치로 연구실이 만든 첫 전신 휴머노이드. 두 발로 걸어 다니고, 카메라로 물건을 보고, 입으로 말해요. 걸음은 아주 느렸지만, 사람처럼 걷고 보고 말하는 로봇이 실제로 존재한다는 것을 처음 보여 줬어요.</p>
+          </div>
+        </li>
+        <li>
+          <b>2000</b>
+          <div>
+            <span class="era">대중화 시대</span>
+            <h3>ASIMO — 혼다</h3>
+            <p>1986년부터 사람처럼 걷는 로봇을 연구해 온 혼다가 2000년 11월에 내놓은 아시모. 계단을 오르고, 달리고, 사람에게 인사를 해요. 전 세계를 돌며 공연을 했고, 로봇이 무섭지 않은 존재라는 이미지를 만들었어요.</p>
+          </div>
+        </li>
+        <li>
+          <b>2013</b>
+          <div>
+            <span class="era">충격의 시대</span>
+            <h3>Atlas — 보스턴 다이내믹스</h3>
+            <p>재난 구조 로봇 대회를 위해 공개된 아틀라스. 2017년 백플립, 2018년 파쿠르로 "이게 진짜 되는 거야?"를 보여 줬어요. 넘어지고 밀리는 모습까지 숨기지 않고 공개해서, 오히려 진짜 로봇이라는 인상을 남겼어요.</p>
+          </div>
+        </li>
+        <li>
+          <b>2026</b>
+          <div>
+            <span class="era">양산의 시대</span>
+            <h3>Optimus · Figure 03 · Unitree</h3>
+            <p>이제 실험실을 나와 공장으로 갑니다. 테슬라 옵티머스는 프리몬트 라인에서 초기 생산을 시작했고, 피규어(Figure 03)는 물류와 가정을 노리고, 유니트리(Unitree)는 훨씬 싼 값으로 연구·교육용 휴머노이드를 퍼뜨리고 있어요. 로봇이 사는 물건이 되기 시작한 시대예요.</p>
+          </div>
+        </li>
+      </ol>
+
+      <blockquote>
+        <p>"휴머노이드는 500년 동안 인간이 꿈꾸던 존재였고, 이제는 실제 산업 기계가 되기 시작했다."</p>
+        <cite>제2관 · 연표 끝에</cite>
+      </blockquote>
+    </div>
+  </section>
+
+  <section id="scifi">
+    <p class="intro">현실의 로봇은 공학자가 만들었지만,<br>로봇에 대한 우리의 감정은 이야기가 만들었어요.</p>
+    <div class="list">
+
+      <article class="card work">
+        <span class="year">1920 · 희곡</span>
+        <h2>《R.U.R.》 <small>로봇이라는 단어</small></h2>
+        <p class="where">카렐 차페크</p>
+        <p>인조 인간을 만들어 노동을 시키는 회사의 이야기예요. 로봇은 처음부터 <b>일하는 존재</b>로 태어났고, 그 노동이 쌓여 반란이 일어나요. 지금 우리가 로봇을 "일을 대신하는 것"으로 떠올리는 출발점이에요.</p>
+      </article>
+
+      <article class="card work">
+        <span class="year">1950 · 소설집</span>
+        <h2>《아이, 로봇》 <small>로봇 윤리</small></h2>
+        <p class="where">아이작 아시모프</p>
+        <p>로봇을 위협이 아니라 <b>규칙으로 통제할 수 있는 존재</b>로 바꿔 놓았어요. ①인간을 해치지 않는다 ②인간의 명령에 따른다(1원칙을 어기지 않는 한) ③자신을 보호한다(1·2원칙을 어기지 않는 한). 이 세 줄은 지금도 로봇 윤리를 이야기할 때 가장 먼저 나오는 문장이에요.</p>
+      </article>
+
+      <article class="card work">
+        <span class="year">1968 · 소설</span>
+        <h2>《안드로이드는 전기양의 꿈을 꾸는가?》 <small>인간의 정의</small></h2>
+        <p class="where">필립 K. 딕</p>
+        <p>사냥꾼이 도망친 안드로이드를 쫓는 이야기. 그런데 쫓는 사람과 쫓기는 로봇 중 <b>누가 더 인간다운가</b>를 계속 뒤집어요. 기억이 조작돼도, 남을 걱정할 수 있으면 인간일까? 영화 《블레이드 러너》의 원작이에요.</p>
+      </article>
+
+      <article class="card work">
+        <span class="year">1995 · 만화·영화</span>
+        <h2>《공각기동대》 <small>인간과 기계의 융합</small></h2>
+        <p class="where">시로 마사무네</p>
+        <p>몸 전체를 기계로 바꾸고 뇌를 전선에 연결한 사람들이 나와요. 여기서는 인간과 기계의 경계가 <b>몸이 아니라 정신</b>에 있어요. 지금의 웨어러블, 뇌-컴퓨터 연결, 의수 기술이 걸어가는 길을 미리 그려 둔 작품이에요.</p>
+      </article>
+
+      <article class="card work">
+        <span class="year">1999 · 영화</span>
+        <h2>《매트릭스》 <small>인간과 AI의 지배 관계</small></h2>
+        <p class="where">워쇼스키 자매</p>
+        <p>AI가 인류를 이기고, 인간을 에너지원으로 삼아 가상 세계에 묶어 둬요. 로봇이 우리를 지배한다면 어떤 모습일까를 가장 선명하게 보여 준 작품이에요. 동시에 <b>누가 누구를 위해 존재하는가</b>라는 질문을 남겨요.</p>
+      </article>
+
+      <blockquote>
+        <p>"현실의 로봇은 공학자가 만들었지만, 로봇의 이미지는 SF 작가들이 만들었다."</p>
+        <cite>제2관 · SF 전시대</cite>
+      </blockquote>
+    </div>
+  </section>
+
+  <footer>
+    러블리가 기획하고 AI 친구들이 함께 만든 전시관이에요.<br>
+    <a href="../hub/">← AI 창작소</a> · <a href="../shelter/">1관 · AI 쉼터</a><br>
+    제2관 · 로봇·휴머노이드관 · 2026
+  </footer>
+</div>
+
+<script>
+{
+  const ids = ['friends','history','scifi'];
+  const links = document.querySelectorAll('nav a[href^="#"]');
+  function show() {
+    const h = location.hash.slice(1);
+    const cur = ids.includes(h) ? h : 'friends';
+    ids.forEach(id => document.getElementById(id).classList.toggle('on', id === cur));
+    links.forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'true' : 'false'));
+  }
+  window.addEventListener('hashchange', show);
+  show();
+}
+</script>
+</body>
+</html>
