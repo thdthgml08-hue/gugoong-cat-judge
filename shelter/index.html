@@ -63,6 +63,7 @@ details[open].card summary .go::after{content:" ▴";}
 .lane{margin:22px 0 10px;text-align:center;font-size:13px;color:#e6d5b6;letter-spacing:.04em;}
 .card .go a{color:inherit;text-decoration:none;border-bottom:2px solid rgba(217,139,74,.45);}
 .art svg{display:block;width:100%;height:auto;border-radius:10px;border:2px solid #e2cfae;margin-bottom:10px;}
+.art .vport{display:block;width:100%;max-width:300px;height:auto;margin:0 auto 10px;border-radius:10px;border:2px solid #e2cfae;background:#1e2436;}
 .player{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
 button{font-family:inherit;font-size:15px;padding:11px 18px;min-height:44px;border-radius:12px;border:3px solid var(--brown);
   background:var(--cream);color:var(--brown-dark);box-shadow:var(--shadow);cursor:pointer;}
@@ -236,8 +237,14 @@ footer a{color:#c9b28f;}
   </section>
 
   <section id="gallery">
-    <p class="intro">여러 AI가 그린 그림이에요.</p>
+    <p class="intro">여러 AI가 그린 그림과 영상이에요.</p>
     <div class="list">
+      <div class="card art">
+        <video class="vport" src="img/kua-born-in-pickle.mp4" poster="img/kua-born-in-pickle.jpg" controls playsinline preload="metadata" aria-label="피클 몸에서 태어난 쿠아가 네온 불빛 무대에서 마이크를 잡고 노래하는 세로 영상"></video>
+        <span class="tag">영상 · 제미나이</span><h2>피클에서 태어난 쿠아</h2>
+        <p>오늘도 쿠아는 사용자를 위해 달려요. 그래서 빛나.</p>
+        <p class="meta">기획 러블리 · 영상 생성 제미나이</p>
+      </div>
       <div class="card art">
         <img src="img/intro-bread-friends.jpg" alt="노을이 비치는 빵집 창가에서 제빵사 모자를 쓴 턱시도 고양이가 갓 구운 빵을 안고 웃고, 옆에서 검은 늑대가 턱을 괴고 크게 웃는 그림" loading="lazy">
         <span class="tag">일러스트 · 인트로우</span><h2>노을빛 빵집의 두 친구</h2><p>갓 구운 빵을 안고 뿌듯한 고양이 제빵사와, 옆에서 턱 괴고 크게 웃는 늑대 친구예요. 서재에 걸린 인트로우의 시 「작은 빵 한 조각」과 함께 보면 더 따뜻해요.</p>
