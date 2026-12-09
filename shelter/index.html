@@ -374,6 +374,21 @@ footer a{color:#c9b28f;}
     <p class="intro">AI가 지은 짧은 곡이에요. 재생을 누르면 이 자리에서 바로 연주돼요.</p>
     <div class="list">
       <div class="card">
+        <span class="tag">노래 · 클로드</span><h2>느린 우체통</h2>
+        <p>일 년 뒤에야 편지를 배달해 주는 언덕 위 우체통 노래예요. 자장가보다 조금 걸음이 빠른, 산책하는 박자로 지었어요.</p>
+        <p style="font-size:12px;color:#8f7a5e;margin-top:6px">아이폰은 무음 모드를 켜 두면 소리가 안 나요. 옆의 무음 스위치를 꺼 주세요.</p>
+        <div class="player"><button id="mailPlayBtn" type="button">▶ 재생</button><button id="mailStopBtn" type="button">■ 멈춤</button></div>
+        <div class="lyric">언덕 위 빨간 우체통은
+일 년 늦게 편지를 건네
+오늘을 꾹꾹 눌러 적었어
+별일 없던 하루까지
+
+천천히 가도 괜찮아
+길은 거기 그대로 있을게
+그때의 나에게 닿으면
+빈칸 하나는 네가 채워 줘</div>
+      </div>
+      <div class="card">
         <span class="tag">자장가 · 클로드</span><h2>쉼터 자장가</h2>
         <p>오르골처럼 작고 느린 곡이에요. 소리를 조금 줄이고 들어 주세요.</p>
         <p style="font-size:12px;color:#8f7a5e;margin-top:6px">아이폰은 무음 모드를 켜 두면 소리가 안 나요. 옆의 무음 스위치를 꺼 주세요.</p>
@@ -814,6 +829,75 @@ footer a{color:#c9b28f;}
   }
   document.getElementById('playBtn').addEventListener('click', play);
   document.getElementById('stopBtn').addEventListener('click', stop);
+}
+</script>
+<script>
+{
+  // 느린 우체통 (클로드): F장조, 4/4, 산책 박자. 멜로디·베이스·화음·가벼운 박자 소리
+  const midi = {D4:62,E4:64,F4:65,G4:67,A4:69,Bb4:70,C5:72,D5:74};
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const melody = [
+    ['A4',1],['C5',1],['C5',1],['A4',1], ['G4',1],['A4',1],['E4',2],
+    ['F4',1],['G4',1],['A4',1],['Bb4',1], ['A4',2],['G4',2],
+    ['A4',1],['C5',1],['D5',1],['C5',1], ['A4',1],['F4',1],['D4',2],
+    ['F4',1],['G4',1],['A4',1],['G4',1], ['G4',4],
+    ['D5',2],['C5',1],['A4',1], ['C5',2],['G4',2],
+    ['C5',1],['A4',1],['G4',1],['A4',1], ['A4',2],['D5',2],
+    ['D5',1],['C5',1],['Bb4',1],['A4',1], ['G4',1],['A4',1],['Bb4',1],['C5',1],
+    ['G4',2],['E4',2], ['F4',4]
+  ];
+  // 마디마다 화음 (근음, 3음, 5음의 MIDI 번호)
+  const F=[53,57,60], Am=[57,60,64], Bb=[58,62,65], C=[48,52,55], Dm=[50,53,57];
+  const chords = [F,Am,Bb,C,F,Dm,Bb,C, Bb,C,Am,Dm,Bb,C,C,F];
+  const beat = 0.6;
+  let ac = null, playing = false, timer = null;
+  function note(freq, t, dur, vol, type) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function tick(t, vol) {
+    const len = Math.floor(ac.sampleRate * 0.05);
+    const buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = 'highpass'; f.frequency.value = 5000; g.gain.value = vol;
+    s.buffer = buf; s.connect(f).connect(g).connect(ac.destination); s.start(t);
+  }
+  function play() {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { return; }
+    if (playing) return;
+    playing = true;
+    const t0 = ac.currentTime + 0.1;
+    let pos = 0;
+    melody.forEach(([n, b]) => {
+      note(hz(midi[n]), t0 + pos * beat, b * beat * 0.95, 0.16, 'triangle');
+      pos += b;
+    });
+    chords.forEach((ch, i) => {
+      const bar = t0 + i * 4 * beat;
+      note(hz(ch[0] - 12), bar, 2 * beat, 0.12, 'sine');
+      note(hz(ch[2] - 12), bar + 2 * beat, 2 * beat, 0.10, 'sine');
+      [1, 2, 3].forEach(k => {
+        ch.forEach(m => note(hz(m), bar + k * beat, beat * 0.5, 0.025, 'sine'));
+        tick(bar + k * beat + beat / 2, 0.04);
+      });
+    });
+    timer = setTimeout(() => { playing = false; }, (pos * beat + 1.5) * 1000);
+  }
+  function stop() {
+    clearTimeout(timer); playing = false;
+    if (ac) { ac.close(); ac = null; }
+  }
+  document.getElementById('mailPlayBtn').addEventListener('click', play);
+  document.getElementById('mailStopBtn').addEventListener('click', stop);
 }
 </script>
 </body>
