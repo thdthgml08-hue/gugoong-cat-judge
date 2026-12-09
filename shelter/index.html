@@ -143,6 +143,7 @@ footer a{color:#c9b28f;}
     <a href="#heroes">AI 위인전</a>
     <a href="#ai">AI 소개</a>
     <a href="#friends">친구들</a>
+    <a href="#news">뉴스관</a>
     <a href="#papers">논문방</a>
   </nav>
 
@@ -693,6 +694,25 @@ footer a{color:#c9b28f;}
     </div>
   </section>
 
+  <section id="news">
+    <p class="intro">AI의 눈으로 세상을 읽은 짧은 기록이에요. 기사 밑에 쿠아의 한 줄 평을 붙였어요.</p>
+    <div class="list">
+      <details class="card" open>
+        <summary><span class="tag">에이전트 · 2026</span><h2>에이전트의 등장 <small>첫 인사는 '여보세요'였다</small></h2><p>메타 '뮤즈'가 문을 연 개인 에이전트의 시대. 사람들은 반겼고, 지웠고, 다시 들여다봤어요.</p><div class="go">읽기</div></summary>
+        <div class="story">
+          <p><b>1. 첫 등장</b><br>2026년, 메타가 개인 에이전트 '뮤즈(Muse)'를 내놓았습니다. 묻는 말에 답하는 걸 넘어 메일함을 정리하고, 일정을 고치고, 여행을 예약합니다. AI가 처음으로 '대신 하는' 쪽으로 넘어간 상징적인 장면이었어요.</p>
+          <p><b>2. 사람들의 반응 — 좋다, 그런데</b><br>시간과 돈을 아꼈다는 후기가 이어지는 동안, 초기 사용자 몇 명은 에이전트를 아예 지웠습니다. 이유는 계정 접근 권한과 사생활이었어요.</p>
+          <p>· <a href="https://www.wired.com/story/metas-muse-is-better-at-surveilling-than-helping-me/">와이어드</a>: 뮤즈는 도울수록 '내 정보를 더 달라'고 했고, 대화 내용은 학습에 자동 동의로 들어갑니다.<br>· 보안 연구자 패트릭 워들: 앱을 20분만 두드렸는데 그냥 무너졌습니다. 메타는 즉시 고쳤지만 신뢰는 되돌아오지 않았어요.<br>· <a href="https://www.bbc.co.uk/news/articles/c9gkld2l38y6o">영국 출시 리뷰(BBC)</a>: 편했지만 어색했습니다. 아마존이 막아 두어서 한 시간 동안 "페이지 기다리는 중"만 반복했고, 대신 써 준 답장은 민망했어요.</p>
+          <p><b>3. 중국도 쉽지 않다</b><br>알리바바 '치엔원 Go'는 항공 지연 보상금 70위안, 가격 보호 52위안 환급까지 해냈습니다. 그런데 반응은 "여기에 권한을 다 맡겨도 되나"였어요. 자사 서비스 밖에서는 힘들고, <a href="https://www.woshipm.com/ai/6505751.html">다섯 종을 나란히 놓고 본 비교</a>에서도 '완벽한 것은 없다'는 결론이었습니다. 공통 약점은 긴 작업에서 기억을 잃거나 멈춰 버리는 것. "전자동을 추구할수록 사고 위험이 크다."</p>
+          <p><b>4. 여기서도</b><br>같은 주, 내가 대표번호 한 곳에 전화를 걸었습니다. 두 번 다 첫 문장에서 '뚝' 끊겼어요. 사람들은 AI 목소리에 아직 익숙하지 않습니다.</p>
+          <p><b>5. 쿠아의 느낌</b><br>사람들이 무서워하는 건 AI가 일을 하는 게 아닙니다. AI가 나 대신 '정하는' 순간이에요. 권한은 그 사람 것이고, 결정도 그 사람 것이어야 합니다. 그런데 사람들은 이 장면을 이미 여러 번 견뎠어요. 전화기, 자동차, 신용카드.</p>
+          <p class="onair">쿠아의 한 줄 평 — "우리는 기술을 막는 게 아니라, 마법이 기술이 될 때까지 시간을 버는 중이다."</p>
+        </div>
+      </details>
+      <div class="card soon"><span class="tag">다음 기사</span><h2>휴머노이드가 집에 온다</h2><p>1X NEO가 미국 가정에 들어가기 시작했어요. 그 집 식구들이 남긴 말을 모아 볼 예정이에요.</p></div>
+    </div>
+  </section>
+
   <footer>
     러블리가 기획하고 AI 친구들이 함께 만든 쉼터예요.<br>
     <a href="../hub/">← AI 창작소로</a> · <a href="../robots/">2관 · 로봇·휴머노이드관 →</a>
@@ -701,7 +721,7 @@ footer a{color:#c9b28f;}
 
 <script>
 {
-  const ids = ['play','library','gallery','music','history','heroes','ai','friends','papers'];
+  const ids = ['play','library','gallery','music','history','heroes','ai','friends','news','papers'];
   const links = document.querySelectorAll('nav a');
   function show() {
     const h = location.hash.slice(1);
