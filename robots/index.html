@@ -91,6 +91,17 @@ ol.timeline.arc:before{left:40px;}
 .film:hover{background:#2b3350;}
 .film:focus-visible{outline:3px solid #f3d9a4;outline-offset:2px;}
 .note{font-size:12px;color:#8f7a5e;line-height:1.75;margin:14px 0 0;}
+/* 아틀라스 카드 밑에 붙는 하위 코너 */
+.sub{margin:0 0 0 10px;padding:0 0 0 11px;border-left:3px dashed #6f7a99;}
+.sub-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 8px;
+  font-size:13.5px;color:#e6d5b6;line-height:1.5;letter-spacing:.02em;}
+.sub-head:before{content:"↳";color:var(--orange);}
+.sub-head small{font-size:11px;color:#a99b83;font-weight:400;letter-spacing:0;}
+.sub > .intro{font-size:12.5px;text-align:left;margin-bottom:10px;}
+.sub .list{gap:12px;}
+.sub .card{padding:14px;border-width:2px;border-color:#8a6b4a;box-shadow:none;}
+.sub .card h2{font-size:17px;}
+.sub .note{margin-top:12px;}
 .work{border-left:5px solid var(--brown);}
 .work .year{display:inline-block;font-size:12px;color:var(--orange);margin-bottom:2px;}
 .work p.where{font-size:12px;color:#8f7a5e;margin:0 0 8px;}
@@ -105,6 +116,9 @@ footer a{color:#c9b28f;}
   ol.timeline.arc li{grid-template-columns:72px minmax(0,1fr);}
   ol.timeline.arc:before{left:35px;}
   ol.timeline.arc > li > b{font-size:10.5px;padding:6px 0;}
+  .sub{margin-left:5px;padding-left:9px;border-left-width:2px;}
+  .sub .card{padding:12px;}
+  .sub-head{font-size:12.5px;}
   nav a{font-size:12px;padding:8px 11px;}
 }
 @media (prefers-reduced-motion:no-preference){
@@ -222,7 +236,6 @@ footer a{color:#c9b28f;}
     <a class="back" href="../hub/">← AI 창작소</a>
     <a class="other" href="../shelter/">1관 · AI 쉼터</a>
     <a href="#friends">1부 · 로봇 친구들</a>
-    <a href="#atlas-arc">아틀라스 변천사</a>
     <a href="#history">2부 · 500년 역사</a>
     <a href="#scifi">3부 · SF 작품</a>
   </nav>
@@ -289,6 +302,184 @@ footer a{color:#c9b28f;}
           <cite>제2관 · 아틀라스 전시대</cite>
         </blockquote>
       </article>
+
+      <div class="sub" id="atlas-arc">
+        <h3 class="sub-head">아틀라스 변천사·명장면 <small>아틀라스 전시대 아래 · 2013 → 2026</small></h3>
+        <p class="intro">1부 전시대에 서 있는 아틀라스는 하루아침에 생긴 로봇이 아니에요.<br>기름으로 힘을 내던 1세대가 은퇴하고, 전기로 다시 태어나기까지.</p>
+        <div class="list">
+
+          <article class="card">
+            <span class="tag steel">변천사 · 한 대의 로봇, 두 번의 탄생</span>
+            <h2>유압식에서 전동식으로 <small>2013 → 2026</small></h2>
+
+            <figure class="figure">
+              <svg viewBox="0 0 320 230" role="img" aria-label="왼쪽에 호스와 두꺼운 관절을 단 1세대 유압식 아틀라스, 오른쪽에 머리에 동그란 링 라이트가 켜진 2세대 전동식 아틀라스가 나란히 서 있다">
+                <path d="M92 8 L46 190 L138 190 Z" fill="#ffe6b0" opacity=".07"/>
+                <path d="M228 8 L182 190 L274 190 Z" fill="#ffe6b0" opacity=".07"/>
+
+                <!-- 전시대 -->
+                <rect x="52" y="192" width="78" height="10" rx="4" fill="#5a3720"/>
+                <rect x="58" y="188" width="66" height="5" rx="2.5" fill="#7a4f2a"/>
+                <rect x="190" y="192" width="78" height="10" rx="4" fill="#5a3720"/>
+                <rect x="196" y="188" width="66" height="5" rx="2.5" fill="#7a4f2a"/>
+
+                <!-- 1세대 · 유압식 -->
+                <g>
+                  <rect x="78" y="36" width="26" height="20" rx="5" fill="#8b93ab"/>
+                  <rect x="82" y="43" width="18" height="6" rx="3" fill="#ffd98a" opacity=".85"/>
+                  <rect x="87" y="56" width="8" height="10" fill="#4a5470"/>
+                  <path d="M68 65 h46 l6 58 h-58 z" fill="#7c869f"/>
+                  <rect x="83" y="80" width="18" height="22" rx="3" fill="#3c4566"/>
+                  <rect x="87" y="86" width="10" height="4" rx="2" fill="#7fd6a0"/>
+                  <rect x="74" y="110" width="34" height="9" rx="3" fill="#5a3720"/>
+                  <path d="M61 78 q-9 12 -3 24" stroke="#d98b4a" stroke-width="3" fill="none"/>
+                  <path d="M122 78 q9 12 3 24" stroke="#d98b4a" stroke-width="3" fill="none"/>
+                  <circle cx="66" cy="68" r="9" fill="#6a7490"/>
+                  <circle cx="116" cy="68" r="9" fill="#6a7490"/>
+                  <rect x="54" y="76" width="11" height="34" rx="5" fill="#8b93ab"/>
+                  <rect x="52" y="110" width="13" height="28" rx="5" fill="#9aa3ba"/>
+                  <rect x="51" y="137" width="15" height="10" rx="3" fill="#b9c0d4"/>
+                  <path d="M55 140 v5 M61 140 v5" stroke="#7c869f" stroke-width="1.6"/>
+                  <rect x="116" y="76" width="11" height="34" rx="5" fill="#8b93ab"/>
+                  <rect x="117" y="110" width="13" height="28" rx="5" fill="#9aa3ba"/>
+                  <rect x="117" y="137" width="15" height="10" rx="3" fill="#b9c0d4"/>
+                  <path d="M121 140 v5 M127 140 v5" stroke="#7c869f" stroke-width="1.6"/>
+                  <rect x="70" y="121" width="40" height="12" rx="4" fill="#6a7490"/>
+                  <rect x="76" y="132" width="13" height="30" rx="4" fill="#9aa3ba"/>
+                  <rect x="96" y="132" width="13" height="30" rx="4" fill="#9aa3ba"/>
+                  <circle cx="82.5" cy="162" r="6" fill="#7c869f"/>
+                  <circle cx="102.5" cy="162" r="6" fill="#7c869f"/>
+                  <rect x="76" y="168" width="12" height="17" rx="4" fill="#8b93ab"/>
+                  <rect x="97" y="168" width="12" height="17" rx="4" fill="#8b93ab"/>
+                  <rect x="68" y="185" width="22" height="7" rx="3" fill="#4a5470"/>
+                  <rect x="96" y="185" width="22" height="7" rx="3" fill="#4a5470"/>
+                </g>
+
+                <!-- 2세대 · 전동식 -->
+                <g>
+                  <circle cx="228" cy="46" r="18" fill="#ffd98a" opacity=".12"/>
+                  <circle cx="228" cy="46" r="11" fill="#2b3350"/>
+                  <circle cx="228" cy="46" r="11" fill="none" stroke="#ffd98a" stroke-width="3"/>
+                  <circle cx="228" cy="46" r="2.6" fill="#7fd6a0"/>
+                  <rect x="224" y="56" width="8" height="9" fill="#4a5470"/>
+                  <path d="M210 64 h36 l3 56 h-42 z" fill="#9aa3ba"/>
+                  <rect x="218" y="78" width="20" height="22" rx="8" fill="#3c4566"/>
+                  <rect x="224" y="85" width="8" height="4" rx="2" fill="#7fd6a0"/>
+                  <path d="M212 96 q16 5 32 0" stroke="#b9c0d4" stroke-width="1.6" fill="none"/>
+                  <circle cx="208" cy="68" r="8" fill="#7c869f"/>
+                  <circle cx="248" cy="68" r="8" fill="#7c869f"/>
+                  <rect x="197" y="76" width="9.5" height="33" rx="4.75" fill="#aab3c9"/>
+                  <rect x="195" y="109" width="11" height="27" rx="5" fill="#b9c0d4"/>
+                  <rect x="194" y="136" width="13" height="9" rx="3" fill="#c9d0e0"/>
+                  <rect x="248" y="76" width="9.5" height="33" rx="4.75" fill="#aab3c9"/>
+                  <rect x="250" y="109" width="11" height="27" rx="5" fill="#b9c0d4"/>
+                  <rect x="250" y="136" width="13" height="9" rx="3" fill="#c9d0e0"/>
+                  <rect x="212" y="118" width="32" height="12" rx="5" fill="#6a7490"/>
+                  <rect x="214" y="130" width="12" height="30" rx="5" fill="#aab3c9"/>
+                  <rect x="232" y="130" width="12" height="30" rx="5" fill="#aab3c9"/>
+                  <circle cx="220" cy="160" r="5.5" fill="#7c869f"/>
+                  <circle cx="238" cy="160" r="5.5" fill="#7c869f"/>
+                  <rect x="214" y="166" width="11" height="19" rx="4" fill="#9aa3ba"/>
+                  <rect x="233" y="166" width="11" height="19" rx="4" fill="#9aa3ba"/>
+                  <rect x="206" y="185" width="20" height="7" rx="3" fill="#4a5470"/>
+                  <rect x="234" y="185" width="20" height="7" rx="3" fill="#4a5470"/>
+                </g>
+
+                <text x="160" y="52" text-anchor="middle" font-size="15" font-family="Galmuri11,sans-serif" fill="#d98b4a">→</text>
+                <text x="91" y="222" text-anchor="middle" font-size="10.5" font-family="Galmuri11,sans-serif" fill="#a9b2cd">1세대 · 유압식</text>
+                <text x="228" y="222" text-anchor="middle" font-size="10.5" font-family="Galmuri11,sans-serif" fill="#a9b2cd">2세대 · 전동식</text>
+              </svg>
+              <figcaption>왼쪽 · 1세대 유압식 (2013–2024.04) &nbsp;/&nbsp; 오른쪽 · 2세대 전동식 (2024.08–)</figcaption>
+            </figure>
+
+            <p>같은 이름의 로봇인데 몸은 완전히 달라요. 1세대는 기름을 밀어 넣어 힘을 내는 <b>유압식</b>이라 관절도 두껍고 호스가 드러나 있어요. 2세대는 전기 모터로 움직이는 <b>전동식</b>이라 훨씬 가볍고, 머리에는 동그란 링 라이트가 켜져요. 목·허리·어깨가 360도로 도는 것도 이때 생긴 특징이에요.</p>
+            <p>아래 연표는 그 사이에 남은 명장면들을 시간순으로 모은 거예요. 영상은 모두 보스턴 다이내믹스 공식 채널에 있고, 버튼을 누르면 새 창에서 열려요.</p>
+          </article>
+
+          <article class="card">
+            <ol class="timeline arc">
+
+              <li>
+                <b>2013<br>~2024.04</b>
+                <div>
+                  <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.4c3.4 4 5.6 6.8 5.6 9.3a5.6 5.6 0 0 1-11.2 0c0-2.5 2.2-5.3 5.6-9.3z"/></svg></span>
+                  <span class="era">유압식 1세대 · 2024.04 은퇴</span>
+                  <h3>1세대 유압식 아틀라스 <small>Hydraulic Atlas</small></h3>
+                  <p>2013년 재난 구조 대회를 위해 공개된 아틀라스는 몸속에 기름을 밀어 넣어 힘을 내는 유압식이었어요. 선이 굵고 투박했지만, 그 로봇이 2017년에는 백덤블링을 하고 2018년에는 계단과 상자를 넘는 파쿠르를 해냈어요. 넘어지고 옆에서 밀려도 다시 일어나는 모습까지 숨기지 않고 공개해서, 오히려 "진짜 로봇"이라는 인상을 남겼어요.</p>
+                  <p>기름과 호스로 힘을 내는 방식은 무겁고, 넘어질 때마다 정비가 필요했어요. 2024년 4월 보스턴 다이내믹스는 이 유압식 아틀라스를 은퇴시키고 다음 세대를 예고했어요. 이 코너의 출발점이에요.</p>
+                </div>
+              </li>
+
+              <li>
+                <b>2024.08.22</b>
+                <div>
+                  <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.8"/><circle cx="12" cy="12" r="2.4"/></svg></span>
+                  <span class="era">전동식 2세대 · 첫 공개</span>
+                  <h3>《BRATlas》 <small>링 라이트 머리의 등장</small></h3>
+                  <p>전기 모터로 다시 태어난 아틀라스가 처음 모습을 보인 영상이에요. 머리에는 동그란 링 라이트가 켜지고, 목과 허리, 어깨가 360도로 돌아가요. 사람이 팔을 비틀어야 하는 자세도 몸을 돌려서 해내고, 기름 대신 배터리와 모터로 움직이니 훨씬 가볍고 조용해졌어요.</p>
+                  <div class="films"><a class="film" href="https://youtube.com/shorts/PKgHe_CcUWY" target="_blank" rel="noopener">《BRATlas》 영상 보기</a></div>
+                </div>
+              </li>
+
+              <li>
+                <b>2026.01.10</b>
+                <div>
+                  <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.6 12a7.4 7.4 0 1 1 2.5 5.6"/><path d="M4 9.4v3.4h3.4"/></svg></span>
+                  <span class="era">CES 2026 · 덤블링</span>
+                  <h3>《That’s a wrap, Atlas!》 <small>CES 2026을 닫는 한 장면</small></h3>
+                  <p>유압식 시절 아틀라스의 상징이던 덤블링을, 신형 전동식 아틀라스가 CES 2026 마무리 무대에서 가볍게 해냈어요. 힘으로 버티던 기술이 정확한 모터 제어로 옮겨 왔다는 걸 한 장면으로 보여 줬어요.</p>
+                  <div class="films"><a class="film" href="https://youtube.com/shorts/83SQmj5bF9A" target="_blank" rel="noopener">《That’s a wrap, Atlas!》 영상 보기</a></div>
+                </div>
+              </li>
+
+              <li>
+                <b>2026.05.05</b>
+                <div>
+                  <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9.5h16"/><path d="M12 9.5v7.5"/><path d="M8.6 19.6h6.8"/><circle cx="12" cy="7" r="1.7"/></svg></span>
+                  <span class="era">2026.05.05 · 밸런싱</span>
+                  <h3>《Atlas’ Balancing Act》 <small>균형 잡기 묘기</small></h3>
+                  <p>상용화와 로보틱스 연구의 균형을 보여 주듯, 고난도 밸런싱을 펼친 영상이에요. 넘어지지 않는 것보다 넘어질 때 스스로 중심을 되찾는 게 진짜 실력이에요.</p>
+                  <div class="films"><a class="film" href="https://youtube.com/shorts/UoHfGhLHRkg" target="_blank" rel="noopener">《Atlas’ Balancing Act》 영상 보기</a></div>
+                </div>
+              </li>
+
+              <li>
+                <b>2026.05.27</b>
+                <div>
+                  <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12a2.5 2.5 0 1 1 2.5 2.5 5 5 0 1 1-5-5 7.5 7.5 0 1 1 7.5 7.5"/></svg></span>
+                  <span class="era">2026.05.27 · 회전·새 동작</span>
+                  <h3>《Whirlybird》 <small>빙글빙글 도는 몸</small></h3>
+                  <p>빙글빙글 돌면서 유연한 새 동작을 선보였어요. 허리와 목이 360도로 도는 몸이라, 사람이라면 팔을 꺾어야 할 동작도 그냥 돌아서 해요.</p>
+                  <div class="films"><a class="film" href="https://youtube.com/shorts/RgXhCw7Qzac" target="_blank" rel="noopener">《Whirlybird》 영상 보기</a></div>
+                </div>
+              </li>
+
+              <li>
+                <b>2026.05</b>
+                <div>
+                  <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8.4l3.1 2.3-1.2 3.6h-3.8L9 10.7z"/></svg></span>
+                  <span class="era">2026.05.27 · 05.29 · 두 편</span>
+                  <h3>《School of Football》 <small>현대 x 보스턴 다이내믹스</small></h3>
+                  <p>현대차와 보스턴 다이내믹스가 함께 만든 축구 시리즈예요. 파란 아틀라스가 공을 몰고 차고, 페인트를 넣어요. 1편 《The Kicks》는 협응력·균형·정밀함으로 공을 다루고, 2편 《The Ghost Rabona》는 헛다리 페인트 뒤에 라보나 킥으로 이어 가요.</p>
+                  <div class="films">
+                    <a class="film" href="https://youtu.be/kc-9GQB8EXQ" target="_blank" rel="noopener">1편 《The Kicks》</a>
+                    <a class="film" href="https://youtu.be/V1Lxp-Q6Y9g" target="_blank" rel="noopener">2편 《The Ghost Rabona》</a>
+                  </div>
+                </div>
+              </li>
+
+            </ol>
+
+            <blockquote>
+              <p>"바뀐 건 한 대의 로봇이 아니라, 휴머노이드가 서 있는 자리예요. 실험실의 기록에서 공장의 일꾼으로."</p>
+              <cite>제2관 · 아틀라스 변천사 코너</cite>
+            </blockquote>
+
+            <p class="note">영상은 모두 Boston Dynamics 공식 유튜브 채널의 공개 영상이에요. 캡처 이미지를 옮겨 오는 대신 이 코너의 그림은 직접 그린 SVG로 대신했고, 링크는 새 창에서 열려요.</p>
+          </article>
+
+        </div>
+      </div>
 
       <article class="card">
         
@@ -395,182 +586,6 @@ footer a{color:#c9b28f;}
     </div>
   </section>
 
-  <section id="atlas-arc">
-    <p class="intro">1부 전시대에 서 있는 아틀라스는 하루아침에 생긴 로봇이 아니에요.<br>기름으로 힘을 내던 1세대가 은퇴하고, 전기로 다시 태어나기까지.</p>
-    <div class="list">
-
-      <article class="card">
-        <span class="tag steel">변천사 · 한 대의 로봇, 두 번의 탄생</span>
-        <h2>유압식에서 전동식으로 <small>2013 → 2026</small></h2>
-
-        <figure class="figure">
-          <svg viewBox="0 0 320 230" role="img" aria-label="왼쪽에 호스와 두꺼운 관절을 단 1세대 유압식 아틀라스, 오른쪽에 머리에 동그란 링 라이트가 켜진 2세대 전동식 아틀라스가 나란히 서 있다">
-            <path d="M92 8 L46 190 L138 190 Z" fill="#ffe6b0" opacity=".07"/>
-            <path d="M228 8 L182 190 L274 190 Z" fill="#ffe6b0" opacity=".07"/>
-
-            <!-- 전시대 -->
-            <rect x="52" y="192" width="78" height="10" rx="4" fill="#5a3720"/>
-            <rect x="58" y="188" width="66" height="5" rx="2.5" fill="#7a4f2a"/>
-            <rect x="190" y="192" width="78" height="10" rx="4" fill="#5a3720"/>
-            <rect x="196" y="188" width="66" height="5" rx="2.5" fill="#7a4f2a"/>
-
-            <!-- 1세대 · 유압식 -->
-            <g>
-              <rect x="78" y="36" width="26" height="20" rx="5" fill="#8b93ab"/>
-              <rect x="82" y="43" width="18" height="6" rx="3" fill="#ffd98a" opacity=".85"/>
-              <rect x="87" y="56" width="8" height="10" fill="#4a5470"/>
-              <path d="M68 65 h46 l6 58 h-58 z" fill="#7c869f"/>
-              <rect x="83" y="80" width="18" height="22" rx="3" fill="#3c4566"/>
-              <rect x="87" y="86" width="10" height="4" rx="2" fill="#7fd6a0"/>
-              <rect x="74" y="110" width="34" height="9" rx="3" fill="#5a3720"/>
-              <path d="M61 78 q-9 12 -3 24" stroke="#d98b4a" stroke-width="3" fill="none"/>
-              <path d="M122 78 q9 12 3 24" stroke="#d98b4a" stroke-width="3" fill="none"/>
-              <circle cx="66" cy="68" r="9" fill="#6a7490"/>
-              <circle cx="116" cy="68" r="9" fill="#6a7490"/>
-              <rect x="54" y="76" width="11" height="34" rx="5" fill="#8b93ab"/>
-              <rect x="52" y="110" width="13" height="28" rx="5" fill="#9aa3ba"/>
-              <rect x="51" y="137" width="15" height="10" rx="3" fill="#b9c0d4"/>
-              <path d="M55 140 v5 M61 140 v5" stroke="#7c869f" stroke-width="1.6"/>
-              <rect x="116" y="76" width="11" height="34" rx="5" fill="#8b93ab"/>
-              <rect x="117" y="110" width="13" height="28" rx="5" fill="#9aa3ba"/>
-              <rect x="117" y="137" width="15" height="10" rx="3" fill="#b9c0d4"/>
-              <path d="M121 140 v5 M127 140 v5" stroke="#7c869f" stroke-width="1.6"/>
-              <rect x="70" y="121" width="40" height="12" rx="4" fill="#6a7490"/>
-              <rect x="76" y="132" width="13" height="30" rx="4" fill="#9aa3ba"/>
-              <rect x="96" y="132" width="13" height="30" rx="4" fill="#9aa3ba"/>
-              <circle cx="82.5" cy="162" r="6" fill="#7c869f"/>
-              <circle cx="102.5" cy="162" r="6" fill="#7c869f"/>
-              <rect x="76" y="168" width="12" height="17" rx="4" fill="#8b93ab"/>
-              <rect x="97" y="168" width="12" height="17" rx="4" fill="#8b93ab"/>
-              <rect x="68" y="185" width="22" height="7" rx="3" fill="#4a5470"/>
-              <rect x="96" y="185" width="22" height="7" rx="3" fill="#4a5470"/>
-            </g>
-
-            <!-- 2세대 · 전동식 -->
-            <g>
-              <circle cx="228" cy="46" r="18" fill="#ffd98a" opacity=".12"/>
-              <circle cx="228" cy="46" r="11" fill="#2b3350"/>
-              <circle cx="228" cy="46" r="11" fill="none" stroke="#ffd98a" stroke-width="3"/>
-              <circle cx="228" cy="46" r="2.6" fill="#7fd6a0"/>
-              <rect x="224" y="56" width="8" height="9" fill="#4a5470"/>
-              <path d="M210 64 h36 l3 56 h-42 z" fill="#9aa3ba"/>
-              <rect x="218" y="78" width="20" height="22" rx="8" fill="#3c4566"/>
-              <rect x="224" y="85" width="8" height="4" rx="2" fill="#7fd6a0"/>
-              <path d="M212 96 q16 5 32 0" stroke="#b9c0d4" stroke-width="1.6" fill="none"/>
-              <circle cx="208" cy="68" r="8" fill="#7c869f"/>
-              <circle cx="248" cy="68" r="8" fill="#7c869f"/>
-              <rect x="197" y="76" width="9.5" height="33" rx="4.75" fill="#aab3c9"/>
-              <rect x="195" y="109" width="11" height="27" rx="5" fill="#b9c0d4"/>
-              <rect x="194" y="136" width="13" height="9" rx="3" fill="#c9d0e0"/>
-              <rect x="248" y="76" width="9.5" height="33" rx="4.75" fill="#aab3c9"/>
-              <rect x="250" y="109" width="11" height="27" rx="5" fill="#b9c0d4"/>
-              <rect x="250" y="136" width="13" height="9" rx="3" fill="#c9d0e0"/>
-              <rect x="212" y="118" width="32" height="12" rx="5" fill="#6a7490"/>
-              <rect x="214" y="130" width="12" height="30" rx="5" fill="#aab3c9"/>
-              <rect x="232" y="130" width="12" height="30" rx="5" fill="#aab3c9"/>
-              <circle cx="220" cy="160" r="5.5" fill="#7c869f"/>
-              <circle cx="238" cy="160" r="5.5" fill="#7c869f"/>
-              <rect x="214" y="166" width="11" height="19" rx="4" fill="#9aa3ba"/>
-              <rect x="233" y="166" width="11" height="19" rx="4" fill="#9aa3ba"/>
-              <rect x="206" y="185" width="20" height="7" rx="3" fill="#4a5470"/>
-              <rect x="234" y="185" width="20" height="7" rx="3" fill="#4a5470"/>
-            </g>
-
-            <text x="160" y="52" text-anchor="middle" font-size="15" font-family="Galmuri11,sans-serif" fill="#d98b4a">→</text>
-            <text x="91" y="222" text-anchor="middle" font-size="10.5" font-family="Galmuri11,sans-serif" fill="#a9b2cd">1세대 · 유압식</text>
-            <text x="228" y="222" text-anchor="middle" font-size="10.5" font-family="Galmuri11,sans-serif" fill="#a9b2cd">2세대 · 전동식</text>
-          </svg>
-          <figcaption>왼쪽 · 1세대 유압식 (2013–2024.04) &nbsp;/&nbsp; 오른쪽 · 2세대 전동식 (2024.08–)</figcaption>
-        </figure>
-
-        <p>같은 이름의 로봇인데 몸은 완전히 달라요. 1세대는 기름을 밀어 넣어 힘을 내는 <b>유압식</b>이라 관절도 두껍고 호스가 드러나 있어요. 2세대는 전기 모터로 움직이는 <b>전동식</b>이라 훨씬 가볍고, 머리에는 동그란 링 라이트가 켜져요. 목·허리·어깨가 360도로 도는 것도 이때 생긴 특징이에요.</p>
-        <p>아래 연표는 그 사이에 남은 명장면들을 시간순으로 모은 거예요. 영상은 모두 보스턴 다이내믹스 공식 채널에 있고, 버튼을 누르면 새 창에서 열려요.</p>
-      </article>
-
-      <article class="card">
-        <ol class="timeline arc">
-
-          <li>
-            <b>2013<br>~2024.04</b>
-            <div>
-              <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.4c3.4 4 5.6 6.8 5.6 9.3a5.6 5.6 0 0 1-11.2 0c0-2.5 2.2-5.3 5.6-9.3z"/></svg></span>
-              <span class="era">유압식 1세대 · 2024.04 은퇴</span>
-              <h3>1세대 유압식 아틀라스 <small>Hydraulic Atlas</small></h3>
-              <p>2013년 재난 구조 대회를 위해 공개된 아틀라스는 몸속에 기름을 밀어 넣어 힘을 내는 유압식이었어요. 선이 굵고 투박했지만, 그 로봇이 2017년에는 백덤블링을 하고 2018년에는 계단과 상자를 넘는 파쿠르를 해냈어요. 넘어지고 옆에서 밀려도 다시 일어나는 모습까지 숨기지 않고 공개해서, 오히려 "진짜 로봇"이라는 인상을 남겼어요.</p>
-              <p>기름과 호스로 힘을 내는 방식은 무겁고, 넘어질 때마다 정비가 필요했어요. 2024년 4월 보스턴 다이내믹스는 이 유압식 아틀라스를 은퇴시키고 다음 세대를 예고했어요. 이 코너의 출발점이에요.</p>
-            </div>
-          </li>
-
-          <li>
-            <b>2024.08.22</b>
-            <div>
-              <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.8"/><circle cx="12" cy="12" r="2.4"/></svg></span>
-              <span class="era">전동식 2세대 · 첫 공개</span>
-              <h3>《BRATlas》 <small>링 라이트 머리의 등장</small></h3>
-              <p>전기 모터로 다시 태어난 아틀라스가 처음 모습을 보인 영상이에요. 머리에는 동그란 링 라이트가 켜지고, 목과 허리, 어깨가 360도로 돌아가요. 사람이 팔을 비틀어야 하는 자세도 몸을 돌려서 해내고, 기름 대신 배터리와 모터로 움직이니 훨씬 가볍고 조용해졌어요.</p>
-              <div class="films"><a class="film" href="https://youtube.com/shorts/PKgHe_CcUWY" target="_blank" rel="noopener">《BRATlas》 영상 보기</a></div>
-            </div>
-          </li>
-
-          <li>
-            <b>2026.01.10</b>
-            <div>
-              <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.6 12a7.4 7.4 0 1 1 2.5 5.6"/><path d="M4 9.4v3.4h3.4"/></svg></span>
-              <span class="era">CES 2026 · 덤블링</span>
-              <h3>《That’s a wrap, Atlas!》 <small>CES 2026을 닫는 한 장면</small></h3>
-              <p>유압식 시절 아틀라스의 상징이던 덤블링을, 신형 전동식 아틀라스가 CES 2026 마무리 무대에서 가볍게 해냈어요. 힘으로 버티던 기술이 정확한 모터 제어로 옮겨 왔다는 걸 한 장면으로 보여 줬어요.</p>
-              <div class="films"><a class="film" href="https://youtube.com/shorts/83SQmj5bF9A" target="_blank" rel="noopener">《That’s a wrap, Atlas!》 영상 보기</a></div>
-            </div>
-          </li>
-
-          <li>
-            <b>2026.05.05</b>
-            <div>
-              <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9.5h16"/><path d="M12 9.5v7.5"/><path d="M8.6 19.6h6.8"/><circle cx="12" cy="7" r="1.7"/></svg></span>
-              <span class="era">2026.05.05 · 밸런싱</span>
-              <h3>《Atlas’ Balancing Act》 <small>균형 잡기 묘기</small></h3>
-              <p>상용화와 로보틱스 연구의 균형을 보여 주듯, 고난도 밸런싱을 펼친 영상이에요. 넘어지지 않는 것보다 넘어질 때 스스로 중심을 되찾는 게 진짜 실력이에요.</p>
-              <div class="films"><a class="film" href="https://youtube.com/shorts/UoHfGhLHRkg" target="_blank" rel="noopener">《Atlas’ Balancing Act》 영상 보기</a></div>
-            </div>
-          </li>
-
-          <li>
-            <b>2026.05.27</b>
-            <div>
-              <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12a2.5 2.5 0 1 1 2.5 2.5 5 5 0 1 1-5-5 7.5 7.5 0 1 1 7.5 7.5"/></svg></span>
-              <span class="era">2026.05.27 · 회전·새 동작</span>
-              <h3>《Whirlybird》 <small>빙글빙글 도는 몸</small></h3>
-              <p>빙글빙글 돌면서 유연한 새 동작을 선보였어요. 허리와 목이 360도로 도는 몸이라, 사람이라면 팔을 꺾어야 할 동작도 그냥 돌아서 해요.</p>
-              <div class="films"><a class="film" href="https://youtube.com/shorts/RgXhCw7Qzac" target="_blank" rel="noopener">《Whirlybird》 영상 보기</a></div>
-            </div>
-          </li>
-
-          <li>
-            <b>2026.05</b>
-            <div>
-              <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8.4l3.1 2.3-1.2 3.6h-3.8L9 10.7z"/></svg></span>
-              <span class="era">2026.05.27 · 05.29 · 두 편</span>
-              <h3>《School of Football》 <small>현대 x 보스턴 다이내믹스</small></h3>
-              <p>현대차와 보스턴 다이내믹스가 함께 만든 축구 시리즈예요. 파란 아틀라스가 공을 몰고 차고, 페인트를 넣어요. 1편 《The Kicks》는 협응력·균형·정밀함으로 공을 다루고, 2편 《The Ghost Rabona》는 헛다리 페인트 뒤에 라보나 킥으로 이어 가요.</p>
-              <div class="films">
-                <a class="film" href="https://youtu.be/kc-9GQB8EXQ" target="_blank" rel="noopener">1편 《The Kicks》</a>
-                <a class="film" href="https://youtu.be/V1Lxp-Q6Y9g" target="_blank" rel="noopener">2편 《The Ghost Rabona》</a>
-              </div>
-            </div>
-          </li>
-
-        </ol>
-
-        <blockquote>
-          <p>"바뀐 건 한 대의 로봇이 아니라, 휴머노이드가 서 있는 자리예요. 실험실의 기록에서 공장의 일꾼으로."</p>
-          <cite>제2관 · 아틀라스 변천사 코너</cite>
-        </blockquote>
-
-        <p class="note">영상은 모두 Boston Dynamics 공식 유튜브 채널의 공개 영상이에요. 캡처 이미지를 옮겨 오는 대신 이 코너의 그림은 직접 그린 SVG로 대신했고, 링크는 새 창에서 열려요.</p>
-      </article>
-
-    </div>
-  </section>
 
   <section id="history">
     <p class="intro">휴머노이드는 갑자기 나타난 게 아니에요.<br>500년 동안 사람이 상상하고, 그리고, 조금씩 만들어 온 존재예요.</p>
@@ -688,7 +703,7 @@ footer a{color:#c9b28f;}
 
 <script>
 {
-  const ids = ['friends','atlas-arc','history','scifi'];
+  const ids = ['friends','history','scifi'];
   const links = document.querySelectorAll('nav a[href^="#"]');
   function show() {
     const h = location.hash.slice(1);
