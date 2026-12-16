@@ -27,6 +27,8 @@
   var sheet = document.getElementById("reportSheet");
   var sheetBody = document.getElementById("reportSheetBody");
   var chips = Array.prototype.slice.call(document.querySelectorAll("#quickstart .chip"));
+  var photoBtn = document.getElementById("photoBtn");
+  var photoInput = document.getElementById("photoInput");
 
   var ASSET = "../assets/icon-180.png";
 
@@ -348,6 +350,11 @@
 
   function judgeText(text, block, done) {
     if (!API_URL || !window.fetch) { done(analyze(text), false); return; }
+    judgeRequest({ text: text }, block, function (a) { done(a || analyze(text), !!a); });
+  }
+
+  /* 서버에 물어본다. 실패하면 done(null) */
+  function judgeRequest(payload, block, done) {
     var wait = block.appendChild(dim("구공이가 문자를 꼼꼼히 냄새 맡는 중…"));
     scrollDown();
     var ctrl = window.AbortController ? new AbortController() : null;
@@ -355,7 +362,7 @@
     fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text }),
+      body: JSON.stringify(payload),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
       return res.json().then(function (body) { return { ok: res.ok, body: body }; });
@@ -364,15 +371,104 @@
       if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
       var b = r.body || {};
       if (r.ok && AI_TITLES[b.level] && b.reasons && b.reasons.length) {
-        done({ level: b.level, title: b.title || AI_TITLES[b.level], reasons: b.reasons }, true);
+        done({ level: b.level, title: b.title || AI_TITLES[b.level], reasons: b.reasons });
         return;
       }
-      if (b.error === "daily_limit") block.appendChild(dim("오늘 AI 판별 횟수를 다 썼어. 대신 기본 규칙으로 볼게."));
-      done(analyze(text), false);
+      if (b.error === "daily_limit") block.appendChild(dim("오늘 AI 판별 횟수를 다 썼어."));
+      done(null);
     }).catch(function () {
       clearTimeout(timer);
       if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
-      done(analyze(text), false);
+      done(null);
+    });
+  }
+
+  /* ───────────────────────── 문자 사진(캡처) ───────────────────────── */
+
+  /* 사진을 긴 변 1600px 이하 JPEG로 줄인다. done(dataUrl) 또는 done(null) */
+  function shrinkPhoto(file, done) {
+    if (!file || !/^image\//.test(file.type)) { done(null); return; }
+    var reader = new FileReader();
+    reader.onerror = function () { done(null); };
+    reader.onload = function () {
+      var img = new Image();
+      img.onerror = function () { done(null); };
+      img.onload = function () {
+        var max = 1600;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        try { done(c.toDataURL("image/jpeg", 0.85)); } catch (e) { done(null); }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function addUserPhoto(dataUrl) {
+    var row = document.createElement("div");
+    row.className = "row user";
+    var bubble = document.createElement("div");
+    bubble.className = "bubble photo";
+    var img = document.createElement("img");
+    img.className = "shot";
+    img.alt = "올린 문자 사진";
+    img.src = dataUrl;
+    img.onload = scrollDown;
+    bubble.appendChild(img);
+    row.appendChild(bubble);
+    chat.appendChild(row);
+    scrollDown();
+  }
+
+  function flowPhotoVerdict(dataUrl) {
+    clearPending();
+    if (!API_URL || !window.fetch) {
+      addBot([
+        "사진 잘 받았어! 그런데 사진 속 글자를 읽는 건 **AI가 켜진 뒤에** 할 수 있어. 지금은 데모라서 아직 못 읽어.",
+        "대신 문자를 **길게 꾹 눌러서 복사**한 다음, 아래 칸에 붙여넣어 줄래? 그럼 바로 같이 볼게."
+      ]);
+      return;
+    }
+    var block = addBot([
+      "사진 속 문자를 같이 볼게. 링크는 내가 열지 않고 모양만 볼 테니까 걱정 마."
+    ]);
+    judgeRequest({ image: { media_type: "image/jpeg", data: dataUrl.split(",")[1] } }, block, function (a) {
+      if (!a) {
+        block.appendChild(dim("사진을 잘 못 읽었어. 문자를 길게 눌러 복사해서 붙여넣어 주면 바로 볼게."));
+        scrollDown();
+        return;
+      }
+      block.appendChild(riskCard(a.level, a.title, a.reasons, GUIDE_OFFICIAL));
+      verdictChoices(block);
+      scrollDown();
+    });
+  }
+
+  function pickPhoto() {
+    if (!photoInput) return;
+    photoInput.value = "";
+    photoInput.click();
+  }
+
+  if (photoBtn) photoBtn.addEventListener("click", pickPhoto);
+  if (photoInput) {
+    photoInput.addEventListener("change", function () {
+      var file = photoInput.files && photoInput.files[0];
+      if (!file) return;
+      shrinkPhoto(file, function (dataUrl) {
+        if (!dataUrl) {
+          addBot(["앗, 그 파일은 사진으로 못 열었어. 문자 화면을 캡처한 사진으로 다시 올려 줄래?"]);
+          return;
+        }
+        addUserPhoto(dataUrl);
+        flowPhotoVerdict(dataUrl);
+      });
     });
   }
 
@@ -1253,6 +1349,7 @@
 
   chips.forEach(function (chip) {
     chip.addEventListener("click", function () {
+      if (chip.getAttribute("data-action") === "photo") { pickPhoto(); return; }
       clearPending();
       send(chip.textContent.trim());
     });

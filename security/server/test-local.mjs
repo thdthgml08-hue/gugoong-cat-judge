@@ -7,7 +7,7 @@ const fake = {
     return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ level: "위험", title: "택배를 사칭한 문자 같아", reasons: ["a", "b", "c"] }) }] };
   } } }
 };
-const r = await judge("[CJ] 주소 오류 http://bit.ly/x", "k", fake);
+const r = await judge({ text: "[CJ] 주소 오류 http://bit.ly/x" }, "k", fake);
 console.log("judge:", r.level, r.reasons.length, fake.last.model, fake.last.output_config.effort);
 
 const env = { ALLOWED_ORIGINS: "https://thdthgml08-hue.github.io" };
@@ -17,3 +17,9 @@ console.log("empty:", (await worker.fetch(mk(env.ALLOWED_ORIGINS, { text: "" }),
 console.log("too long:", (await worker.fetch(mk(env.ALLOWED_ORIGINS, { text: "가".repeat(2001) }), env)).status);
 const pre = await worker.fetch(new Request("https://w/api/check", { method: "OPTIONS", headers: { Origin: env.ALLOWED_ORIGINS } }), env);
 console.log("preflight:", pre.status, pre.headers.get("Access-Control-Allow-Origin"));
+
+const ri = await judge({ image: { media_type: "image/png", data: "iVBORw0KGgo=" } }, "k", fake);
+console.log("image judge:", ri.level, fake.last.messages[0].content[0].type, fake.last.messages[0].content[0].source.media_type);
+console.log("bad image type:", (await worker.fetch(mk(env.ALLOWED_ORIGINS, { image: { media_type: "image/gif", data: "AAAA" } }), env)).status);
+console.log("bad base64:", (await worker.fetch(mk(env.ALLOWED_ORIGINS, { image: { media_type: "image/png", data: "<script>" } }), env)).status);
+console.log("image too big:", (await worker.fetch(mk(env.ALLOWED_ORIGINS, { image: { media_type: "image/png", data: "A".repeat(3000001) } }), env)).status);

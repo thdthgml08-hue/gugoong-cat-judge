@@ -514,6 +514,30 @@ body {
 }
 .composer:focus-within { border-color: #d9b57c; }
 
+.photo-btn {
+  flex: none;
+  width: 38px; height: 38px;
+  margin-left: -9px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #8d5c2c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.photo-btn:active { background: #f7e8cd; transform: scale(.94); }
+.bubble.photo { padding: 4px; }
+.bubble .shot {
+  display: block;
+  max-width: min(220px, 60vw);
+  max-height: 320px;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
 .composer textarea {
   flex: 1;
   border: none;
