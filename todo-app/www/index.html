@@ -362,6 +362,19 @@ body.duo .buddy .bubble { max-width: calc(50vw - 18px); white-space: normal; }
 .dday-list li.today small, .dday-list li.today .dday-count { color: var(--paper); }
 .dday-list li.today .dday-count { animation: due-pulse 1.2s ease-in-out infinite; }
 .dday-list .del { width: 28px; height: 28px; font-size: 16px; }
+.dday-form #alarm-name { flex: 1 1 140px; }
+#alarm-list .dday-count { font-size: 16px; }
+.dday-list li.fired { opacity: .55; }
+.ring-alarm { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0,0,0,.45); padding: 24px; }
+.ring-box { background: var(--paper); color: var(--ink); border-radius: 24px; padding: 28px 22px; width: min(340px, 100%); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+.ring-bell { font-size: 56px; line-height: 1; animation: ring-shake .6s ease-in-out infinite; }
+.ring-box b { font-family: var(--font-cute); font-weight: 400; font-size: 26px; overflow-wrap: anywhere; }
+.ring-box small { color: var(--muted); font-size: 14px; }
+.ring-btns { display: flex; gap: 8px; width: 100%; margin-top: 12px; }
+.ring-btns button { flex: 1; font: inherit; font-weight: 700; border: 0; border-radius: 14px; padding: 14px 0; cursor: pointer; background: var(--accent-soft); color: var(--accent); }
+.ring-btns #ring-stop { background: var(--accent); color: var(--paper); }
+@keyframes ring-shake { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .ring-bell { animation: none; } }
 .dday-list li.today .del { color: var(--paper); }
 .dday-form { display: flex; gap: 6px; flex-wrap: wrap; }
 .dday-form input { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; min-width: 0; }
@@ -495,6 +508,18 @@ li.done .badge { opacity: .6; }
     <p class="dday-empty" id="dday-empty">시험·생일·면접 같은 중요한 날을 넣으면 D-10, D-9… 매일 세어 줄게요.</p>
   </section>
 
+  <section class="dday" id="alarm" aria-label="알람">
+    <div class="dday-head"><b>알람 <small>끌 때까지 울려요</small></b><button type="button" class="dday-add" id="alarm-add" aria-expanded="false">+ 추가</button></div>
+    <form class="dday-form" id="alarm-form" autocomplete="off" hidden>
+      <input id="alarm-name" maxlength="40" placeholder="예: 병원 가서 약 받기" aria-label="알람 이름">
+      <input id="alarm-date" type="date" aria-label="날짜">
+      <input id="alarm-time" type="time" aria-label="시간">
+      <button type="submit">저장</button>
+    </form>
+    <ul class="dday-list" id="alarm-list"></ul>
+    <p class="dday-empty" id="alarm-empty">날짜랑 시간을 정하면 그때 끌 때까지 울려요. 이 화면이 켜져 있어야 소리가 나고, 앱으로 설치하면 꺼져 있어도 1분 간격으로 세 번 알려줘요.</p>
+  </section>
+
   <section class="pal" id="pal" aria-label="삐익이">
     <span class="pal-bots" id="pal-bots"></span>
     <div class="pal-info">
@@ -540,6 +565,14 @@ li.done .badge { opacity: .6; }
     </footer>
   </div>
   <p class="hint">글자를 길게 누르거나 두 번 누르면 고치거나 매일 반복으로 바꿀 수 있어요.</p>
+</div>
+<div class="ring-alarm" id="ring-alarm" role="alertdialog" aria-labelledby="ring-title" hidden>
+  <div class="ring-box">
+    <div class="ring-bell" aria-hidden="true">⏰</div>
+    <b id="ring-title"></b>
+    <small id="ring-time"></small>
+    <div class="ring-btns"><button type="button" id="ring-snooze">5분 뒤 다시</button><button type="button" id="ring-stop">끄기</button></div>
+  </div>
 </div>
 <div id="buddy" class="buddy" hidden aria-live="polite">
   <div class="bubble"><span id="buddy-say" class="say">장하다!!!</span><small id="buddy-sub" class="sub">삐익!</small></div>
@@ -632,9 +665,11 @@ li.done .badge { opacity: .6; }
     if (!$("calendar").hidden) paintCalendar();
     scheduleReminderSoon();
     paintEvents();
+    paintAlarms();
     if (moodPicking === null) paintMood();
     checkDue();
     checkEvents();
+    checkAlarms();
   }
 
   // ---- 마감 시간: 30분 전부터 강조하고, 처음 그때가 되면 친구가 튀어나와 알려줌 ----
@@ -802,6 +837,101 @@ li.done .badge { opacity: .6; }
     paintEvents(); paintPal(); scheduleReminderSoon();
     const n = daysLeft(date);
     alertPop(dLabel(n) + (n ? "!" : "!!!"), `${emojiFor(name)} ${shortText(name)} ${n ? `${n}일 남았어. 같이 준비하자` : "오늘이야! 화이팅"} 삐익`, "happy", false);
+  };
+
+  // ---- 알람: 정한 시간이 되면 끌 때까지 울림 ----
+  const ALKEY = "today-check:alarms";
+  let alarms = [];
+  try { alarms = (JSON.parse(localStorage.getItem(ALKEY) || "[]") || []).filter(a => a && a.date && a.time); } catch {}
+  function saveAlarms() { try { localStorage.setItem(ALKEY, JSON.stringify(alarms)); } catch {} }
+  const pad2 = n => String(n).padStart(2, "0");
+  const alarmAt = a => { const [y, m, d] = a.date.split("-").map(Number); const [h, mi] = a.time.split(":").map(Number); return new Date(y, m - 1, d, h, mi, 0, 0); };
+  const when = a => (a.snoozeTo ? new Date(a.snoozeTo) : alarmAt(a));
+  function paintAlarms() {
+    const now = Date.now();
+    alarms = alarms.filter(a => !a.fired || now - when(a) < 864e5); // 울린 지 하루 지나면 정리
+    alarms.sort((a, b) => when(a) - when(b));
+    $("alarm-list").replaceChildren(...alarms.map(a => {
+      const at = when(a), diff = at - now;
+      const li = document.createElement("li");
+      if (a.fired) li.className = "fired"; else if (diff < 3600e3) li.className = "near";
+      li.innerHTML = `<span class="dday-emoji">⏰</span><span class="dday-info"><b></b><small></small></span><span class="dday-count"></span><button type="button" class="del">×</button>`;
+      li.querySelector("b").textContent = a.name;
+      const day = ymd(at) === today() ? "오늘" : ymd(at) === ymd(new Date(now + 864e5)) ? "내일" : `${at.getMonth() + 1}월 ${at.getDate()}일 (${"일월화수목금토"[at.getDay()]})`;
+      li.querySelector("small").textContent = `${day} ${at.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}${a.snoozeTo && !a.fired ? " · 다시 울림" : ""}`;
+      li.querySelector(".dday-count").textContent = a.fired ? "끝" : diff < 3600e3 ? `${Math.max(1, Math.ceil(diff / 60000))}분 뒤` : diff < 864e5 ? `${Math.round(diff / 3600e3)}시간 뒤` : `${Math.ceil(diff / 864e5)}일 뒤`;
+      const del = li.querySelector(".del");
+      del.setAttribute("aria-label", `${a.name} 알람 지우기`);
+      del.onclick = () => { alarms = alarms.filter(x => x !== a); saveAlarms(); paintAlarms(); scheduleReminderSoon(); };
+      return li;
+    }));
+    $("alarm-empty").hidden = alarms.length > 0 || !$("alarm-form").hidden;
+  }
+  let ringing = null, ringLoop = null, ringCount = 0;
+  function checkAlarms() {
+    if (ringing) return;
+    const now = Date.now();
+    let changed = false;
+    for (const x of alarms) if (!x.fired && now - when(x) >= 30 * 60000) { x.fired = true; changed = true; } // 30분 넘게 놓친 알람은 넘어감
+    if (changed) { saveAlarms(); paintAlarms(); }
+    const a = alarms.find(x => !x.fired && when(x) <= now);
+    if (a) startRing(a);
+  }
+  function startRing(a) {
+    ringing = a; ringCount = 0;
+    $("ring-title").textContent = a.name;
+    $("ring-time").textContent = when(a).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }) + " 알람이야! 삐익";
+    $("ring-alarm").hidden = false;
+    const tone = () => {
+      if (++ringCount > 250) return stopRing(0); // 5분 넘게 울리면 멈춤
+      beep([[1319, 0, .12], [1047, .16, .12], [1319, .32, .12], [1047, .48, .2]], "square", true);
+      haptic("success");
+    };
+    tone(); ringLoop = setInterval(tone, 1200);
+  }
+  function stopRing(snoozeMin) {
+    clearInterval(ringLoop); ringLoop = null;
+    const a = ringing; ringing = null;
+    $("ring-alarm").hidden = true;
+    if (!a) return;
+    if (snoozeMin) { a.snoozeTo = Date.now() + snoozeMin * 60000; a.fired = false; }
+    else a.fired = true;
+    saveAlarms(); paintAlarms(); scheduleReminderSoon();
+  }
+  $("ring-stop").onclick = () => stopRing(0);
+  $("ring-snooze").onclick = () => stopRing(5);
+  setInterval(checkAlarms, 5000);
+  // 아이폰은 한 번 화면을 눌러야 소리를 낼 수 있어서, 처음 누를 때 소리를 깨워 둠
+  function unlockAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch {} }
+  document.addEventListener("pointerdown", unlockAudio, { passive: true });
+  $("alarm-add").onclick = () => {
+    const open = $("alarm-form").hidden;
+    $("alarm-form").hidden = !open;
+    $("alarm-add").setAttribute("aria-expanded", open);
+    $("alarm-add").textContent = open ? "닫기" : "+ 추가";
+    if (open) {
+      const d = new Date(Date.now() + 60 * 60000);
+      if (!$("alarm-date").value) $("alarm-date").value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      if (!$("alarm-time").value) $("alarm-time").value = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      $("alarm-name").focus();
+    }
+    paintAlarms();
+  };
+  $("alarm-form").onsubmit = async e => {
+    e.preventDefault();
+    const name = $("alarm-name").value.trim() || "알람";
+    const date = $("alarm-date").value, time = $("alarm-time").value;
+    if (!date) { $("alarm-date").focus(); return; }
+    if (!time) { $("alarm-time").focus(); return; }
+    const a = { id: uid(), name, date, time, fired: false };
+    if (alarmAt(a) <= Date.now()) { alertPop("앗!", "지나간 시간이야. 다시 골라 줘 삐익", "sad", false); $("alarm-time").focus(); return; }
+    alarms.push(a); saveAlarms();
+    $("alarm-name").value = ""; $("alarm-date").value = ""; $("alarm-time").value = "";
+    $("alarm-form").hidden = true; $("alarm-add").textContent = "+ 추가"; $("alarm-add").setAttribute("aria-expanded", "false");
+    unlockAudio();
+    if (Notif) { try { await Notif.requestPermissions(); } catch {} }
+    paintAlarms(); scheduleReminderSoon();
+    alertPop("알람 맞췄어!", `⏰ ${shortText(name)} 시간 되면 깨워 줄게 삐익`, "happy", false);
   };
 
   function row(t) {
@@ -1054,8 +1184,8 @@ li.done .badge { opacity: .6; }
   };
 
   // 음 [주파수, 시작(초), 길이(초)] 목록을 짧은 로봇 소리로 재생
-  function beep(notes, type = "square") {
-    if (!soundOn) return;
+  function beep(notes, type = "square", force = false) {
+    if (!soundOn && !force) return;
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
       if (audio.state === "suspended") audio.resume();
@@ -1302,8 +1432,18 @@ li.done .badge { opacity: .6; }
           if (at > now) list.push({ id: base + i, title: "오늘의 체크", body: voice(body), schedule: { at, allowWhileIdle: true } });
         });
       }
-      if (list.length) await Notif.schedule({ notifications: list });
     }
+    // 알람은 알림 설정과 상관없이 시간 맞춰 1분 간격으로 세 번
+    for (const a of alarms) {
+      if (a.fired) continue;
+      let h = 13; for (const c of a.id) h = (h * 31 + c.charCodeAt(0)) % 200000;
+      const base = 3000000 + h * 4;
+      [0, 1, 2].forEach(i => {
+        const at = new Date(when(a).getTime() + i * 60000);
+        if (at > Date.now()) list.push({ id: base + i, title: "⏰ " + a.name, body: voice(i ? "아직 안 껐어! 일어나 삐익 🚨" : "알람 시간이야! 삐익"), schedule: { at, allowWhileIdle: true } });
+      });
+    }
+    if (list.length) await Notif.schedule({ notifications: list });
     try { localStorage.setItem(DUE_IDS, JSON.stringify(list.map(n => n.id))); } catch {}
   }
   async function scheduleReminder() {
