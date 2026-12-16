@@ -1276,11 +1276,20 @@ function updateDogs(dt, T) {
 }
 
 /* ───────────── 길에 떨어진 소시지 ───────────── */
-const SAUSAGE_SPOTS = [[3, 4.6], [-9, 3.7], [9, -4.4], [-14, -3.8], [18, 1.8], [-4, -6.8], [12, 6.3], [-20, -1.5], [6, -9], [-11, 6.4]];
+const SAUSAGE_SPOTS = [[0.2, 3.6], [3, 4.6], [-9, 3.7], [9, -4.4], [-14, -3.8], [18, 1.8], [-4, -6.8], [12, 6.3], [-20, -1.5], [6, -9], [-11, 6.4]];
 const sausageMat = new THREE.MeshPhysicalMaterial({ color: 0xc4553a, roughness: 0.35, clearcoat: 0.6 });
 const sausageGeo = new THREE.CapsuleGeometry(0.017, 0.085, 4, 10);
-function makeBundle() {
-  const g = new THREE.Group();
+const SAUSAGE_SCALE = 1.7; // 고양이 눈높이에서도 잘 보이게 조금 크게
+const sausageMarkTex = canvasTex(128, (g, s) => {
+  g.clearRect(0, 0, s, s); g.fillStyle = 'rgba(255,248,236,0.92)'; g.beginPath(); g.arc(s / 2, s / 2, s * 0.46, 0, Math.PI * 2); g.fill();
+  g.font = `${s * 0.58}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🌭', s / 2, s * 0.54);
+});
+function makeBundle(marker = false) {
+  const g = new THREE.Group(); g.scale.setScalar(SAUSAGE_SCALE);
+  if (marker) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sausageMarkTex, transparent: true, depthWrite: false }));
+    sp.scale.setScalar(0.12); sp.position.y = 0.2; g.add(sp); g.userData.marker = sp;
+  }
   [-0.036, 0, 0.036].forEach((z, i) => {
     const m = new THREE.Mesh(sausageGeo, sausageMat); m.rotation.z = Math.PI / 2; m.rotation.y = (i - 1) * 0.15;
     m.position.set(0, 0.018, z); m.castShadow = true; m.receiveShadow = true; g.add(m);
@@ -1296,7 +1305,11 @@ function placeSausage(it, first) {
   const k = free[Math.floor(rnd() * free.length)]; it.spot = k;
   it.m.position.set(SAUSAGE_SPOTS[k][0], 0, SAUSAGE_SPOTS[k][1]); it.m.rotation.y = rr(0, 6.28); it.m.visible = true; it.respawn = -1;
 }
-for (let i = 0; i < 5; i++) { const it = { m: makeBundle(), spot: -1, respawn: -1 }; streetSausages.push(it); placeSausage(it, true); }
+for (let i = 0; i < 5; i++) { const it = { m: makeBundle(true), spot: -1, respawn: -1 }; streetSausages.push(it); placeSausage(it, true); }
+// 첫 소시지는 출발하자마자 바로 앞에
+if (!streetSausages.some((o) => o.spot === 0)) {
+  const it = streetSausages[0]; it.spot = 0; it.m.position.set(SAUSAGE_SPOTS[0][0], 0, SAUSAGE_SPOTS[0][1]);
+}
 function updateCarry() { ui.carry.style.display = S.carry > 0 ? '' : 'none'; ui.carryN.textContent = S.carry; }
 function throwSausage() {
   if (S.carry <= 0 || S.thrown) return;
@@ -1309,6 +1322,7 @@ function updateSausages(dt, T) {
   for (const it of streetSausages) {
     if (it.respawn >= 0) { it.respawn -= dt; if (it.respawn < 0) placeSausage(it, false); continue; }
     const d = Math.hypot(it.m.position.x - S.x, it.m.position.z - S.z);
+    it.m.userData.marker.position.y = 0.2 + Math.sin(T * 3 + it.spot) * 0.025;
     if (d < 2.2 && !S.sausageSeen) { S.sausageSeen = true; caption('어? 길에 소시지가?', '', 1.8); }
     if (d < 0.4 && S.carry < 3 && !S.lying) {
       it.m.visible = false; it.spot = -1; it.respawn = 40; S.carry++; updateCarry(); sfx.pop();
@@ -1334,7 +1348,7 @@ function updateSausages(dt, T) {
     } else {
       th.eatT -= dt;
       if (!th.noEat) { ui.eat.classList.add('on'); ui.eatText.textContent = `🌭 강아지들 먹방 중 ${Math.max(0, Math.ceil(th.eatT))}초`; }
-      th.m.scale.setScalar(clamp(th.eatT / 30, 0.15, 1));
+      th.m.scale.setScalar(SAUSAGE_SCALE * clamp(th.eatT / 30, 0.15, 1));
       if (th.eatT <= 0) {
         scene.remove(th.m); S.thrown = null; ui.eat.classList.remove('on');
         if (dogs.some((d) => d.mode === 'eat')) caption('다 먹었다… 다시 쫓아온다!', '', 2.2);
