@@ -37,3 +37,36 @@ while True:
     print(f"  → {name} {count}개 = {kcal}kcal (지금까지 {total}kcal)\n")
 
 print(f"\n오늘 합계: {total}kcal")
+
+# ---------- 2단계: 운동 추천 ----------
+# 운동 강도(MET): 숫자가 클수록 힘든 운동
+exercises = {
+    "걷기": 3.5,
+    "자전거": 7,
+    "달리기": 10,
+}
+
+
+def ask_number(question):
+    """숫자를 넣을 때까지 계속 물어봐."""
+    while True:
+        answer = input(question).strip()
+        if answer.isdigit() and int(answer) > 0:
+            return int(answer)
+        print("  숫자로 넣어줘!")
+
+
+weight = ask_number("\n몸무게는 몇 kg? ")
+goal = ask_number("하루 목표 칼로리는? (모르면 1800) ")
+
+extra = total - goal  # 목표보다 더 먹은 칼로리
+
+if extra <= 0:
+    print(f"\n잘했어! 목표보다 {-extra}kcal 덜 먹었어 🎉")
+else:
+    print(f"\n목표보다 {extra}kcal 더 먹었어. 이만큼 움직이면 돼:")
+    for name, met in exercises.items():
+        kcal_per_minute = met * weight / 60  # 1분에 빠지는 칼로리
+        minutes = round(extra / kcal_per_minute)
+        print(f"  - {name} {minutes}분")
+    print("무리하지 말고, 나눠서 해도 괜찮아 💪")
