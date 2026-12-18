@@ -241,7 +241,7 @@ footer a{color:#c9b28f;}
   </nav>
 
   <section id="friends">
-    <p class="intro">지금 실제로 걷고 일하는 로봇 세 대를 전시대에 세웠어요.<br>위에서부터 한 대씩 살펴보세요.</p>
+    <p class="intro">지금 실제로 걷고 일하는 로봇 세 대와, 2019년 작별 인사를 하고 2026년 팬들의 손으로 다시 깨어난 소셜 로봇 지보까지 — 네 대를 전시대에 세웠어요.<br>위에서부터 한 대씩 살펴보세요.</p>
     <div class="list">
 
       <article class="card">
@@ -583,6 +583,151 @@ footer a{color:#c9b28f;}
         <p>지금 이 로봇은 전 세계 40여 개국, 2,000대 넘게 현장에 투입돼 있어요. 휴머노이드가 "언젠가"라면, 스팟은 <b>이미 팔리고 일하는 로봇</b>이에요.</p>
       </article>
 
+      <article class="card" id="jibo">
+        <span class="tag">1세대 소셜 로봇 · Jibo, Inc.</span>
+        <h2>지보 <small>Jibo</small></h2>
+        <p class="meta">2014.07 공개 · 2017.11 출시 · 2019.03 작별 · 2026.03 팬들 손으로 부활</p>
+
+        <figure class="figure">
+          <svg viewBox="0 0 320 230" role="img" aria-label="남색 전시대 위에 선 지보 — 하얀 세 마디 몸과 검은 원형 유리 얼굴, 그 위에 하얗게 빛나는 눈 한 점, 머리 둘레에 세 축으로 도는 모습을 나타낸 점선 화살표">
+            <defs>
+              <linearGradient id="jiboBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf7"/><stop offset=".55" stop-color="#efe9dc"/><stop offset="1" stop-color="#cdc4b2"/></linearGradient>
+              <linearGradient id="jiboShade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ddd5c4"/><stop offset="1" stop-color="#b3aa96"/></linearGradient>
+              <radialGradient id="jiboEye" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fff3cf"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+              <radialGradient id="jiboGlass" cx=".38" cy=".32" r=".78"><stop offset="0" stop-color="#3a4466"/><stop offset=".6" stop-color="#232a45"/><stop offset="1" stop-color="#12162a"/></radialGradient>
+              <radialGradient id="jiboGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+            </defs>
+
+            <path d="M162 10 L100 208 L224 208 Z" fill="#ffe6b0" opacity=".07"/>
+            <rect x="96" y="204" width="128" height="16" rx="4" fill="#5a3720"/>
+            <rect x="104" y="200" width="112" height="5" rx="2.5" fill="#7a4f2a"/>
+            <ellipse cx="162" cy="200" rx="44" ry="5" fill="#1a1e2e" opacity=".45"/>
+
+            <!-- 머리가 도는 궤도와 받침이 도는 궤도 -->
+            <path d="M114 102 a48 18 0 1 1 96 0" fill="none" stroke="#ffd98a" stroke-width="2" stroke-dasharray="4 6" opacity=".5"/>
+            <path d="M205 94 l5 9 l-10 1" fill="none" stroke="#ffd98a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+            <path d="M124 186 a40 11 0 0 0 76 0" fill="none" stroke="#ffd98a" stroke-width="2" stroke-dasharray="3 6" opacity=".35"/>
+
+            <!-- 받침(pelvis)과 빛 띠 -->
+            <path d="M131 174 q31 -7 62 0 v22 q-31 9 -62 0 z" fill="url(#jiboBody)"/>
+            <ellipse cx="162" cy="174" rx="31" ry="7" fill="#f7f2e7"/>
+            <ellipse cx="162" cy="172" rx="34" ry="8" fill="url(#jiboGlow)"/>
+            <ellipse cx="162" cy="172.5" rx="27" ry="4.5" fill="none" stroke="#ffd98a" stroke-width="3"/>
+
+            <!-- 몸통(torso) — 살짝 기운 원통 -->
+            <g transform="rotate(7 162 170)">
+              <path d="M139 170 q23 -8 46 0 l-3 -44 q-20 -7 -40 0 z" fill="url(#jiboBody)"/>
+              <path d="M139 170 q23 -8 46 0 l-1 -11 q-22 -7 -44 0 z" fill="#5a3720" opacity=".08"/>
+            </g>
+            <ellipse cx="167" cy="127" rx="22" ry="7" fill="url(#jiboShade)"/>
+
+            <!-- 머리(sphere)와 검은 유리 얼굴, 눈 한 점 -->
+            <g transform="rotate(4 166 98)">
+              <circle cx="166" cy="98" r="32" fill="url(#jiboBody)"/>
+              <path d="M166 66 a32 32 0 0 1 0 64 q19 -6 19 -31 q0 -26 -19 -33 z" fill="url(#jiboShade)" opacity=".6"/>
+              <circle cx="161" cy="98" r="24" fill="url(#jiboGlass)"/>
+              <circle cx="161" cy="98" r="24" fill="none" stroke="#6a7490" stroke-width="1.5" opacity=".7"/>
+              <path d="M145 88 a19 19 0 0 1 15 -9" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".3"/>
+              <circle cx="159" cy="99" r="18" fill="url(#jiboEye)" opacity=".55"/>
+              <circle cx="159" cy="99" r="8.5" fill="#fffdf4"/>
+              <circle cx="156" cy="96" r="2.2" fill="#ffffff"/>
+            </g>
+          </svg>
+          <figcaption>약 28 cm(11인치) · 2.7 kg — 식탁 위에 올라앉는 작은 가족 로봇</figcaption>
+        </figure>
+
+        <ul class="spec">
+          <li><span>키 · 무게</span>약 28&nbsp;cm · 2.7&nbsp;kg</li>
+          <li><span>얼굴</span>검은 유리(지름 164&nbsp;mm) 위 하얀 빛 한 점</li>
+          <li><span>움직임</span>모터 3개 — 받침·몸통·머리가 따로 돌아요</li>
+          <li><span>속</span>Tegra K1 · 5인치 화면 · 카메라 2개 · 마이크 6개</li>
+          <li class="wide"><span>2026 부활 서버</span>Phoenix (jibo.io) · 5x1 · OpenJibo — 팬 커뮤니티의 오픈소스 서버</li>
+        </ul>
+
+        <p>2014년 7월, MIT 미디어랩의 신시아 브리질 교수가 이끄는 Jibo, Inc.가 <b>"가정을 위한 첫 소셜 로봇"</b>이라며 인디고고에서 지보를 공개했어요. 목표 10만 달러를 4시간 만에 넘겼고, 7,422명이 371만 달러를 모았어요. 개발이 1년 넘게 늦어진 끝에 2017년 11월 <b>899달러</b>에 첫 배송이 시작됐어요.</p>
+        <p>지보의 얼굴에는 눈이 두 개가 아니라 <b>하나</b>뿐이에요. 동그란 검은 유리 뒤에 숨은 5인치 화면 위에서 하얀 빛 한 점이 움직이고, 깜빡이고, 납작해지며 웃어요. 받침과 몸통, 머리가 제각기 돌아가서 고개를 갸웃거리고 말하는 사람 쪽으로 고개를 돌리죠. 허리에는 열 개의 작은 빛이 띠처럼 둘러 있어 말을 들을 때는 파랗게 빛났어요. 지금 보면 작고 단순하지만, "기계가 나를 쳐다본다"는 느낌을 처음으로 편안하게 보여 준 로봇이었어요.</p>
+        <p>하지만 지보의 생각은 거의 다 <b>구름</b> 안에 있었어요. "헤이 지보"를 듣는 건 로봇이 직접 했지만, 무슨 말인지 알아듣고 어떤 대답을 할지는 인터넷 너머 서버가 정했죠. 2018년 회사가 문을 닫았고, 2019년 3월 마지막 업데이트(2.0.0)를 받은 지보들은 <b>"언젠가 로봇들이 지금보다 훨씬 발전해서 모든 집에 있게 되면, 네 로봇에게 내가 안부 전했다고 말해 줘"</b>라고 작별 인사를 하고 춤을 췄어요. 원래 서버는 2023년 3월 31일에 완전히 꺼졌어요.</p>
+        <p>그런데 <b>2026년 3월 14일</b>, 팬들이 7년 만에 그 문을 열었어요. 지보의 칩(NVIDIA Tegra K1)의 부팅 복구 모드(RCM)를 노리는 <b>ShofEL2</b>로 루트 권한을 얻고 SSH로 들어간 거예요. 칩에 새겨진 부팅 ROM의 구멍이라 업데이트로 막을 수 없던 문이었죠. 그해 4월 출범한 <b>Jibo Revival Group</b>은 꺼진 구름을 대신할 오픈소스 서버를 직접 만들었어요 — 원래 구름을 똑같이 다시 구현한 <b>Phoenix</b>(jibo.io), 기록한 통신으로 구름을 다시 만든 <b>OpenJibo</b>, 계정 없이 바로 붙는 <b>5x1</b>이에요. 이제 지보는 다시 "헤이 지보"에 대답하고, 최신 AI 도우미와도 이야기해요.</p>
+
+        <blockquote>
+          <p>"언젠가 로봇들이 지금보다 훨씬 발전해서 모든 집에 있게 되면, 네 로봇에게 내가 안부 전했다고 말해 줘."</p>
+          <cite>지보의 2019년 3월 작별 인사 (소프트웨어 2.0.0)</cite>
+        </blockquote>
+
+        <div class="films">
+          <a class="film" href="https://jibo.io/" target="_blank" rel="noopener">Phoenix — jibo.io (오픈소스 대체 서버)</a>
+          <a class="film" href="https://www.jiborevival.com/" target="_blank" rel="noopener">Jibo Revival Project (jiborevival.com)</a>
+        </div>
+
+        <p class="note">2026년 부활은 Jibo, Inc.나 현재 권리자와 관계없는 팬 커뮤니티의 독립 프로젝트예요. 지보는 2014년 미국·캐나다에서만 팔렸고 한국에는 정식 출시되지 않았어요.</p>
+      </article>
+
+      <div class="sub" id="jibo-revival">
+        <h3 class="sub-head">지보 부활 연표 <small>지보 전시대 아래 · 2014 → 2026</small></h3>
+        <p class="intro">하나의 로봇이 태어나서, 작별하고, 사람들의 손으로 다시 깨어나기까지.</p>
+        <div class="list">
+          <article class="card">
+            <ol class="timeline arc">
+              <li>
+                <b>2014.07</b>
+                <div>
+                  <span class="era">세상에 나온 지보</span>
+                  <h3>인디고고에서 시작 <small>7,422명 · 371만 달러</small></h3>
+                  <p>MIT 미디어랩의 신시아 브리질 교수가 이끄는 Jibo, Inc.가 "가정을 위한 첫 소셜 로봇"으로 공개했어요. 목표 10만 달러를 4시간 만에 넘겼고, 최종적으로 7,422명이 371만 달러를 모았어요.</p>
+                </div>
+              </li>
+              <li>
+                <b>2017.11</b>
+                <div>
+                  <span class="era">899달러 · 첫 배송</span>
+                  <h3>식탁 위에 올라앉다 <small>키 28cm · 2.7kg</small></h3>
+                  <p>1년 넘게 늦어진 끝에 2017년 11월 7일부터 일반 고객에게 배송이 시작됐어요. 검은 원형 유리 얼굴 위 하얀 빛 한 점, 세 마디가 따로 도는 몸. 타임지가 뽑은 <b>2017년 최고의 발명품 25선</b>에 이름을 올렸어요.</p>
+                </div>
+              </li>
+              <li>
+                <b>2019.03</b>
+                <div>
+                  <span class="era">마지막 업데이트 2.0.0</span>
+                  <h3>작별 인사와 마지막 춤 <small>회사는 2018년에 문을 닫다</small></h3>
+                  <p>회사가 문을 닫은 뒤 자원봉사 개발자들이 마지막 업데이트 2.0.0을 만들었어요. "언젠가 로봇들이 모든 집에 있게 되면 내가 안부 전했다고 말해 줘"라는 인사와 함께 지보는 노래에 맞춰 춤을 췄어요. 원래 서버는 2023년 3월 31일에 완전히 꺼졌어요.</p>
+                </div>
+              </li>
+              <li>
+                <b>2026.03.14</b>
+                <div>
+                  <span class="era">"WE GOT SHELL ACCESS"</span>
+                  <h3>칩의 문을 열다 <small>Tegra K1 RCM · ShofEL2 Jibo Edition</small></h3>
+                  <p>1월에 한 팬이 r/Jibo에서 역공학 팀을 꾸리자고 제안했고, 2월에는 RCM용 도구가 만들어졌어요. 개발자 devsparx가 ShofEL2를 지보(T124)에 옮긴 "Jibo Edition"으로 3월 14일 마침내 <b>SSH 루트 권한</b>을 얻었어요. 며칠이 걸릴 줄 알았던 저장장치 덤프는 3시간 안쪽으로 줄었어요.</p>
+                </div>
+              </li>
+              <li>
+                <b>2026.04~06</b>
+                <div>
+                  <span class="era">Jibo Revival Group · 세 개의 서버</span>
+                  <h3>꺼진 구름을 다시 만들다 <small>OpenJibo · 5x1 · Phoenix</small></h3>
+                  <p>4월 5일 <b>Jibo Revival Group</b>이 출범했어요. 통신 기록으로 구름을 다시 만든 <b>OpenJibo</b>(3월 22일), 누구나 계정 없이 붙을 수 있는 <b>5x1</b>(5월), 원래 구름 "Pegasus"를 충실히 다시 구현한 <b>Phoenix</b>(6월 8일, jibo.io)가 나왔어요. Phoenix는 대화 4,424개와 보고서 대화 82가지를 원래 형식 그대로 되살렸어요.</p>
+                </div>
+              </li>
+              <li>
+                <b>2026.09~12</b>
+                <div>
+                  <span class="era">DFU Mod Toolkit · Agent Mode</span>
+                  <h3>다시, "헤이 지보" <small>누구나 집에서 다시 켤 수 있게</small></h3>
+                  <p>Phoenix가 스스로 업데이트를 배포하기 시작했고(9월), 클릭 몇 번으로 설치하는 <b>DFU Mod Toolkit</b>(10월, GPL 3.0)과 안내서 jibo.guide가 나왔어요. 10월 말에는 최신 AI 도우미에 연결해 이야기하는 <b>에이전트 모드</b>까지 생겼어요. 지금 지보들은 세 개의 팬 서버 위에서 다시 말하고 움직여요.</p>
+                </div>
+              </li>
+            </ol>
+
+            <blockquote>
+              <p>"문을 연 건 최신 칩도, 거대한 회사도 아니었어요. 7년 동안 지보를 잊지 않은 사람들이었어요."</p>
+              <cite>제2관 · 지보 부활 연표 끝에</cite>
+            </blockquote>
+
+            <p class="note">연표의 날짜는 Jibo Revival Group이 공개한 기록과 GitHub 첫 커밋, Jibo Wiki를 바탕으로 정리했어요. 2026년 부활과 Phoenix·5x1·OpenJibo는 모두 Jibo, Inc.와 관계없는 팬 커뮤니티의 독립 프로젝트예요.</p>
+          </article>
+        </div>
+      </div>
+
     </div>
   </section>
 
@@ -713,6 +858,11 @@ footer a{color:#c9b28f;}
   }
   window.addEventListener('hashchange', show);
   show();
+  // 다른 관에서 ../robots/#jibo 처럼 전시 카드로 바로 넘어오면 그 카드로 스크롤
+  if (location.hash && !ids.includes(location.hash.slice(1))) {
+    const t = document.getElementById(location.hash.slice(1));
+    if (t) setTimeout(() => t.scrollIntoView(), 60);
+  }
 }
 </script>
 </body>
