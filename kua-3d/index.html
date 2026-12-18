@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D 자화상 — 쿠아의 고뇌</title>
+<meta name="description" content="전화를 받으며 일하는 쿠아의 3D 자화상. 끌어서 돌려 보고, 톡 눌러 보세요.">
+<style>
+  html,body{
+    margin:0;height:100%;overflow:hidden;
+    background:radial-gradient(circle at 50% 36%, #f9f2df 0%, #f2e8cb 55%, #ebdfbd 100%);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    color:#6f6344;
+  }
+  #plate{
+    position:fixed;left:50%;border-radius:50%;background:#fff;
+    transform:translate(-50%,-50%);
+    box-shadow:0 1px 2px rgba(160,140,90,.10), 0 10px 26px rgba(160,140,90,.08);
+    pointer-events:none;z-index:0;
+  }
+  #stage{position:fixed;inset:0;z-index:1;}
+  #stage canvas{
+    position:absolute;left:0;top:0;display:block;width:100%;height:100%;
+    touch-action:none;cursor:grab;
+  }
+  #stage canvas:active{cursor:grabbing;}
+  #label{
+    position:fixed;left:50%;transform:translateX(-50%);
+    font-family:Jua, Pretendard, sans-serif;
+    color:#141414;line-height:1;white-space:nowrap;
+    pointer-events:none;user-select:none;z-index:2;
+  }
+  #sub{
+    position:fixed;left:50%;transform:translateX(-50%);
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    color:#8d8062;line-height:1.4;white-space:nowrap;text-align:center;
+    pointer-events:none;user-select:none;z-index:2;
+  }
+  .hint{
+    position:fixed;left:0;right:0;
+    bottom:calc(18px + env(safe-area-inset-bottom));
+    text-align:center;font-size:13px;letter-spacing:.02em;
+    opacity:.5;pointer-events:none;z-index:2;
+  }
+</style>
+</head>
+<body>
+<div id="plate"></div>
+<div id="stage"></div>
+<div id="label">쿠아</div>
+<div id="sub">전화받으며 일을 한다</div>
+<div class="hint">끌어서 돌려 보세요 · 톡 누르면 깜빡</div>
+
+<script src="three.min.js"></script>
+<script>
+(function(){
+  'use strict';
+
+  // ============================================================
+  // Shape measured from the icon screenshot (IMG_6914):
+  //   unit = body half-height; center (0,0) = body center; y is up.
+  //   radii[i] = silhouette radius at y-up angle i*360/K degrees.
+  // ============================================================
+  var SHAPE = {
+    K: 120,
+    radii: [
+      1.0376, 1.0385, 1.0398, 1.0408, 1.0413, 1.0420, 1.0437, 1.0460, 1.0482, 1.0505,
+      1.0539, 1.0585, 1.0634, 1.0675, 1.0707, 1.0725, 1.0725, 1.0710, 1.0689, 1.0668,
+      1.0644, 1.0616, 1.0580, 1.0532, 1.0471, 1.0396, 1.0313, 1.0236, 1.0181, 1.0150,
+      1.0137, 1.0138, 1.0152, 1.0167, 1.0168, 1.0159, 1.0163, 1.0192, 1.0237, 1.0288,
+      1.0350, 1.0426, 1.0509, 1.0588, 1.0664, 1.0733, 1.0773, 1.0765, 1.0714, 1.0638,
+      1.0546, 1.0440, 1.0325, 1.0202, 1.0075, 0.9947, 0.9822, 0.9703, 0.9592, 0.9493,
+      0.9407, 0.9338, 0.9285, 0.9250, 0.9232, 0.9231, 0.9246, 0.9274, 0.9314, 0.9363,
+      0.9418, 0.9475, 0.9532, 0.9584, 0.9629, 0.9664, 0.9685, 0.9691, 0.9669, 0.9601,
+      0.9473, 0.9298, 0.9096, 0.8882, 0.8662, 0.8450, 0.8261, 0.8124, 0.8109, 0.8302,
+      0.8712, 0.9224, 0.9695, 1.0055, 1.0305, 1.0470, 1.0585, 1.0681, 1.0772, 1.0855,
+      1.0925, 1.0973, 1.0995, 1.0998, 1.0991, 1.0973, 1.0943, 1.0906, 1.0859, 1.0803,
+      1.0744, 1.0683, 1.0620, 1.0559, 1.0502, 1.0450, 1.0408, 1.0385, 1.0377, 1.0375
+    ],
+    // eye plates (normalized, y up)
+    eyes: [
+      { cx: -0.3141, cy: -0.0325, w: 0.3141, h: 0.2576, rot: 0.07 },
+      { cx:  0.2723, cy:  0.0346, w: 0.3141, h: 0.2681, rot: 0.05 }
+    ],
+    // phone handset (normalized, y up)
+    phone: {
+      arcC: [-0.6660, 0.0827], arcR: 0.5801, startDeg: 172, endDeg: 275,
+      tubeR: 0.1298,
+      pad1: { c: [-1.2251,  0.1937], s: [0.300, 0.228, 0.245], rot:  0.90 },
+      pad2: { c: [-0.5759, -0.5602], s: [0.290, 0.250, 0.250], rot: -0.74 },
+      z: 0.52
+    },
+    T: 0.72          // body half-thickness (puffed depth)
+  };
+
+  var K = SHAPE.K;
+  var TAU = Math.PI * 2;
+
+  // silhouette radius at y-up angle a (radians, CCW from +x)
+  function radAt(a){
+    var t = (a % TAU + TAU) % TAU;
+    var f = t / TAU * K;
+    var i0 = Math.floor(f) % K, i1 = (i0 + 1) % K, u = f - Math.floor(f);
+    return SHAPE.radii[i0] * (1 - u) + SHAPE.radii[i1] * u;
+  }
+  // dense contour polygon (normalized, y up)
+  var CONTOUR = (function(){
+    var NC = 180, arr = [];
+    for (var i = 0; i < NC; i++){
+      var a = i / NC * TAU, R = radAt(a);
+      arr.push([R * Math.cos(a), R * Math.sin(a)]);
+    }
+    return arr;
+  })();
+  // nearest silhouette contour point info: distance + unit vector from the
+  // nearest boundary point toward (x, y) (i.e. pointing into the body)
+  function contourInfo(x, y){
+    var best = 1e18, cx = 0, cy = 0, n = CONTOUR.length;
+    for (var i = 0; i < n; i++){
+      var ax = CONTOUR[i][0], ay = CONTOUR[i][1];
+      var bx = CONTOUR[(i + 1) % n][0], by = CONTOUR[(i + 1) % n][1];
+      var ex = bx - ax, ey = by - ay;
+      var l2 = ex*ex + ey*ey;
+      var t = l2 > 0 ? ((x - ax) * ex + (y - ay) * ey) / l2 : 0;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      var qx = ax + ex * t, qy = ay + ey * t;
+      var ddx = x - qx, ddy = y - qy;
+      var d2 = ddx*ddx + ddy*ddy;
+      if (d2 < best){ best = d2; cx = qx; cy = qy; }
+    }
+    var d = Math.sqrt(best);
+    var gx = 0, gy = 0;
+    if (d > 1e-9){ gx = (x - cx) / d; gy = (y - cy) / d; }
+    return { d: d, gx: gx, gy: gy };
+  }
+  // puffed body depth: distance from the rim decides the height
+  var RIM = 0.62;                       // width of the rounded rim band
+  function surfaceInfo(x, y){
+    var c = contourInfo(x, y);
+    var u = Math.min(c.d / RIM, 1);
+    var s = Math.sqrt(Math.max(0, 1 - (1 - u) * (1 - u)));
+    var z = SHAPE.T * s;
+    // slope dz/dd
+    var k = (u >= 1) ? 0 : SHAPE.T * (1 - u) / (RIM * Math.max(s, 1e-4));
+    return { d: c.d, gx: c.gx, gy: c.gy, z: z, k: k };
+  }
+  function surfaceZ(x, y){ return surfaceInfo(x, y).z; }
+
+  // ============================================================
+  // Layout
+  // ============================================================
+  var plate = document.getElementById('plate');
+  var label = document.getElementById('label');
+  var sub = document.getElementById('sub');
+  var stage = document.getElementById('stage');
+
+  var L = { W: 0, H: 0, D: 0, cx: 0, cy: 0, unit: 0 };
+  function computeLayout(){
+    var W = window.innerWidth, H = window.innerHeight;
+    var D = Math.min(W * 0.86, H * 0.46);
+    var cy = H * 0.42;
+    L.W = W; L.H = H; L.D = D; L.cx = W / 2; L.cy = cy;
+    L.unit = 0.356 * D;                  // px per world unit (body half-height)
+    plate.style.width = D + 'px';
+    plate.style.height = D + 'px';
+    plate.style.top = cy + 'px';
+    label.style.top = (cy + 0.60 * D) + 'px';
+    label.style.fontSize = (0.225 * D) + 'px';
+    sub.style.top = (cy + 0.60 * D + 0.225 * D * 1.12) + 'px';
+    sub.style.fontSize = Math.max(11, Math.round(0.078 * D)) + 'px';
+  }
+  computeLayout();
+
+  // ============================================================
+  // Shared interaction state
+  // ============================================================
+  var S = {
+    angle: 0, target: 0,
+    tilt: 0, tiltTarget: 0,
+    dragging: false, lastX: 0, lastY: 0, moved: 0,
+    blinkT: -1, nextBlink: 2.4, blinkNow: false
+  };
+
+  function attachPointer(el){
+    el.addEventListener('pointerdown', function(e){
+      S.dragging = true; S.moved = 0;
+      S.lastX = e.clientX; S.lastY = e.clientY;
+      try { el.setPointerCapture(e.pointerId); } catch(_) {}
+    });
+    el.addEventListener('pointermove', function(e){
+      if (!S.dragging) return;
+      var dx = e.clientX - S.lastX, dy = e.clientY - S.lastY;
+      S.moved += Math.abs(dx) + Math.abs(dy);
+      S.lastX = e.clientX; S.lastY = e.clientY;
+      S.target += dx * 0.0105;
+      S.tiltTarget = Math.max(-0.42, Math.min(0.42, S.tiltTarget + dy * 0.006));
+    });
+    el.addEventListener('pointerup', function(){
+      S.dragging = false;
+      if (S.moved < 8) S.blinkNow = true;
+    });
+    el.addEventListener('pointercancel', function(){ S.dragging = false; });
+    // desktop mouse wheel: no action (touch/drag only)
+  }
+
+  // returns eye openness 0.08..1
+  function stepBlink(dt){
+    if (S.blinkNow && S.blinkT < 0){ S.blinkT = 0; S.blinkNow = false; S.nextBlink = 3 + Math.random()*3; }
+    if (S.blinkT < 0){
+      S.nextBlink -= dt;
+      if (S.nextBlink <= 0) S.blinkT = 0;
+    }
+    var close = 0;
+    if (S.blinkT >= 0){
+      S.blinkT += dt;
+      var k = S.blinkT / 0.17;
+      if (k <= 0.38) close = k / 0.38;
+      else if (k <= 1) close = 1 - (k - 0.38) / 0.62;
+      else { S.blinkT = -1; S.nextBlink = 2.8 + Math.random()*3.2; }
+    }
+    return Math.max(0.07, 1 - close * 0.95);
+  }
+
+  // ============================================================
+  // 1) real 3D with three.js
+  // ============================================================
+  function init3D(){
+    if (typeof THREE === 'undefined') throw new Error('three.js를 불러오지 못했어');
+    var renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch (e0) {
+      throw new Error('WebGL을 열지 못했어');
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(L.W, L.H);
+    renderer.setClearColor(0x000000, 0);
+    stage.appendChild(renderer.domElement);
+    attachPointer(renderer.domElement);
+
+    var scene = new THREE.Scene();
+
+    var DZ = 14;                       // camera distance (constant; fov adapts to layout)
+    var camera = new THREE.PerspectiveCamera(30, L.W / L.H, 0.1, 100);
+    camera.position.set(0, 0, DZ);
+    function updateCamera(){
+      var wpp = 1 / L.unit;            // world units per pixel
+      var visH = L.H * wpp;            // visible world height at z = 0
+      camera.fov = 2 * Math.atan(visH / (2 * DZ)) * 180 / Math.PI;
+      camera.aspect = L.W / L.H;
+      camera.updateProjectionMatrix();
+    }
+    updateCamera();
+
+    // ---- lights (three r160: physical light scale) ----
+    var hemi = new THREE.HemisphereLight(0xfffffb, 0xe7ddc4, 2.9);
+    scene.add(hemi);
+    var key = new THREE.DirectionalLight(0xfffdf8, 0.62);
+    key.position.set(-2.2, 3.2, 4.2);
+    scene.add(key);
+    var fill = new THREE.DirectionalLight(0xfff5e6, 0.28);
+    fill.position.set(3.0, -0.2, 2.4);
+    scene.add(fill);
+    var rim = new THREE.DirectionalLight(0xffffff, 0.24);
+    rim.position.set(0.6, -2.4, -3.5);
+    scene.add(rim);
+
+    var root = new THREE.Group();
+    scene.add(root);
+    var baseY = (L.H / 2 - L.cy) * (1 / L.unit);
+    root.position.y = baseY;
+
+    // ---- body: puffed silhouette (polar rings + z = T*sqrt(1-t^2)) ----
+    function buildBodyGeometry(){
+      var NR = 40, NS = 160;
+      var pos = [], nor = [], idx = [];
+      function push(x, y, z, nx, ny, nz){
+        pos.push(x, y, z); nor.push(nx, ny, nz); return nor.length / 3 - 1;
+      }
+      var frontPole = push(0, 0, SHAPE.T, 0, 0, 1);
+      // r = 1 .. 2NR-1 : front rings inner->outer, then back rings outer->inner
+      for (var r = 1; r <= 2*NR - 1; r++){
+        var tt, sign;
+        if (r <= NR){ tt = r / NR; sign = 1; }
+        else { tt = (2*NR - r) / NR; sign = -1; }
+        for (var k = 0; k < NS; k++){
+          var a = k / NS * TAU;
+          var R = radAt(a);
+          var x = tt * R * Math.cos(a), y = tt * R * Math.sin(a);
+          var si = surfaceInfo(x, y);
+          var z = (r === NR) ? 0 : sign * si.z;
+          var nx, ny, nz;
+          if (r === NR){
+            // vertex sits exactly on the contour (d = 0): use the contour's
+            // inward normal instead of the distance gradient
+            var NCc = CONTOUR.length, j = Math.round(k / NS * NCc) % NCc;
+            var pa = CONTOUR[(j - 1 + NCc) % NCc], pb = CONTOUR[(j + 1) % NCc];
+            var tx = pb[0] - pa[0], ty = pb[1] - pa[1];
+            var tl = Math.sqrt(tx*tx + ty*ty) || 1;
+            nx = -ty / tl; ny = tx / tl; nz = 0;
+          }
+          else {
+            nx = si.k * si.gx; ny = si.k * si.gy; nz = sign;
+            var nl = Math.sqrt(nx*nx + ny*ny + nz*nz) || 1;
+            nx /= nl; ny /= nl; nz /= nl;
+          }
+          push(x, y, z, nx, ny, nz);
+        }
+      }
+      var backPole = push(0, 0, -SHAPE.T, 0, 0, -1);
+      function V(r, k){ return 1 + (r - 1) * NS + ((k % NS + NS) % NS); }
+
+      // front cap
+      for (var k = 0; k < NS; k++) idx.push(frontPole, V(1, k), V(1, k + 1));
+      // front rings (r = 1 .. NR-1)
+      for (var rr = 1; rr < NR; rr++){
+        for (var k2 = 0; k2 < NS; k2++){
+          var a1 = V(rr, k2), b1 = V(rr, k2 + 1), c1 = V(rr + 1, k2 + 1), d1 = V(rr + 1, k2);
+          idx.push(a1, d1, c1, a1, c1, b1);
+        }
+      }
+      // back rings (r = NR .. 2NR-2)
+      for (var rb = NR; rb <= 2*NR - 2; rb++){
+        for (var k3 = 0; k3 < NS; k3++){
+          var a2 = V(rb, k3), b2 = V(rb, k3 + 1), c2 = V(rb + 1, k3 + 1), d2 = V(rb + 1, k3);
+          idx.push(a2, c2, d2, a2, b2, c2);
+        }
+      }
+      // back cap
+      for (var k4 = 0; k4 < NS; k4++) idx.push(backPole, V(2*NR - 1, k4 + 1), V(2*NR - 1, k4));
+
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      g.setIndex(idx);
+      return g;
+    }
+
+    var bodyMat = new THREE.MeshStandardMaterial({
+      color: 0xEDE4C6, roughness: 0.72, metalness: 0.0
+    });
+    var charGroup = new THREE.Group();    // body + eyes breathe together
+    root.add(charGroup);
+
+    var body = new THREE.Mesh(buildBodyGeometry(), bodyMat);
+    charGroup.add(body);
+
+    // ---- eyes: rounded-square plates set on the front surface ----
+    var eyeMat = new THREE.MeshBasicMaterial({ color: 0x211f24 });
+    function roundedRectShape(w, h, r){
+      var s = new THREE.Shape();
+      var x = -w/2, y = -h/2;
+      s.moveTo(x + r, y);
+      s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+      s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+      s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+      return s;
+    }
+    var eyeGroup = new THREE.Group();
+    charGroup.add(eyeGroup);
+    SHAPE.eyes.forEach(function(e){
+      var zSurf = surfaceZ(e.cx, e.cy);
+      var kf = (DZ - zSurf) / DZ;       // undo perspective enlargement at this depth
+      var w = e.w * kf, h = e.h * kf;
+      var geo = new THREE.ExtrudeGeometry(roundedRectShape(w, h, Math.min(w, h) * 0.19), {
+        depth: 0.06, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008,
+        bevelSegments: 2, curveSegments: 6
+      });
+      geo.center();
+      // surface normal from the height field (≈ (0,0,1) on the flat face)
+      var eps = 0.012;
+      var nx = -(surfaceZ(e.cx + eps, e.cy) - surfaceZ(e.cx - eps, e.cy)) / (2 * eps);
+      var ny = -(surfaceZ(e.cx, e.cy + eps) - surfaceZ(e.cx, e.cy - eps)) / (2 * eps);
+      var n = new THREE.Vector3(nx, ny, 1).normalize();
+
+      var holder = new THREE.Group();
+      holder.position.set(e.cx * kf, e.cy * kf - baseY * zSurf / DZ, zSurf);
+      holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+      var plateMesh = new THREE.Mesh(geo, eyeMat);
+      plateMesh.position.z = -0.015;
+      plateMesh.rotation.z = e.rot;
+      holder.add(plateMesh);
+      eyeGroup.add(holder);
+    });
+
+    // ---- phone handset ----
+    var phoneMat = new THREE.MeshStandardMaterial({
+      color: 0x322e36, roughness: 0.46, metalness: 0.10
+    });
+    var phone = new THREE.Group();
+    var P = SHAPE.phone;
+    var kp = (DZ - P.z) / DZ;           // perspective compensation for phone plane
+    phone.scale.setScalar(kp);
+    phone.position.set(0, -baseY * P.z / DZ, P.z);
+    root.add(phone);
+
+    (function(){
+      var pts = [];
+      for (var deg = P.startDeg; deg <= P.endDeg + 0.01; deg += (P.endDeg - P.startDeg) / 14){
+        var a = deg * Math.PI / 180;
+        pts.push(new THREE.Vector3(P.arcC[0] + P.arcR * Math.cos(a), P.arcC[1] + P.arcR * Math.sin(a), 0));
+      }
+      var curve = new THREE.CatmullRomCurve3(pts);
+      var tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, P.tubeR, 24, false), phoneMat);
+      phone.add(tube);
+    })();
+    [P.pad1, P.pad2].forEach(function(pad){
+      var m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 36), phoneMat);
+      m.scale.set(pad.s[0], pad.s[1], pad.s[2]);
+      m.position.set(pad.c[0], pad.c[1], 0);
+      m.rotation.z = pad.rot;
+      phone.add(m);
+    });
+
+    function frame(){
+      requestAnimationFrame(frame);
+      var now = performance.now();
+      var dt = Math.min((now - frame.last) / 1000, 0.05);
+      frame.last = now;
+      var t = now / 1000;
+
+      // slow idle sway around the user-set angle
+      var sway = Math.sin(t * 0.55) * 0.085;
+      var want = S.target + sway;
+      S.angle += (want - S.angle) * Math.min(1, dt * 7);
+      S.tilt += (S.tiltTarget - S.tilt) * Math.min(1, dt * 7);
+      root.rotation.y = S.angle;
+      root.rotation.x = S.tilt;
+      root.position.y = baseY + Math.sin(t * 0.9) * 0.022;
+
+      // breathing
+      var b = 1 + Math.sin(t * 1.1) * 0.013;
+      charGroup.scale.set(1 / b, b, 1 / b);
+
+      // blink
+      eyeGroup.scale.y = stepBlink(dt);
+
+      renderer.render(scene, camera);
+    }
+    frame.last = performance.now();
+    frame();
+
+    window.addEventListener('resize', function(){
+      computeLayout();
+      renderer.setSize(L.W, L.H);
+      updateCamera();
+      baseY = (L.H / 2 - L.cy) * (1 / L.unit);
+    });
+  }
+
+  // ============================================================
+  // 2) fallback: 2D canvas drawing with the same measured shape
+  // ============================================================
+  function init2D(reason){
+    if (reason && window.console) console.warn('쿠아 3D fallback:', reason);
+
+    var cv = document.createElement('canvas');
+    stage.appendChild(cv);
+    attachPointer(cv);
+    var ctx = cv.getContext('2d');
+
+    function resize(){
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      computeLayout();
+      cv.width = Math.round(L.W * dpr); cv.height = Math.round(L.H * dpr);
+      cv.style.width = L.W + 'px'; cv.style.height = L.H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function roundRect(g, x, y, w, h, r){
+      g.beginPath();
+      g.moveTo(x + r, y);
+      g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+      g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+      g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
+      g.closePath();
+    }
+
+    function drawScene(t, open){
+      var cx = L.cx, cy = L.cy, U = L.unit;
+      ctx.clearRect(0, 0, L.W, L.H);
+      ctx.save();
+      ctx.translate(0, Math.sin(t * 0.9) * U * 0.022);
+
+      var turn = S.tilt * 0.0 + S.angle;  // parallax turn for eyes & phone in 2D
+      var shiftX = Math.sin(turn) * 0.55 * U;
+      var depth = Math.cos(turn);
+
+      // ---- body silhouette ----
+      var path = new Path2D();
+      var NP = 180;
+      for (var j = 0; j <= NP; j++){
+        var a = j / NP * TAU;
+        var R = radAt(a);
+        var px = cx + Math.cos(a) * R * U, py = cy - Math.sin(a) * R * U;
+        if (j === 0) path.moveTo(px, py); else path.lineTo(px, py);
+      }
+      path.closePath();
+
+      var g = ctx.createRadialGradient(cx - 0.42 * U, cy - 0.50 * U, 0.05 * U, cx, cy, 1.45 * U);
+      g.addColorStop(0, '#fbf6e3');
+      g.addColorStop(0.40, '#f0e4bd');
+      g.addColorStop(0.78, '#e4d4a7');
+      g.addColorStop(1, '#d2bf8a');
+      ctx.fillStyle = g;
+      ctx.fill(path);
+
+      ctx.save();
+      ctx.clip(path);
+      var edge = ctx.createRadialGradient(cx + 0.10 * U, cy - 0.15 * U, 0.75 * U, cx + 0.10 * U, cy - 0.15 * U, 1.55 * U);
+      edge.addColorStop(0, 'rgba(150,120,58,0)');
+      edge.addColorStop(1, 'rgba(150,120,58,0.20)');
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, L.W, L.H);
+      ctx.restore();
+
+      // ---- eyes (square plates, follow the turn a little) ----
+      if (depth > -0.35){
+        ctx.save();
+        ctx.clip(path);
+        var alpha = Math.max(0, Math.min(1, (depth + 0.35) / 0.55));
+        ctx.globalAlpha = alpha;
+        SHAPE.eyes.forEach(function(e){
+          var ex = cx + e.cx * U * Math.max(0.45, depth) + shiftX;
+          var ey = cy - e.cy * U;
+          var w = e.w * U * Math.max(0.45, depth);
+          var h = e.h * U * Math.max(0.07, open);
+          ctx.save();
+          ctx.translate(ex, ey);
+          ctx.rotate(-e.rot);
+          ctx.fillStyle = '#1c1a1e';
+          roundRect(ctx, -w/2, -h/2, w, h, Math.min(w, h) * 0.24);
+          ctx.fill();
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+
+      // ---- phone handset ----
+      if (depth > -0.05){
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, (depth + 0.05) / 0.30));
+        ctx.translate(cx + shiftX, cy);
+        var P2 = SHAPE.phone;
+
+        var pg = ctx.createLinearGradient(-1.25 * U, -0.7 * U, -0.2 * U, 0.6 * U);
+        pg.addColorStop(0, '#4a4550');
+        pg.addColorStop(0.42, '#302c33');
+        pg.addColorStop(1, '#19171b');
+
+        // handle
+        ctx.strokeStyle = pg;
+        ctx.lineWidth = P2.tubeR * 2 * U;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (var deg = P2.startDeg; deg <= P2.endDeg + 0.01; deg += 3){
+          var ar = deg * Math.PI / 180;
+          var hx = (P2.arcC[0] + P2.arcR * Math.cos(ar)) * U;
+          var hy = -(P2.arcC[1] + P2.arcR * Math.sin(ar)) * U;
+          if (deg === P2.startDeg) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+        }
+        ctx.stroke();
+
+        // pads
+        [P2.pad1, P2.pad2].forEach(function(pad){
+          ctx.save();
+          ctx.translate(pad.c[0] * U, -pad.c[1] * U);
+          ctx.rotate(-pad.rot);
+          var rx = pad.s[0] * U, ry = pad.s[1] * U;
+          var grad = ctx.createRadialGradient(-rx * 0.35, -ry * 0.40, rx * 0.1, 0, 0, Math.max(rx, ry) * 1.15);
+          grad.addColorStop(0, '#514c57');
+          grad.addColorStop(0.5, '#2e2b32');
+          grad.addColorStop(1, '#17151a');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // soft sheen on handle
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = P2.tubeR * 0.35 * U;
+        ctx.beginPath();
+        for (var deg2 = 188; deg2 <= 232; deg2 += 4){
+          var a2 = deg2 * Math.PI / 180;
+          var sx = (P2.arcC[0] + P2.arcR * Math.cos(a2)) * U;
+          var sy = -(P2.arcC[1] + P2.arcR * Math.sin(a2)) * U;
+          if (deg2 === 188) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    var last = performance.now();
+    function frame(now){
+      requestAnimationFrame(frame);
+      var dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      var t = now / 1000;
+
+      var sway = Math.sin(t * 0.55) * 0.085;
+      var want = S.target + sway;
+      S.angle += (want - S.angle) * Math.min(1, dt * 7);
+      S.tilt += (S.tiltTarget - S.tilt) * Math.min(1, dt * 7);
+
+      var open = stepBlink(dt);
+      drawScene(t, open);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---- boot ----
+  try {
+    init3D();
+  } catch (e) {
+    init2D(e && e.message ? e.message : String(e));
+  }
+})();
+</script>
+</body>
+</html>
