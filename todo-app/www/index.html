@@ -1,0 +1,1710 @@
+<!doctype html>
+<html lang="ko" data-skin="pink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#fdf0f3" id="theme-color">
+<script>
+  // 고른 테마를 그리기 전에 적용 (처음엔 핑크)
+  try { document.documentElement.dataset.skin = localStorage.getItem("today-check:skin") || "pink"; } catch {}
+</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="오늘의 체크">
+<title>오늘의 체크</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="fonts/jua/jua.css">
+<style>
+/* Layout: one narrow column like a paper checklist — date + progress on top, input, list, filters at the foot */
+:root {
+  --bg: #eef2ef;
+  --paper: #ffffff;
+  --ink: #1d2a26;
+  --muted: #66766f;
+  --line: #d8e0dc;
+  --accent: #2f7a62;
+  --accent-soft: #dcece5;
+  --danger: #b4473a;
+  --bot-body: #fbfdfc;
+  --bot-line: #2f7a62;
+  --bot-screen: #1d2a26;
+  --bot-glow: #7fe3bf;
+  --bot-cheek: #f4a7b9;
+  --bubble: #1d2a26;
+  --bubble-ink: #ffffff;
+  --font-cute: "Jua", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  --font: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+/* 테마 4종: sage(세이지) · pink(말랑 핑크, 기본) · diary(다이어리 노트) · night(밤하늘) */
+:root[data-skin="pink"] {
+  --bg: #fdf0f3; --paper: #ffffff; --ink: #3a2530; --muted: #8a6f7b; --line: #f3d9e1;
+  --accent: #e46a92; --accent-soft: #fde1ea; --danger: #c0392b;
+  --bot-body: #ffffff; --bot-line: #e46a92; --bot-screen: #3a2530; --bot-glow: #ffd2e1; --bot-cheek: #ff9fbd;
+  --bubble: #e46a92; --bubble-ink: #ffffff;
+}
+:root[data-skin="diary"] {
+  --bg: #f6f1e4; --paper: #fffdf6; --ink: #2e2a22; --muted: #7c7465; --line: #e6dcc6;
+  --accent: #3f6db3; --accent-soft: #fff1a8; --danger: #b4473a;
+  --bot-body: #fffdf6; --bot-line: #3f6db3; --bot-screen: #2e2a22; --bot-glow: #ffe066; --bot-cheek: #ff9e9e;
+  --bubble: #3f6db3; --bubble-ink: #ffffff; --marker: #fff1a8;
+}
+:root[data-skin="night"] {
+  --bg: #141a33; --paper: #1d2546; --ink: #eef0ff; --muted: #9aa3cf; --line: #2c3663;
+  --accent: #ffd36b; --accent-soft: #2e3870; --danger: #ff8f8f;
+  --bot-body: #eef0ff; --bot-line: #ffd36b; --bot-screen: #0d1228; --bot-glow: #ffd36b; --bot-cheek: #ff9fbd;
+  --bubble: #ffd36b; --bubble-ink: #141a33;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="pink"] {
+    --bg: #22161b; --paper: #2d1d24; --ink: #fbe9ef; --muted: #c49aac; --line: #4a2f3a;
+    --accent: #ff8fb3; --accent-soft: #4a2433; --danger: #ff8f8f;
+    --bot-body: #fbe9ef; --bot-line: #ff8fb3; --bot-screen: #22161b; --bot-glow: #ffc2d6;
+    --bubble: #ff8fb3; --bubble-ink: #22161b;
+    color-scheme: dark;
+  }
+  :root[data-skin="diary"] {
+    --bg: #1e1b15; --paper: #27231b; --ink: #f1eadb; --muted: #b3a88f; --line: #3d3628;
+    --accent: #8fb2ff; --accent-soft: #4d4420; --danger: #e48b7f;
+    --bot-body: #f1eadb; --bot-line: #8fb2ff; --bot-screen: #1e1b15;
+    --bubble: #8fb2ff; --bubble-ink: #1e1b15; --marker: #6b5d1f;
+    color-scheme: dark;
+  }
+  :root[data-skin="sage"] {
+    --bg: #131a18; --paper: #1b2421; --ink: #e6eeea; --muted: #94a59e;
+    --line: #2c3934; --accent: #6cc4a4; --accent-soft: #1f3a31; --danger: #e48b7f;
+    --bot-body: #e9f2ee; --bot-line: #6cc4a4; --bot-screen: #0f1513; --bot-glow: #8ff0cc; --bot-cheek: #f4a7b9;
+    --bubble: #e6eeea; --bubble-ink: #131a18;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.5;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 140px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-user-select: none; user-select: none;
+}
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.date { color: var(--muted); font-size: 13px; letter-spacing: .02em; }
+h1 { font-family: var(--font-cute); font-weight: 400; font-size: 32px; line-height: 1.15; margin: 2px 0 0; }
+.ring { position: relative; width: 64px; height: 64px; flex: none; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .track { stroke: var(--line); }
+.ring .bar { stroke: var(--accent); transition: stroke-dashoffset .4s ease; }
+.ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+
+form { display: flex; gap: 8px; padding: 10px; border-bottom: 1px solid var(--line); }
+#new-task {
+  flex: 1; min-width: 0; font: inherit; color: var(--ink); background: transparent;
+  border: 0; padding: 10px 8px; outline: none; -webkit-user-select: text; user-select: text;
+}
+#new-task::placeholder { color: var(--muted); }
+.add {
+  font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 0 18px;
+  background: var(--accent); color: var(--paper); cursor: pointer;
+}
+.add:disabled { opacity: .4; cursor: default; }
+
+ul { list-style: none; margin: 0; padding: 0; }
+li {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 56px;
+  border-bottom: 1px solid var(--line);
+  animation: pop .18s ease;
+}
+li:last-child { border-bottom: 0; }
+@keyframes pop { from { transform: translateY(-3px); opacity: .5; } }
+.check {
+  flex: none; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; padding: 0;
+  border: 2px solid var(--line); background: transparent; display: grid; place-items: center;
+  transition: background .15s, border-color .15s;
+}
+.check svg { width: 16px; height: 16px; stroke: var(--paper); stroke-width: 3; fill: none; opacity: 0; }
+li.done .check { background: var(--accent); border-color: var(--accent); }
+li.done .check svg { opacity: 1; }
+.text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+li.done .text { color: var(--muted); text-decoration: line-through; }
+.edit { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--accent-soft); border: 0; border-radius: 6px; padding: 4px 8px; outline: none; -webkit-user-select: text; user-select: text; }
+.del {
+  flex: none; border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  width: 36px; height: 36px; border-radius: 10px; font-size: 20px; line-height: 1; opacity: .6;
+}
+.del:active, .del:focus-visible { opacity: 1; color: var(--danger); background: var(--accent-soft); }
+
+.empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+.empty b { display: block; font-size: 18px; color: var(--ink); margin-bottom: 4px; }
+
+footer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 10px 14px 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+footer .filters { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--bg); border-radius: 999px; padding: 3px; }
+footer .filters button { padding: 6px 0; }
+footer .clear { grid-column: 2; grid-row: 1; padding: 4px 8px; }
+.filters { display: flex; gap: 4px; }
+.filters button, .clear {
+  font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  padding: 6px 12px; border-radius: 999px;
+}
+.filters button[aria-pressed="true"] { background: var(--paper); color: var(--accent); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.clear:active { color: var(--danger); }
+.count { font-variant-numeric: tabular-nums; }
+.hint { font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+/* AI 친구 '삐익이' */
+.head-right { display: flex; align-items: center; gap: 8px; }
+/* 테마별 모양 */
+[data-skin="pink"] .check { border-radius: 50%; }
+[data-skin="pink"] .card { border-radius: 24px; }
+[data-skin="diary"] .card { border-radius: 6px; }
+[data-skin="diary"] li { border-bottom-style: dashed; }
+[data-skin="diary"] li.done .text { text-decoration: none; color: var(--ink); background: linear-gradient(transparent 55%, var(--marker) 55%); }
+[data-skin="night"] body {
+  background-image: radial-gradient(1.5px 1.5px at 12% 8%, #fff8 50%, transparent), radial-gradient(1.5px 1.5px at 78% 14%, #fff8 50%, transparent),
+    radial-gradient(1px 1px at 40% 92%, #fff6 50%, transparent), radial-gradient(1.5px 1.5px at 90% 70%, #fff6 50%, transparent),
+    radial-gradient(1px 1px at 20% 60%, #fff5 50%, transparent), radial-gradient(1px 1px at 62% 40%, #fff4 50%, transparent);
+  background-attachment: fixed;
+}
+[data-skin="night"] li.done .check svg { stroke: var(--bg); }
+
+/* 테마 고르기 */
+.skins { display: flex; gap: 8px; justify-content: space-between; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.skins button {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 0; border-radius: 12px; padding: 8px 2px; cursor: pointer;
+}
+.skins button[aria-pressed="true"] { color: var(--ink); font-weight: 700; background: var(--accent-soft); }
+.friends { display: flex; gap: 8px; }
+.friends button {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font: inherit; font-size: 13px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 14px; padding: 6px 8px; cursor: pointer;
+}
+.friends button[aria-pressed="true"] { color: var(--ink); font-weight: 700; background: var(--accent-soft); border-color: transparent; }
+.friends .bot { width: 36px; height: 42px; }
+.friends .minis { display: flex; }
+.friends .minis .bot + .bot { margin-left: -6px; }
+.pal.group .bot { width: 50px; height: 59px; }
+.pal.group .bot + .bot { margin-left: -14px; }
+.pal.trio .bot { width: 42px; height: 49px; }
+.pal.trio .bot + .bot { margin-left: -12px; }
+.pal-bots { display: flex; align-items: flex-end; flex: none; }
+.bot .ear-in, .bot .nose { fill: var(--bot-cheek); }
+.bot .whisk { stroke: var(--bot-line); stroke-width: 1.6; stroke-linecap: round; fill: none; }
+.bot .tail-out { stroke: var(--bot-line); stroke-width: 10; stroke-linecap: round; fill: none; }
+.bot .tail-in { stroke: var(--bot-body); stroke-width: 5; stroke-linecap: round; fill: none; }
+.bot.cat .face, .bot.pig .face { stroke: var(--bot-screen); }
+.bot.pig .head, .bot.pig .body, .bot.pig .ear, .bot.pig .hand { fill: #ffdbe5; }
+.bot.pig .tail-in { stroke: #ffdbe5; }
+.bot.pig .ear-in { fill: #ff9fbb; }
+.bot .snout { fill: #ffb3c8; stroke: var(--bot-line); stroke-width: 2.5; }
+.bot .nostril { fill: var(--bot-screen); }
+.swatch { width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(0,0,0,.08); }
+
+.sound { border: 1px solid var(--line); background: var(--paper); color: var(--accent); width: 38px; height: 38px; border-radius: 12px; cursor: pointer; padding: 0; display: grid; place-items: center; }
+.sound svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.sound circle { fill: var(--paper); }
+.sound[aria-expanded="true"] { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+.sound[aria-expanded="true"] circle { fill: var(--accent); }
+.bot .body, .bot .head, .bot .ear, .bot .hand { fill: var(--bot-body); stroke: var(--bot-line); stroke-width: 3; }
+.bot .arm, .bot .stick { stroke: var(--bot-line); stroke-width: 3; stroke-linecap: round; fill: none; }
+.bot .screen { fill: var(--bot-screen); }
+.bot .face { stroke: var(--bot-glow); stroke-width: 3.5; stroke-linecap: round; fill: none; }
+.bot .cheek { fill: var(--bot-cheek); opacity: .85; }
+.bot .bulb { fill: var(--bot-cheek); }
+.bot .heart { fill: var(--bot-cheek); }
+.buddy {
+  position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); z-index: 20;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  pointer-events: none;
+}
+.buddy.second { right: auto; left: max(12px, env(safe-area-inset-left, 0px)); align-items: flex-start; }
+.buddy.second .bot { margin-right: 0; margin-left: 6px; }
+.buddy.second .bubble::after { right: auto; left: 40px; }
+.buddy.third { right: 0; left: 0; margin-inline: auto; width: max-content; align-items: center; bottom: calc(env(safe-area-inset-bottom, 0px) + 175px); }
+.buddy.third .bot { margin: 0; }
+.buddy.third .bubble::after { left: 50%; right: auto; transform: translateX(-50%) rotate(45deg); }
+body.trio .buddy .bubble { font-size: 18px; padding: 6px 12px; }
+body.duo .buddy .bubble { max-width: calc(50vw - 18px); white-space: normal; }
+.buddy.show { animation: buddy-in 1.8s cubic-bezier(.2,.9,.3,1.2) both; }
+.buddy .bot { width: 84px; height: 98px; margin-right: 6px; }
+.buddy.show .bot { animation: wiggle .5s ease-in-out .35s 2; }
+.buddy.show .bulb { animation: blink .3s steps(2) .2s 5; }
+.bubble {
+  position: relative; background: var(--bubble); color: var(--bubble-ink);
+  padding: 8px 16px; border-radius: 16px; font-family: var(--font-cute); font-weight: 400; font-size: 22px; white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0,0,0,.18);
+}
+.bubble small { display: block; text-align: center; font-size: 13px; opacity: .8; letter-spacing: .04em; }
+.bubble::after { content: ""; position: absolute; left: auto; right: 40px; bottom: -7px; width: 14px; height: 14px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
+@keyframes buddy-in {
+  0% { transform: translateY(140%); opacity: 0; }
+  18% { transform: translateY(-6%); opacity: 1; }
+  26%, 82% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(140%); opacity: 0; }
+}
+
+.bot .face-wow, .bot .face-sad, .bot .acc { display: none; }
+.bot[data-face="wow"] .face-wow, .bot[data-face="sad"] .face-sad { display: inline; }
+.bot[data-face="wow"] .face-happy, .bot[data-face="sad"] .face-happy { display: none; }
+.bot[data-face="sad"] .cheek { opacity: .3; }
+.bot .tear { fill: #8ccfff; stroke: none; }
+.bot.has-2 .acc-2, .bot.has-3 .acc-3, .bot.has-4 .acc-4, .bot.has-5 .acc-5 { display: inline; }
+.bot.has-2 .bulb { display: none; }
+.bot .petal { fill: var(--bot-cheek); }
+.bot .pistil { fill: #ffd36b; }
+.bot .bow { fill: var(--bot-cheek); stroke: var(--bot-line); stroke-width: 2; stroke-linejoin: round; }
+.bot .bow-knot { fill: var(--bot-line); }
+.bot .wing { fill: var(--bot-glow); stroke: var(--bot-line); stroke-width: 2.5; stroke-linejoin: round; opacity: .9; }
+.bot .crown { fill: #ffd36b; stroke: var(--bot-line); stroke-width: 2.5; stroke-linejoin: round; }
+
+/* 삐익이 카드: 레벨 · 경험치 · 연속 기록 */
+.pal { display: flex; align-items: center; gap: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 12px 16px; }
+.pal .bot { width: 64px; height: 75px; flex: none; }
+.pal-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pal-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pal-top b { font-family: var(--font-cute); font-weight: 400; font-size: 18px; }
+.lv { font-size: 12px; font-weight: 800; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.streak { font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.streak.off { color: var(--muted); font-weight: 500; }
+.xpbar { height: 8px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.xpbar span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .5s ease; }
+.pal-msg { margin: 0; font-size: 13px; color: var(--ink); line-height: 1.4; }
+.pal-next { margin: 0; font-size: 12px; color: var(--muted); }
+.pal.risk { border-color: var(--bot-cheek); }
+.buddy.show.wow { animation: buddy-in-long 3.4s cubic-bezier(.2,.9,.3,1.2) both; }
+.buddy.show.wow .bot { animation: hop .42s ease-in-out .5s 5; }
+.buddy.show.wow .bulb { animation: blink .25s steps(2) .2s 12; }
+@keyframes buddy-in-long {
+  0% { transform: translateY(140%); opacity: 0; }
+  10% { transform: translateY(-6%); opacity: 1; }
+  14%, 90% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(140%); opacity: 0; }
+}
+@keyframes hop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-18px) rotate(-4deg); } 55% { transform: translateY(-18px) rotate(4deg); } }
+.confetti { position: fixed; z-index: 19; pointer-events: none; font-size: 20px; line-height: 1; left: 0; top: 0;
+  animation: pop-out 1.6s cubic-bezier(.15,.7,.3,1) forwards; }
+@keyframes pop-out {
+  0% { transform: translate(var(--x0), var(--y0)) scale(.4) rotate(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--x1), var(--y1)) scale(1) rotate(var(--r)); opacity: 0; }
+}
+@keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+@keyframes blink { to { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) {
+  .buddy.show, .buddy.show.wow { animation: buddy-fade 1.8s both; }
+  .buddy.show.wow { animation-duration: 3.4s; }
+  .buddy.show .bot, .buddy.show .bulb, .buddy.show.wow .bot, .buddy.show.wow .bulb { animation: none; }
+  .confetti { display: none; }
+  @keyframes buddy-fade { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
+}
+
+
+/* 패널 (달력 · 설정) */
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.panel .skins { border: 0; padding: 0; background: none; border-radius: 0; }
+.panel-title { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
+.set-row small { display: block; font-size: 12px; color: var(--muted); }
+.set-ctrl { display: flex; align-items: center; gap: 8px; }
+.toggle { font: inherit; font-size: 13px; font-weight: 700; border: 0; border-radius: 999px; padding: 6px 14px; min-width: 64px; background: var(--accent-soft); color: var(--muted); cursor: pointer; }
+.toggle[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
+.toggle:disabled { opacity: .45; cursor: default; }
+#noti-time { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; }
+#noti-time:disabled { opacity: .45; }
+
+/* 매일 반복 */
+.rep-new { flex: none; width: 44px; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 12px; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.rep-new svg, .badge svg, .rep-chip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rep-new[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+/* 오늘 기분 */
+.mood { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.mood-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mood-head b { font-family: var(--font-cute); font-weight: 400; font-size: 17px; }
+.mood-change { font: inherit; font-size: 13px; border: 0; background: transparent; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 2px 4px; }
+.mood-picks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.mood-picks button { font: inherit; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: transparent; border-radius: 12px; padding: 6px 0; cursor: pointer; }
+.mood-picks button span { font-size: 26px; line-height: 1.1; transition: transform .15s; }
+.mood-picks button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 700; }
+.mood-picks button[aria-pressed="true"] span { transform: scale(1.15); }
+.mood-note { display: flex; gap: 6px; }
+.mood-note input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; -webkit-user-select: text; user-select: text; }
+.mood-note button { flex: none; font: inherit; font-size: 14px; font-weight: 700; border: 0; border-radius: 10px; padding: 0 14px; background: var(--accent); color: var(--paper); cursor: pointer; }
+.mood-done { display: flex; align-items: center; gap: 10px; }
+.mood-done .big { font-size: 34px; line-height: 1; }
+.mood-done p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.mood-done small { display: block; color: var(--muted); font-size: 12px; }
+.cal-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.cal-mood { font-size: 12px; line-height: 1; }
+
+/* 중요한 일정 (D-day) */
+.dday { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.dday-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dday-head b { font-family: var(--font-cute); font-weight: 400; font-size: 17px; }
+.dday-head small { color: var(--muted); font-size: 12px; }
+.dday-add { font: inherit; font-size: 13px; font-weight: 700; border: 0; border-radius: 999px; padding: 5px 12px; background: var(--accent-soft); color: var(--accent); cursor: pointer; }
+.dday-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dday-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; min-height: 0; border: 0; border-radius: 14px; background: var(--bg); animation: none; }
+.dday-emoji { font-size: 20px; flex: none; }
+.dday-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dday-info b { font-size: 15px; overflow-wrap: anywhere; }
+.dday-info small { font-size: 12px; color: var(--muted); }
+.dday-count { flex: none; font-family: var(--font-cute); font-size: 22px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.dday-list li.near { background: var(--accent-soft); }
+.dday-list li.today { background: var(--accent); color: var(--paper); }
+.dday-list li.today small, .dday-list li.today .dday-count { color: var(--paper); }
+.dday-list li.today .dday-count { animation: due-pulse 1.2s ease-in-out infinite; }
+.dday-list .del { width: 28px; height: 28px; font-size: 16px; }
+.dday-form #alarm-name { flex: 1 1 140px; }
+#alarm-list .dday-count { font-size: 16px; }
+.dday-list li.fired { opacity: .55; }
+.ring-alarm { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0,0,0,.45); padding: 24px; }
+.ring-box { background: var(--paper); color: var(--ink); border-radius: 24px; padding: 28px 22px; width: min(340px, 100%); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+.ring-bell { font-size: 56px; line-height: 1; animation: ring-shake .6s ease-in-out infinite; }
+.ring-box b { font-family: var(--font-cute); font-weight: 400; font-size: 26px; overflow-wrap: anywhere; }
+.ring-box small { color: var(--muted); font-size: 14px; }
+.ring-btns { display: flex; gap: 8px; width: 100%; margin-top: 12px; }
+.ring-btns button { flex: 1; font: inherit; font-weight: 700; border: 0; border-radius: 14px; padding: 14px 0; cursor: pointer; background: var(--accent-soft); color: var(--accent); }
+.ring-btns #ring-stop { background: var(--accent); color: var(--paper); }
+@keyframes ring-shake { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .ring-bell { animation: none; } }
+.dday-list li.today .del { color: var(--paper); }
+.dday-form { display: flex; gap: 6px; flex-wrap: wrap; }
+.dday-form input { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; min-width: 0; }
+.dday-form #dday-name { flex: 1 1 140px; }
+.dday-form button { font: inherit; font-size: 14px; font-weight: 700; border: 0; border-radius: 10px; padding: 6px 14px; background: var(--accent); color: var(--paper); cursor: pointer; }
+.dday-empty { margin: 0; font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .dday-list li.today .dday-count { animation: none; } }
+
+/* 마감 시간 */
+.rep-new circle { fill: none; }
+.due-row { display: flex; align-items: center; gap: 8px; padding: 0 14px 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.due-row input, .due-edit { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; }
+.due { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; vertical-align: 2px; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--bg); border-radius: 999px; padding: 1px 7px; white-space: nowrap; text-decoration: none; }
+.due.soon { color: var(--paper); background: var(--accent); animation: due-pulse 1.2s ease-in-out infinite; }
+.due.late { color: var(--paper); background: var(--danger); }
+li.soon { background: var(--accent-soft); }
+li.late { background: rgba(214, 69, 69, .09); }
+@keyframes due-pulse { 50% { transform: scale(1.08); } }
+li.editing { flex-wrap: wrap; }
+li.editing .edit { flex: 1 1 calc(100% - 90px); }
+.edit-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-basis: 100%; padding-left: 40px; font-size: 12px; color: var(--muted); }
+.edit-tools .plain { font: inherit; font-size: 12px; border: 0; background: transparent; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 4px; }
+.alert { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--accent); color: var(--paper); font-weight: 700; font-size: 14px; line-height: 1.4; box-shadow: 0 6px 18px rgba(0,0,0,.12); animation: alert-in .35s ease; }
+.alert.late { background: var(--danger); }
+.alert.urgent { animation: alert-in .35s ease, alert-shake .5s ease .35s 2; box-shadow: 0 0 0 3px var(--accent-soft), 0 6px 18px rgba(0,0,0,.16); }
+@keyframes alert-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+.alert span { flex: 1; min-width: 0; }
+.alert button { flex: none; font: inherit; font-size: 13px; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255,255,255,.25); color: inherit; cursor: pointer; }
+@keyframes alert-in { from { transform: translateY(-8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .due.soon, .alert, .alert.urgent { animation: none; } }
+/* 반복하는 일에만 붙는 작은 '매일' 뱃지 */
+.badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; vertical-align: 2px; font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 7px 1px 5px; white-space: nowrap; text-decoration: none; }
+.badge svg { width: 11px; height: 11px; stroke-width: 2.6; }
+li.done .badge { opacity: .6; }
+.rep-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 12px; font-weight: 700; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.rep-chip svg { width: 13px; height: 13px; }
+.rep-chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+/* 달력 */
+.cal-head { display: flex; align-items: center; justify-content: space-between; }
+.cal-head button { font: inherit; font-size: 22px; line-height: 1; border: 0; background: transparent; color: var(--ink); width: 36px; height: 36px; border-radius: 10px; cursor: pointer; }
+.cal-head button:disabled { opacity: .2; cursor: default; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.cal-dow { font-size: 11px; color: var(--muted); }
+.cal-day { font: inherit; font-size: 13px; aspect-ratio: 1; max-width: 100%; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; padding: 0; font-variant-numeric: tabular-nums; }
+.cal-day.part { background: var(--accent-soft); }
+.cal-day.full { background: var(--accent); color: var(--paper); font-weight: 800; }
+.cal-day.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-day.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cal-day:disabled { color: var(--line); cursor: default; }
+.cal-legend { display: flex; gap: 14px; justify-content: center; font-size: 11px; color: var(--muted); }
+.cal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.cal-detail { font-size: 13px; background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+.cal-detail ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+.cal-detail li { display: list-item; border: 0; padding: 1px 0; min-height: 0; animation: none; }
+
+/* 삐익이 쓰다듬기 · 눈 깜빡 */
+.pal .bot { cursor: pointer; -webkit-touch-callout: none; }
+.pal .bot.boing { animation: boing .45s ease; }
+@keyframes boing { 30% { transform: scale(1.12, .9); } 60% { transform: scale(.95, 1.06); } }
+.bot .eyes { transform-box: fill-box; transform-origin: center; }
+.pal .bot .eyes { animation: eye-blink 5s infinite; }
+@keyframes eye-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.15); } }
+.float-heart { position: fixed; z-index: 21; pointer-events: none; font-size: 18px; animation: float-up 1s ease-out forwards; }
+@keyframes float-up { to { transform: translateY(-56px) scale(1.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pal .bot.boing, .pal .bot .eyes, .float-heart { animation: none; } .float-heart { display: none; } }
+.buddy.second.show, .buddy.second.show.wow { animation-delay: .18s; }
+.buddy.third.show, .buddy.third.show.wow { animation-delay: .36s; }
+@media (prefers-reduced-motion: reduce) { li { animation: none; } .ring .bar { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="date" id="date"></div>
+      <h1 id="headline">오늘 할 일</h1>
+    </div>
+    <div class="head-right">
+    <button type="button" class="sound" id="cal-btn" aria-label="지난 기록 달력" aria-expanded="false" aria-controls="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".6"/><circle cx="12" cy="14.5" r=".6"/><circle cx="15.5" cy="14.5" r=".6"/></svg></button>
+    <button type="button" class="sound" id="set-btn" aria-label="설정" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></svg></button>
+    <div class="ring" role="img" aria-label="완료율">
+      <svg viewBox="0 0 64 64"><circle class="track" cx="32" cy="32" r="27" fill="none" stroke-width="6"/><circle class="bar" id="bar" cx="32" cy="32" r="27" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.65" stroke-dashoffset="169.65"/></svg>
+      <span id="pct">0%</span>
+    </div>
+    </div>
+  </header>
+
+  <div class="panel" id="calendar" hidden>
+    <div class="cal-head">
+      <button type="button" id="cal-prev" aria-label="이전 달">‹</button>
+      <b id="cal-title"></b>
+      <button type="button" id="cal-next" aria-label="다음 달">›</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="cal-legend"><span><i style="background:var(--accent)"></i>다 끝낸 날</span><span><i style="background:var(--accent-soft)"></i>조금 한 날</span></div>
+    <div class="cal-detail" id="cal-detail"></div>
+  </div>
+
+  <div class="panel" id="settings" hidden>
+  <div class="panel-title">테마</div>
+  <div class="skins" id="skins" role="group" aria-label="테마">
+    <button type="button" data-skin="pink"><span class="swatch" style="background:linear-gradient(135deg,#fde1ea 50%,#e46a92 50%)"></span>말랑 핑크</button>
+    <button type="button" data-skin="sage"><span class="swatch" style="background:linear-gradient(135deg,#eef2ef 50%,#2f7a62 50%)"></span>세이지</button>
+    <button type="button" data-skin="diary"><span class="swatch" style="background:linear-gradient(135deg,#fff1a8 50%,#3f6db3 50%)"></span>다이어리</button>
+    <button type="button" data-skin="night"><span class="swatch" style="background:linear-gradient(135deg,#141a33 50%,#ffd36b 50%)"></span>밤하늘</button>
+  </div>
+  <div class="panel-title">친구 <small style="font-weight:400">· 여러 명 골라도 돼요</small></div>
+  <div class="friends" id="friends" role="group" aria-label="친구">
+    <button type="button" data-buddy="robot"><svg class="bot" viewBox="0 0 120 140" aria-hidden="true"></svg>삐익이</button>
+    <button type="button" data-buddy="cat"><svg class="bot cat" viewBox="0 0 120 140" aria-hidden="true"></svg>냥이</button>
+    <button type="button" data-buddy="pig"><svg class="bot pig" viewBox="0 0 120 140" aria-hidden="true"></svg>꿀꿀이</button>
+  </div>
+  <div class="set-row"><span>효과음</span><button type="button" class="toggle" id="sound" aria-pressed="true">켜짐</button></div>
+  <div class="set-row">
+    <span>할 일 알림<small id="noti-note">정한 시간에 남은 할 일을 알려줘요</small></span>
+    <div class="set-ctrl"><input type="time" id="noti-time" value="21:00" aria-label="알림 시간"><button type="button" class="toggle" id="noti" aria-pressed="false">꺼짐</button></div>
+  </div>
+  </div>
+
+  <div class="alert" id="due-alert" role="alert" hidden><span id="due-alert-text"></span><button type="button" id="due-alert-ok">확인</button></div>
+
+  <section class="dday" id="dday" aria-label="중요한 일정">
+    <div class="dday-head"><b>중요한 일정 <small>D-day</small></b><button type="button" class="dday-add" id="dday-add" aria-expanded="false">+ 추가</button></div>
+    <form class="dday-form" id="dday-form" autocomplete="off" hidden>
+      <input id="dday-name" maxlength="40" placeholder="예: 기말고사, 엄마 생신" aria-label="일정 이름" enterkeyhint="next">
+      <input id="dday-date" type="date" aria-label="날짜">
+      <button type="submit">저장</button>
+    </form>
+    <ul class="dday-list" id="dday-list"></ul>
+    <p class="dday-empty" id="dday-empty">시험·생일·면접 같은 중요한 날을 넣으면 D-10, D-9… 매일 세어 줄게요.</p>
+  </section>
+
+  <section class="dday" id="alarm" aria-label="알람">
+    <div class="dday-head"><b>알람 <small>끌 때까지 울려요</small></b><button type="button" class="dday-add" id="alarm-add" aria-expanded="false">+ 추가</button></div>
+    <form class="dday-form" id="alarm-form" autocomplete="off" hidden>
+      <input id="alarm-name" maxlength="40" placeholder="예: 병원 가서 약 받기" aria-label="알람 이름">
+      <input id="alarm-date" type="date" aria-label="날짜">
+      <input id="alarm-time" type="time" aria-label="시간">
+      <button type="submit">저장</button>
+    </form>
+    <ul class="dday-list" id="alarm-list"></ul>
+    <p class="dday-empty" id="alarm-empty">날짜랑 시간을 정하면 그때 끌 때까지 울려요. 이 화면이 켜져 있어야 소리가 나고, 앱으로 설치하면 꺼져 있어도 1분 간격으로 세 번 알려줘요.</p>
+  </section>
+
+  <section class="pal" id="pal" aria-label="삐익이">
+    <span class="pal-bots" id="pal-bots"></span>
+    <div class="pal-info">
+      <div class="pal-top"><b><span id="pal-name">삐익이</span><span class="lv" id="pal-lv">Lv.1</span></b><span class="streak off" id="streak">🔥 0일</span></div>
+      <div class="xpbar" role="progressbar" aria-label="다음 레벨까지" id="xpbar"><span id="xp-fill"></span></div>
+      <p class="pal-msg" id="pal-msg"></p>
+      <p class="pal-next" id="pal-next"></p>
+    </div>
+  </section>
+
+  <section class="mood" id="mood" aria-label="오늘 기분">
+    <div class="mood-head"><b>오늘 기분은?</b><button type="button" class="mood-change" id="mood-change" hidden>바꾸기</button></div>
+    <div class="mood-picks" id="mood-picks" role="group" aria-label="기분 고르기"></div>
+    <form class="mood-note" id="mood-note" autocomplete="off" hidden>
+      <input id="mood-text" maxlength="100" placeholder="한 줄 남기기 (안 써도 돼요)" aria-label="오늘 기분 한 줄" enterkeyhint="done">
+      <button type="submit">저장</button>
+    </form>
+    <div class="mood-done" id="mood-done" hidden><span class="big" id="mood-big"></span><p><span id="mood-label"></span><small id="mood-memo"></small></p></div>
+  </section>
+
+  <div class="card">
+    <form id="add-form" autocomplete="off">
+      <input id="new-task" maxlength="200" placeholder="할 일을 적어 주세요" aria-label="새 할 일" enterkeyhint="done">
+      <button class="rep-new" id="due-btn" type="button" aria-pressed="false" aria-label="마감 시간" title="마감 시간"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6"/></svg></button>
+      <button class="rep-new" id="rep-new" type="button" aria-pressed="false" aria-label="매일 반복" title="매일 반복"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></button>
+      <button class="add" id="add-btn" type="submit">추가</button>
+    </form>
+    <div class="due-row" id="due-row" hidden>
+      <label for="due-time">⏰ 오늘 몇 시까지?</label>
+      <input type="time" id="due-time">
+      <span>30분 전, 10분 전 두 번 알려줄게요</span>
+    </div>
+    <ul id="list"></ul>
+    <div class="empty" id="empty" hidden></div>
+    <footer>
+      <span class="count" id="count"></span>
+      <div class="filters" role="group" aria-label="보기">
+        <button type="button" data-f="all" aria-pressed="true">전체</button>
+        <button type="button" data-f="open" aria-pressed="false">남은 일</button>
+        <button type="button" data-f="done" aria-pressed="false">완료</button>
+      </div>
+      <button type="button" class="clear" id="clear" hidden>완료 지우기</button>
+    </footer>
+  </div>
+  <p class="hint">글자를 길게 누르거나 두 번 누르면 고치거나 매일 반복으로 바꿀 수 있어요.</p>
+</div>
+<div class="ring-alarm" id="ring-alarm" role="alertdialog" aria-labelledby="ring-title" hidden>
+  <div class="ring-box">
+    <div class="ring-bell" aria-hidden="true">⏰</div>
+    <b id="ring-title"></b>
+    <small id="ring-time"></small>
+    <div class="ring-btns"><button type="button" id="ring-snooze">5분 뒤 다시</button><button type="button" id="ring-stop">끄기</button></div>
+  </div>
+</div>
+<div id="buddy" class="buddy" hidden aria-live="polite">
+  <div class="bubble"><span id="buddy-say" class="say">장하다!!!</span><small id="buddy-sub" class="sub">삐익!</small></div>
+  <svg class="bot" id="buddy-bot" viewBox="0 0 120 140" aria-hidden="true">
+    <g class="acc acc-4"><path class="wing" d="M40 104 q-34 -16 -30 12 q14 6 30 -4 z M80 104 q34 -16 30 12 q-14 6 -30 -4 z"/></g>
+    <line class="stick" x1="60" y1="24" x2="60" y2="10"/>
+    <circle class="bulb" cx="60" cy="8" r="6"/>
+    <g class="acc acc-2"><circle class="petal" cx="60" cy="2" r="4"/><circle class="petal" cx="66" cy="7" r="4"/><circle class="petal" cx="63.5" cy="13.5" r="4"/><circle class="petal" cx="56.5" cy="13.5" r="4"/><circle class="petal" cx="54" cy="7" r="4"/><circle class="pistil" cx="60" cy="8" r="3.2"/></g>
+    <rect class="ear" x="8" y="44" width="12" height="22" rx="5"/>
+    <rect class="ear" x="100" y="44" width="12" height="22" rx="5"/>
+    <rect class="head" x="18" y="24" width="84" height="64" rx="24"/>
+    <rect class="screen" x="28" y="35" width="64" height="42" rx="15"/>
+    <g class="face face-happy"><path class="eyes" d="M40 58 q6 -9 12 0 M68 58 q6 -9 12 0"/><path d="M53 66 q7 6 14 0"/></g>
+    <g class="face face-wow"><circle cx="45" cy="53" r="5.5"/><circle cx="75" cy="53" r="5.5"/><path d="M54 61 v10 h12 v-10 M54 66 h12"/></g>
+    <g class="face face-sad"><path d="M40 53 l11 4 M80 53 l-11 4 M53 71 q7 -7 14 0"/><path class="tear" d="M44 62 q-3 5 0 7 q3 -2 0 -7 z"/></g>
+    <ellipse class="cheek" cx="38" cy="68" rx="5" ry="3"/>
+    <ellipse class="cheek" cx="82" cy="68" rx="5" ry="3"/>
+    <path class="arm" d="M40 100 L22 80 M80 100 L98 80"/>
+    <circle class="hand" cx="20" cy="77" r="6"/>
+    <circle class="hand" cx="100" cy="77" r="6"/>
+    <rect class="body" x="38" y="90" width="44" height="38" rx="15"/>
+    <path class="heart" d="M60 118 l-8 -8 a4.5 4.5 0 0 1 8 -5 a4.5 4.5 0 0 1 8 5 z"/>
+    <g class="acc acc-3"><path class="bow" d="M60 93 l-11 -6 v12 z M60 93 l11 -6 v12 z"/><circle class="bow-knot" cx="60" cy="93" r="3"/></g>
+    <g class="acc acc-5"><path class="crown" d="M44 31 l3 -12 l7 6 l6 -9 l6 9 l7 -6 l3 12 z"/></g>
+  </svg>
+</div>
+
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const BKEY = "today-check:buddy";
+  const KINDS = ["robot", "cat", "pig"];
+  let friends = ["robot"]; // 켜 둔 친구들 (첫 번째가 말 대표)
+  try {
+    const v = localStorage.getItem(BKEY);
+    if (v === "cat") friends = ["cat"];
+    else if (v === "both") friends = ["robot", "cat"];
+    else if (v && v.startsWith("[")) { const a = JSON.parse(v).filter(k => KINDS.includes(k)); if (a.length) friends = a; }
+  } catch {}
+  const mainKind = () => friends[0];
+  // 친구마다 말투: 삐익이 문장을 냥이·꿀꿀이 말투로 바꿈
+  const VOICE = {
+    cat: [[/삐삐빅/g, "냐냐냥"], [/삐빅 삐빅/g, "냥냥"], [/삐비빅/g, "냐아앙"], [/삐빅/g, "냥"], [/^삐익!$/, "야옹!"], [/삐익이/g, "냥이"],
+      [/([!?.…]) 삐익/g, "$1 냥"], [/ 삐익/g, "냥"], [/삐익/g, "냥"],
+      [/장하다!!!/g, "장하다냥!!!"], [/다 끝냈다!!!/g, "다 끝냈다냥!!!"], [/레벨 업!!!/g, "레벨 업이다냥!!!"], [/충전 완료!/g, "골골송 완료!"]],
+    pig: [[/삐삐빅/g, "꿀꿀꿀"], [/삐빅 삐빅/g, "꿀꿀"], [/삐비빅/g, "꾸에엑"], [/삐빅/g, "꿀"], [/^삐익!$/, "꿀꿀!"], [/삐익이/g, "꿀꿀이"],
+      [/([!?.…]) 삐익/g, "$1 꿀꿀"], [/ 삐익/g, " 꿀꿀"], [/삐익/g, "꿀꿀"],
+      [/장하다!!!/g, "장하다꿀!!!"], [/다 끝냈다!!!/g, "다 끝냈다꿀!!!"], [/레벨 업!!!/g, "레벨 업이다꿀!!!"], [/충전 완료!/g, "배부르다꿀!"]],
+  };
+  function voice(text, who = mainKind()) {
+    return (VOICE[who] || []).reduce((t, [re, to]) => t.replace(re, to), text);
+  }
+  const REPEAT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
+  const KEY = "today-check:v1";
+  const FKEY = "today-check:filter";
+  let todos = load();
+  let filter = "all";
+  try { filter = localStorage.getItem(FKEY) || "all"; } catch {}
+
+  function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(todos)); } catch {} }
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  function setDate() {
+    $("date").textContent = new Date().toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+  }
+
+  function render() {
+    const shown = todos.filter(t => filter === "all" || (filter === "done" ? t.done : !t.done));
+    $("list").replaceChildren(...shown.map(row));
+    const total = todos.length, done = todos.filter(t => t.done).length, left = total - done;
+    const empty = $("empty");
+    empty.hidden = shown.length > 0;
+    if (!shown.length) {
+      empty.innerHTML = total === 0
+        ? "<b>아직 할 일이 없어요</b>위 칸에 첫 할 일을 적어 보세요."
+        : filter === "done" ? "<b>완료한 일이 아직 없어요</b>하나씩 체크해 봐요."
+        : "<b>다 끝냈어요!</b>오늘 수고 많았어요.";
+    }
+    $("count").textContent = total ? `남은 일 ${left}개 · 완료 ${done}개` : "";
+    $("clear").hidden = done === 0;
+    const pct = total ? Math.round(done / total * 100) : 0;
+    $("pct").textContent = pct + "%";
+    $("bar").style.strokeDashoffset = 169.65 * (1 - pct / 100);
+    $("headline").textContent = total && left === 0 ? "오늘 할 일 끝!" : "오늘 할 일";
+    document.querySelectorAll(".filters button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === filter));
+    paintPal();
+    recordToday();
+    if (!$("calendar").hidden) paintCalendar();
+    scheduleReminderSoon();
+    paintEvents();
+    paintAlarms();
+    if (moodPicking === null) paintMood();
+    checkDue();
+    checkEvents();
+    checkAlarms();
+  }
+
+  // ---- 마감 시간: 30분 전부터 강조하고, 처음 그때가 되면 친구가 튀어나와 알려줌 ----
+  function dueInfo(t) {
+    if (!t.due) return null;
+    const [h, m] = t.due.split(":").map(Number);
+    // 매일 반복은 늘 오늘, 아니면 정할 때 기록한 날 (밤에 '새벽 1시'로 정하면 다음 날)
+    const at = !t.repeat && t.dueDay ? keyDate(t.dueDay) : new Date();
+    at.setHours(h, m, 0, 0);
+    const diff = at - Date.now();
+    const mins = Math.max(0, Math.ceil(diff / 60000));
+    const day = ymd(at) === today() ? "" : ymd(at) === ymd(new Date(Date.now() + 864e5)) ? "내일 " : `${at.getMonth() + 1}/${at.getDate()} `;
+    const label = day + at.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+    const state = t.done ? "done" : diff < 0 ? "late" : mins <= 30 ? "soon" : "later";
+    // 1차: 30분 전 '오늘 꼭 해야 해!' · 2차: 10분 전까지 안 했으면 '서둘러!!!'
+    const stage = state === "soon" ? (mins > 10 ? 1 : 2) : state === "late" ? 3 : 0;
+    return { at, mins, label, state, stage };
+  }
+  // 이미 한 시간 넘게 지난 시각을 고르면 다음 날로 봄
+  function dueDayFor(hhmm) {
+    const [h, m] = hhmm.split(":").map(Number);
+    const at = new Date(); at.setHours(h, m, 0, 0);
+    if (at < Date.now() - 60 * 60000) at.setDate(at.getDate() + 1);
+    return ymd(at);
+  }
+  const shortText = text => (text.length > 14 ? text.slice(0, 13) + "…" : text);
+  const AKEY = "today-check:alerted";
+  let alerted = { day: "", keys: [] };
+  try { alerted = { ...alerted, ...JSON.parse(localStorage.getItem(AKEY) || "{}") }; } catch {}
+  const dismissed = new Set();
+  function checkDue() {
+    if (alerted.day !== today()) alerted = { day: today(), keys: [] };
+    const urgent = todos.map(t => [t, dueInfo(t)])
+      .filter(([, d]) => d && (d.state === "soon" || d.state === "late"))
+      .sort((a, b) => a[1].at - b[1].at);
+    const top = urgent.find(([t, d]) => !dismissed.has(`${t.id}:${d.stage}:${t.due}`));
+    const box = $("due-alert");
+    if (top) {
+      const [t, d] = top;
+      box.hidden = false;
+      box.classList.toggle("late", d.state === "late");
+      box.classList.toggle("urgent", d.stage === 2);
+      box.dataset.key = `${t.id}:${d.stage}:${t.due}`;
+      $("due-alert-text").textContent = voice(d.stage === 1
+        ? `⏰ 오늘 꼭 해야 해! '${shortText(t.text)}' 마감 ${d.mins}분 전이야 삐익`
+        : d.stage === 2
+        ? `🚨 서둘러!!! '${shortText(t.text)}' ${d.mins > 0 ? `마감 ${d.mins}분 남았어!` : "지금 마감이야!"} 삐익!`
+        : `'${shortText(t.text)}' 마감 시간이 지났어… 아직 할 수 있어 삐익 🥺`);
+    } else box.hidden = true;
+    for (const [t, d] of urgent) {
+      if (popBusy()) break;
+      const key = `${t.id}:${d.stage}:${t.due}`;
+      if (alerted.keys.includes(key)) continue;
+      alerted.keys.push(key);
+      try { localStorage.setItem(AKEY, JSON.stringify(alerted)); } catch {}
+      duePop(t, d);
+      break; // 한 번에 하나씩
+    }
+  }
+  function duePop(t, d) {
+    alertPop(d.stage === 1 ? "오늘 꼭 해야 해!" : d.stage === 2 ? "서둘러!!!" : "늦었어…",
+      d.stage === 3 ? `⏰ ${shortText(t.text)} 마감 지났어 삐익`
+        : `⏰ ${shortText(t.text)} ${d.mins > 0 ? d.mins + "분 남았어" : "지금 마감!"} 삐익!`,
+      d.state === "soon" ? "wow" : "sad", d.stage === 2);
+  }
+  // 대표 친구 한 명이 튀어나와 알려 줌 (마감 · D-day 공용)
+  let lastPopAt = 0;
+  const popBusy = () => Date.now() - lastPopAt < 4200; // 하나가 떠 있으면 다음 알림은 기다렸다가
+  function alertPop(say, sub, face, urgent, soft = false) {
+    const k = mainKind(), el = POPS[k];
+    if (!el) return;
+    lastPopAt = Date.now();
+    for (const other of Object.values(POPS)) if (other !== el) { other.hidden = true; other.classList.remove("show", "wow"); }
+    el.classList.remove("second", "third");
+    document.body.classList.remove("duo", "trio");
+    el.querySelector(".say").textContent = voice(say, k);
+    el.querySelector(".sub").textContent = voice(sub, k);
+    dressBot(el.querySelector(".bot"), face);
+    el.hidden = false;
+    el.classList.remove("show", "wow"); void el.offsetWidth;
+    el.classList.add("show", "wow");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { el.hidden = true; el.classList.remove("show", "wow"); }, 3650);
+    haptic("success");
+    if (urgent) { // 2차는 더 급하게
+      beep([[1760, 0, .08], [1319, .1, .08], [1760, .2, .08], [1319, .3, .08], [1760, .4, .08], [1319, .5, .08], [1760, .6, .2]]);
+      setTimeout(() => haptic("success"), 400);
+    } else if (soft) beep([[880, 0, .1, 1175], [1175, .12, .16, 1319]]);
+    else beep([[1568, 0, .1], [1175, .14, .1], [1568, .28, .1], [1175, .42, .18]]);
+  }
+
+  // ---- 중요한 일정: D-day 카운트다운 ----
+  const EKEY = "today-check:events";
+  let events = [];
+  try { events = (JSON.parse(localStorage.getItem(EKEY) || "[]") || []).filter(e => e && e.name && e.date); } catch {}
+  function saveEvents() { try { localStorage.setItem(EKEY, JSON.stringify(events)); } catch {} }
+  const EMOJI = [[/시험|고사|수능|토익|토플|자격증|모의고사|과제|발표/, "📚"], [/생일|생신/, "🎂"], [/여행|비행|휴가/, "✈️"],
+    [/면접|입사|출근|회의|미팅/, "💼"], [/기념일|데이트|결혼/, "💗"], [/병원|검진|치과/, "🏥"], [/공연|콘서트|영화/, "🎤"], [/이사/, "📦"]];
+  const emojiFor = name => (EMOJI.find(([re]) => re.test(name)) || [, "⭐"])[1];
+  // 날짜(yyyy-mm-dd)까지 남은 날 수: 0이면 오늘
+  function daysLeft(date) {
+    const [y, m, d] = date.split("-").map(Number);
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    return Math.round((new Date(y, m - 1, d) - t0) / 864e5);
+  }
+  const dLabel = n => (n === 0 ? "D-DAY" : n > 0 ? `D-${n}` : `D+${-n}`);
+  function paintEvents() {
+    events = events.filter(e => daysLeft(e.date) >= 0); // 지난 일정은 정리
+    events.sort((a, b) => a.date.localeCompare(b.date));
+    $("dday-list").replaceChildren(...events.map(e => {
+      const n = daysLeft(e.date);
+      const li = document.createElement("li");
+      if (n === 0) li.className = "today"; else if (n <= 3) li.className = "near";
+      const [y, m, d] = e.date.split("-").map(Number);
+      const wd = "일월화수목금토"[new Date(y, m - 1, d).getDay()];
+      li.innerHTML = `<span class="dday-emoji"></span><span class="dday-info"><b></b><small></small></span><span class="dday-count"></span><button type="button" class="del">×</button>`;
+      li.querySelector(".dday-emoji").textContent = emojiFor(e.name);
+      li.querySelector("b").textContent = e.name;
+      li.querySelector("small").textContent = n === 0 ? "오늘이야! 잘할 수 있어" : `${m}월 ${d}일 (${wd})`;
+      li.querySelector(".dday-count").textContent = dLabel(n);
+      const del = li.querySelector(".del");
+      del.setAttribute("aria-label", `${e.name} 일정 지우기`);
+      del.onclick = () => { events = events.filter(x => x !== e); saveEvents(); paintEvents(); paintPal(); scheduleReminderSoon(); };
+      return li;
+    }));
+    $("dday-empty").hidden = events.length > 0 || !$("dday-form").hidden;
+  }
+  // 앱을 연 날이 D-7 · D-3 · D-1 · D-DAY면 친구가 한 번 알려 줌
+  function checkEvents() {
+    if (alerted.day !== today()) alerted = { day: today(), keys: [] };
+    if (popBusy()) return;
+    for (const e of [...events].sort((a, b) => daysLeft(a.date) - daysLeft(b.date))) {
+      const n = daysLeft(e.date);
+      if (![7, 3, 1, 0].includes(n)) continue;
+      const key = `ev:${e.id}:${n}`;
+      if (alerted.keys.includes(key)) continue;
+      alerted.keys.push(key);
+      try { localStorage.setItem(AKEY, JSON.stringify(alerted)); } catch {}
+      if (n === 0) { alertPop("D-DAY!!!", `${emojiFor(e.name)} 오늘 ${shortText(e.name)}! 잘할 수 있어 삐익 💗`, "wow", false); confetti(); }
+      else alertPop(`${dLabel(n)}!!!`, `${emojiFor(e.name)} ${shortText(e.name)}까지 ${n}일 남았어 삐익`, n <= 1 ? "wow" : "happy", n <= 1);
+      break;
+    }
+  }
+  const nearestEvent = () => events.map(e => [e, daysLeft(e.date)]).filter(([, n]) => n >= 0 && n <= 7).sort((a, b) => a[1] - b[1])[0];
+  $("dday-add").onclick = () => {
+    const open = $("dday-form").hidden;
+    $("dday-form").hidden = !open;
+    $("dday-add").setAttribute("aria-expanded", open);
+    $("dday-add").textContent = open ? "닫기" : "+ 추가";
+    if (open) {
+      if (!$("dday-date").value) { const d = new Date(Date.now() + 10 * 864e5); $("dday-date").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+      $("dday-name").focus();
+    }
+    paintEvents();
+  };
+  $("dday-form").onsubmit = e => {
+    e.preventDefault();
+    const name = $("dday-name").value.trim(), date = $("dday-date").value;
+    if (!name) { $("dday-name").focus(); return; }
+    if (!date || daysLeft(date) < 0) { $("dday-date").focus(); return; }
+    const ev = { id: uid(), name, date };
+    events.push(ev); saveEvents();
+    $("dday-name").value = ""; $("dday-date").value = "";
+    $("dday-form").hidden = true; $("dday-add").textContent = "+ 추가"; $("dday-add").setAttribute("aria-expanded", "false");
+    paintEvents(); paintPal(); scheduleReminderSoon();
+    const n = daysLeft(date);
+    alertPop(dLabel(n) + (n ? "!" : "!!!"), `${emojiFor(name)} ${shortText(name)} ${n ? `${n}일 남았어. 같이 준비하자` : "오늘이야! 화이팅"} 삐익`, "happy", false);
+  };
+
+  // ---- 알람: 정한 시간이 되면 끌 때까지 울림 ----
+  const ALKEY = "today-check:alarms";
+  let alarms = [];
+  try { alarms = (JSON.parse(localStorage.getItem(ALKEY) || "[]") || []).filter(a => a && a.date && a.time); } catch {}
+  function saveAlarms() { try { localStorage.setItem(ALKEY, JSON.stringify(alarms)); } catch {} }
+  const pad2 = n => String(n).padStart(2, "0");
+  const alarmAt = a => { const [y, m, d] = a.date.split("-").map(Number); const [h, mi] = a.time.split(":").map(Number); return new Date(y, m - 1, d, h, mi, 0, 0); };
+  const when = a => (a.snoozeTo ? new Date(a.snoozeTo) : alarmAt(a));
+  function paintAlarms() {
+    const now = Date.now();
+    alarms = alarms.filter(a => !a.fired || now - when(a) < 864e5); // 울린 지 하루 지나면 정리
+    alarms.sort((a, b) => when(a) - when(b));
+    $("alarm-list").replaceChildren(...alarms.map(a => {
+      const at = when(a), diff = at - now;
+      const li = document.createElement("li");
+      if (a.fired) li.className = "fired"; else if (diff < 3600e3) li.className = "near";
+      li.innerHTML = `<span class="dday-emoji">⏰</span><span class="dday-info"><b></b><small></small></span><span class="dday-count"></span><button type="button" class="del">×</button>`;
+      li.querySelector("b").textContent = a.name;
+      const day = ymd(at) === today() ? "오늘" : ymd(at) === ymd(new Date(now + 864e5)) ? "내일" : `${at.getMonth() + 1}월 ${at.getDate()}일 (${"일월화수목금토"[at.getDay()]})`;
+      li.querySelector("small").textContent = `${day} ${at.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}${a.snoozeTo && !a.fired ? " · 다시 울림" : ""}`;
+      li.querySelector(".dday-count").textContent = a.fired ? "끝" : diff < 3600e3 ? `${Math.max(1, Math.ceil(diff / 60000))}분 뒤` : diff < 864e5 ? `${Math.round(diff / 3600e3)}시간 뒤` : `${Math.ceil(diff / 864e5)}일 뒤`;
+      const del = li.querySelector(".del");
+      del.setAttribute("aria-label", `${a.name} 알람 지우기`);
+      del.onclick = () => { alarms = alarms.filter(x => x !== a); saveAlarms(); paintAlarms(); scheduleReminderSoon(); };
+      return li;
+    }));
+    $("alarm-empty").hidden = alarms.length > 0 || !$("alarm-form").hidden;
+  }
+  let ringing = null, ringLoop = null, ringCount = 0;
+  function checkAlarms() {
+    if (ringing) return;
+    const now = Date.now();
+    let changed = false;
+    for (const x of alarms) if (!x.fired && now - when(x) >= 30 * 60000) { x.fired = true; changed = true; } // 30분 넘게 놓친 알람은 넘어감
+    if (changed) { saveAlarms(); paintAlarms(); }
+    const a = alarms.find(x => !x.fired && when(x) <= now);
+    if (a) startRing(a);
+  }
+  function startRing(a) {
+    ringing = a; ringCount = 0;
+    $("ring-title").textContent = a.name;
+    $("ring-time").textContent = when(a).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }) + " 알람이야! 삐익";
+    $("ring-alarm").hidden = false;
+    const tone = () => {
+      if (++ringCount > 250) return stopRing(0); // 5분 넘게 울리면 멈춤
+      beep([[1319, 0, .12], [1047, .16, .12], [1319, .32, .12], [1047, .48, .2]], "square", true);
+      haptic("success");
+    };
+    tone(); ringLoop = setInterval(tone, 1200);
+  }
+  function stopRing(snoozeMin) {
+    clearInterval(ringLoop); ringLoop = null;
+    const a = ringing; ringing = null;
+    $("ring-alarm").hidden = true;
+    if (!a) return;
+    if (snoozeMin) { a.snoozeTo = Date.now() + snoozeMin * 60000; a.fired = false; }
+    else a.fired = true;
+    saveAlarms(); paintAlarms(); scheduleReminderSoon();
+  }
+  $("ring-stop").onclick = () => stopRing(0);
+  $("ring-snooze").onclick = () => stopRing(5);
+  setInterval(checkAlarms, 5000);
+  // 아이폰은 한 번 화면을 눌러야 소리를 낼 수 있어서, 처음 누를 때 소리를 깨워 둠
+  function unlockAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch {} }
+  document.addEventListener("pointerdown", unlockAudio, { passive: true });
+  $("alarm-add").onclick = () => {
+    const open = $("alarm-form").hidden;
+    $("alarm-form").hidden = !open;
+    $("alarm-add").setAttribute("aria-expanded", open);
+    $("alarm-add").textContent = open ? "닫기" : "+ 추가";
+    if (open) {
+      const d = new Date(Date.now() + 60 * 60000);
+      if (!$("alarm-date").value) $("alarm-date").value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      if (!$("alarm-time").value) $("alarm-time").value = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      $("alarm-name").focus();
+    }
+    paintAlarms();
+  };
+  $("alarm-form").onsubmit = async e => {
+    e.preventDefault();
+    const name = $("alarm-name").value.trim() || "알람";
+    const date = $("alarm-date").value, time = $("alarm-time").value;
+    if (!date) { $("alarm-date").focus(); return; }
+    if (!time) { $("alarm-time").focus(); return; }
+    const a = { id: uid(), name, date, time, fired: false };
+    if (alarmAt(a) <= Date.now()) { alertPop("앗!", "지나간 시간이야. 다시 골라 줘 삐익", "sad", false); $("alarm-time").focus(); return; }
+    alarms.push(a); saveAlarms();
+    $("alarm-name").value = ""; $("alarm-date").value = ""; $("alarm-time").value = "";
+    $("alarm-form").hidden = true; $("alarm-add").textContent = "+ 추가"; $("alarm-add").setAttribute("aria-expanded", "false");
+    unlockAudio();
+    if (Notif) { try { await Notif.requestPermissions(); } catch {} }
+    paintAlarms(); scheduleReminderSoon();
+    alertPop("알람 맞췄어!", `⏰ ${shortText(name)} 시간 되면 깨워 줄게 삐익`, "happy", false);
+  };
+
+  function row(t) {
+    const li = document.createElement("li");
+    if (t.done) li.className = "done";
+    const chk = document.createElement("button");
+    chk.className = "check"; chk.type = "button";
+    chk.setAttribute("aria-label", t.done ? "완료 취소" : "완료로 표시");
+    chk.setAttribute("aria-pressed", t.done);
+    chk.innerHTML = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+    chk.onclick = () => {
+      t.done = !t.done;
+      haptic(t.done ? "light" : "soft");
+      let levelUp = 0;
+      if (t.done && !t.earned) {
+        // 할 일 하나당 경험치는 한 번만 (체크를 껐다 켰다 해도 더 안 쌓임)
+        t.earned = true;
+        const before = levelOf(pal.xp);
+        pal.xp += 1;
+        if (levelOf(pal.xp) > before) levelUp = levelOf(pal.xp);
+      }
+      const allDone = t.done && todos.every(x => x.done);
+      if (allDone) markAllDone();
+      save(); savePal(); render();
+      if (t.done) cheer({ text: t.text, allDone, levelUp });
+    };
+
+    const txt = document.createElement("span");
+    txt.className = "text"; txt.textContent = t.text;
+    txt.ondblclick = () => startEdit(txt, t);
+    let press;
+    txt.addEventListener("touchstart", () => { press = setTimeout(() => startEdit(txt, t), 500); }, { passive: true });
+    ["touchend", "touchmove", "touchcancel"].forEach(ev => txt.addEventListener(ev, () => clearTimeout(press), { passive: true }));
+
+    const del = document.createElement("button");
+    del.className = "del"; del.type = "button"; del.textContent = "×";
+    del.setAttribute("aria-label", `"${t.text}" 삭제`);
+    del.onclick = () => { todos = todos.filter(x => x !== t); save(); render(); };
+
+    const d = dueInfo(t);
+    if (d) {
+      const chip = document.createElement("span");
+      chip.className = "due " + d.state;
+      chip.textContent = "⏰ " + (d.state === "soon" ? (d.mins > 0 ? `${d.mins}분 남음` : "지금 마감!")
+        : d.state === "late" ? `${d.label} 지났어` : `${d.label}까지`);
+      txt.append(chip);
+      if (d.state === "soon" || d.state === "late") li.classList.add(d.state);
+    }
+    if (t.repeat) {
+      const badge = document.createElement("span");
+      badge.className = "badge"; badge.innerHTML = REPEAT_ICON + "매일";
+      txt.append(badge);
+    }
+
+    li.append(chk, txt, del);
+    return li;
+  }
+
+  function startEdit(txt, t) {
+    if (!txt.isConnected) return;
+    const inp = document.createElement("input");
+    inp.className = "edit"; inp.value = t.text; inp.maxLength = 200; inp.enterKeyHint = "done";
+    const chip = document.createElement("button");
+    chip.type = "button"; chip.className = "rep-chip";
+    const paintChip = () => { chip.innerHTML = REPEAT_ICON + "매일"; chip.setAttribute("aria-pressed", !!t.repeat); chip.setAttribute("aria-label", "매일 반복"); };
+    paintChip();
+    chip.onpointerdown = e => e.preventDefault(); // 눌러도 입력칸이 닫히지 않게
+    chip.onclick = () => { t.repeat = !t.repeat; save(); paintChip(); inp.focus(); };
+    const tools = document.createElement("div");
+    tools.className = "edit-tools";
+    const tm = document.createElement("input");
+    tm.type = "time"; tm.className = "due-edit"; tm.value = t.due || ""; tm.setAttribute("aria-label", "마감 시간");
+    tm.onchange = () => { t.due = tm.value || null; t.dueDay = t.due ? dueDayFor(t.due) : null; save(); };
+    const none = document.createElement("button");
+    none.type = "button"; none.className = "plain"; none.textContent = "마감 없음";
+    none.onpointerdown = e => e.preventDefault();
+    none.onclick = () => { t.due = null; t.dueDay = null; tm.value = ""; save(); inp.focus(); };
+    tools.append("⏰", tm, none, chip);
+    const li = txt.closest("li");
+    li.classList.add("editing");
+    txt.replaceWith(inp); li.insertBefore(tools, null); inp.focus(); inp.select();
+    let finished = false;
+    const finish = keep => {
+      if (finished) return; finished = true;
+      const v = inp.value.trim();
+      if (keep && v && v !== t.text) { t.text = v; save(); }
+      render();
+    };
+    inp.onkeydown = e => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
+    // 시간 칸으로 옮겨 가는 건 수정이 끝난 게 아님
+    const maybeFinish = () => setTimeout(() => { if (![inp, tm].includes(document.activeElement)) finish(true); }, 0);
+    inp.onblur = maybeFinish;
+    tm.onblur = maybeFinish;
+  }
+
+  const input = $("new-task");
+  $("add-form").onsubmit = e => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    const repeat = $("rep-new").getAttribute("aria-pressed") === "true";
+    const due = !$("due-row").hidden && $("due-time").value ? $("due-time").value : null;
+    todos.push({ id: uid(), text, done: false, repeat, due, dueDay: due ? dueDayFor(due) : null, createdAt: Date.now() });
+    $("due-row").hidden = true; $("due-time").value = ""; $("due-btn").setAttribute("aria-pressed", "false");
+    save();
+    input.value = "";
+    $("rep-new").setAttribute("aria-pressed", "false");
+    if (filter === "done") filter = "all";
+    render(); input.focus();
+  };
+  document.querySelectorAll(".filters button").forEach(b => b.onclick = () => {
+    filter = b.dataset.f;
+    try { localStorage.setItem(FKEY, filter); } catch {}
+    render();
+  });
+  $("due-alert-ok").onclick = () => { dismissed.add($("due-alert").dataset.key); checkDue(); };
+  // 30초마다 남은 시간을 다시 계산 (고치는 중일 때는 건너뜀)
+  setInterval(() => { if (!document.hidden && !document.querySelector("li.editing")) render(); }, 30000);
+  $("due-btn").onclick = () => {
+    const open = $("due-row").hidden;
+    $("due-row").hidden = !open;
+    $("due-btn").setAttribute("aria-pressed", open);
+    if (open && !$("due-time").value) {
+      const d = new Date(Date.now() + 60 * 60000); // 기본은 한 시간 뒤
+      $("due-time").value = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+  };
+  $("rep-new").onclick = () => {
+    const on = $("rep-new").getAttribute("aria-pressed") !== "true";
+    $("rep-new").setAttribute("aria-pressed", on);
+  };
+  $("clear").onclick = () => { todos = todos.filter(t => !t.done); save(); render(); };
+
+  // 날짜가 바뀐 채로 앱을 다시 열면 날짜 줄을 새로 그림
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { setDate(); rollover(); render(); } });
+
+
+  // ---- AI 친구 '삐익이': 체크하면 튀어나와 칭찬 + 삐익 효과음 ----
+  const SKEY = "today-check:sound";
+  let soundOn = true;
+  try { soundOn = localStorage.getItem(SKEY) !== "off"; } catch {}
+  let audio = null;
+
+  // ---- 삐익이 키우기 · 연속 기록 ----
+  const PKEY = "today-check:pal";
+  const LEVELS = [ // [필요한 완료 수, 생기는 것]
+    [0, ""], [5, "안테나에 꽃이 피었어"], [15, "리본을 맸어"], [30, "날개가 생겼어"], [50, "왕관을 썼어"],
+  ];
+  let pal = { xp: 0, streak: 0, best: 0, last: "" };
+  try { pal = { ...pal, ...JSON.parse(localStorage.getItem(PKEY) || "{}") }; } catch {}
+  function savePal() { try { localStorage.setItem(PKEY, JSON.stringify(pal)); } catch {} }
+  const LEVEL_TEXT = {
+    robot: ["", "안테나에 꽃이 피었어", "리본을 맸어", "날개가 생겼어", "왕관을 썼어"],
+    cat: ["", "귀에 꽃을 꽂았어", "리본을 맸어", "날개가 생겼어", "왕관을 썼어"],
+    pig: ["", "귀에 꽃을 꽂았어", "리본을 맸어", "날개가 생겼어", "왕관을 썼어"],
+    group: ["", "다 같이 꽃을 달았어", "다 같이 리본을 맸어", "다 같이 날개가 생겼어", "다 같이 왕관을 썼어"],
+  };
+  const levelText = n => LEVEL_TEXT[friends.length > 1 ? "group" : friends[0]][n - 1];
+  const levelOf = xp => LEVELS.reduce((lv, [need], i) => (xp >= need ? i + 1 : lv), 1);
+  const ymd = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const today = () => ymd(new Date());
+  const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return ymd(d); };
+  const liveStreak = () => (pal.last === today() || pal.last === yesterday() ? pal.streak : 0);
+
+  function markAllDone() {
+    if (pal.last === today()) return;
+    pal.streak = pal.last === yesterday() ? pal.streak + 1 : 1;
+    pal.best = Math.max(pal.best, pal.streak);
+    pal.last = today();
+  }
+
+  function dressBot(svg, face) {
+    const lv = levelOf(pal.xp);
+    for (let n = 2; n <= 5; n++) svg.classList.toggle("has-" + n, lv >= n);
+    svg.dataset.face = face;
+  }
+
+  function paintPal() {
+    const lv = levelOf(pal.xp);
+    const next = LEVELS[lv];
+    const floor = LEVELS[lv - 1][0];
+    const streak = liveStreak();
+    const total = todos.length, left = todos.filter(t => !t.done).length;
+    const doneToday = pal.last === today();
+    const risk = !doneToday && pal.last === yesterday() && pal.streak > 0;
+
+    $("pal-lv").textContent = "Lv." + lv;
+    $("streak").textContent = streak ? `🔥 ${streak}일 연속` : "🔥 0일";
+    $("streak").classList.toggle("off", !streak);
+    const pct = next ? Math.round((pal.xp - floor) / (next[0] - floor) * 100) : 100;
+    $("xp-fill").style.width = pct + "%";
+    $("xpbar").setAttribute("aria-valuenow", pct);
+    $("pal-next").textContent = next
+      ? `${next[0] - pal.xp}개 더 끝내면 Lv.${lv + 1}: ${levelText(lv + 1)}`
+      : `최고 레벨! 지금까지 ${pal.xp}개 끝냈어 · 최고 연속 ${pal.best}일`;
+
+    let msg, face = "happy";
+    const todayMood = moods[today()] && moodOf(moods[today()].m);
+    if (doneToday && total && left === 0) msg = todayMood && todayMood[3] === "sad" ? "힘든 날인데 다 끝냈어… 진짜 장하다 💗" : "오늘 다 끝냈어! 최고야 💗";
+    else if (todayMood && todayMood[3] === "sad" && (left + pal.xp) % 2 === 0) msg = { tired: "피곤한 날엔 쉬엄쉬엄 해도 돼 삐익 😴", sad: "오늘 마음이 힘들지? 천천히 해도 괜찮아 삐익 🫂", angry: "화나는 일 있었지… 내가 들어 줄게 삐익" }[todayMood[0]];
+    else if (risk) { msg = `${pal.streak}일 기록이 끊기려고 해… 오늘도 다 끝내 줘 삐익 🥺`; face = "sad"; }
+    else if (nearestEvent() && (pal.xp + left) % 2 === 0) {
+      const [e, n] = nearestEvent();
+      msg = n === 0 ? `오늘 ${shortText(e.name)} 날이야! 잘할 수 있어 삐익 💗` : `${emojiFor(e.name)} ${shortText(e.name)} ${dLabel(n)}! 오늘도 조금씩 준비하자 삐익`;
+    }
+    else if (!total) msg = "할 일을 적어 주면 옆에서 응원할게!";
+    else {
+      const h = new Date().getHours();
+      const lines = h >= 5 && h < 11
+        ? [`좋은 아침! 남은 일 ${left}개, 같이 하자 삐익!`, `아침 삐익이 출동! ${left}개 남았어`]
+        : (h >= 22 || h < 5)
+        ? [`늦었는데 아직 ${left}개 남았어. 하나만 더 해 볼까?`, `밤 삐익이도 응원해! ${left}개 남았어`]
+        : [`남은 일 ${left}개, 같이 하자 삐익!`, `${left}개만 더 하면 오늘 끝! 삐익`, `나 쓰다듬어 줄래? 힘이 날 거야 삐익`];
+      msg = lines[(left + h) % lines.length];
+    }
+    if (Date.now() < petUntil) return;
+    $("pal-msg").textContent = voice(msg);
+    $("pal").classList.toggle("risk", risk);
+    document.querySelectorAll("#pal-bots .bot").forEach(svg => dressBot(svg, face));
+  }
+
+  // ---- 상황에 맞는 칭찬 ----
+  const TOPICS = [
+    [/운동|헬스|러닝|달리기|요가|필라테스|산책|스쿼트|걷기|수영/, "근육 삐익! 💪"],
+    [/물|수분/, "촉촉해졌다 삐익! 💧"],
+    [/공부|과제|숙제|책|읽기|시험|강의|복습/, "똑똑해졌다 삐익! 📚"],
+    [/청소|빨래|설거지|정리|분리수거/, "반짝반짝 삐익! ✨"],
+    [/장보기|장 보기|마트|쇼핑/, "장 봤다니 장하다! 🛒"],
+    [/약|영양제|비타민/, "건강 충전 삐익! 💊"],
+    [/잠|수면|일찍 자/, "꿀잠 예약 삐익! 😴"],
+    [/밥|식사|요리|도시락/, "든든하다 삐익! 🍚"],
+    [/메일|연락|전화|답장|문자/, "소통왕 삐익! 📮"],
+  ];
+  function praiseFor(text) {
+    const h = new Date().getHours();
+    const say = h >= 5 && h < 11 ? "아침부터 장하다!!!" : (h >= 22 || h < 5) ? "이 밤에도 장하다!!!" : "장하다!!!";
+    const topic = TOPICS.find(([re]) => re.test(text));
+    return [say, topic ? topic[1] : "삐익!"];
+  }
+
+  function paintSound() {
+    $("sound").textContent = soundOn ? "켜짐" : "꺼짐";
+    $("sound").setAttribute("aria-pressed", soundOn);
+  }
+  $("sound").onclick = () => {
+    soundOn = !soundOn;
+    try { localStorage.setItem(SKEY, soundOn ? "on" : "off"); } catch {}
+    paintSound();
+    if (soundOn) beep([[880, 0, .08]]);
+  };
+
+  // 음 [주파수, 시작(초), 길이(초)] 목록을 짧은 로봇 소리로 재생
+  function beep(notes, type = "square", force = false) {
+    if (!soundOn && !force) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const now = audio.currentTime;
+      for (const [freq, at, len, to] of notes) {
+        const osc = audio.createOscillator(), gain = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now + at);
+        if (to) osc.frequency.exponentialRampToValueAtTime(to, now + at + len);
+        gain.gain.setValueAtTime(0.0001, now + at);
+        gain.gain.exponentialRampToValueAtTime(type === "square" ? 0.12 : type === "sawtooth" ? 0.09 : 0.24, now + at + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + at + len);
+        osc.connect(gain).connect(audio.destination);
+        osc.start(now + at); osc.stop(now + at + len + 0.02);
+      }
+    } catch {}
+  }
+
+  let hideTimer;
+  // 다 끝냈을 때: 삐익이 머리 위에서 하트·별 꽃가루가 팡
+  function confetti() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const pieces = ["💗", "⭐", "✨", "💚", "🩷", "🌟"];
+    // 삐익이가 서 있을 자리(오른쪽 아래) 위에서 터짐
+    const cx = innerWidth - 70, cy = innerHeight - 190;
+    for (let i = 0; i < 28; i++) {
+      const el = document.createElement("span");
+      el.className = "confetti";
+      el.textContent = pieces[i % pieces.length];
+      const angle = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.3;
+      const dist = 120 + Math.random() * 180;
+      el.style.setProperty("--x0", cx - 10 + "px");
+      el.style.setProperty("--y0", cy + "px");
+      el.style.setProperty("--x1", cx - 10 + Math.cos(angle) * dist + "px");
+      el.style.setProperty("--y1", cy + Math.sin(angle) * dist + 60 + "px");
+      el.style.setProperty("--r", (Math.random() * 360 - 180) + "deg");
+      el.style.animationDelay = (Math.random() * .25) + "s";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2000);
+    }
+  }
+  function cheer({ text, allDone, levelUp }) {
+    const buddy = $("buddy");
+    const big = allDone || levelUp > 0;
+    let say, sub;
+    if (levelUp) { say = "레벨 업!!!"; sub = `Lv.${levelUp} ${levelText(levelUp)}! 삐삐빅!`; }
+    else if (allDone) { say = "다 끝냈다!!!"; sub = pal.streak > 1 ? `🔥 ${pal.streak}일 연속! 삐빅 삐빅!` : "삐빅 삐빅! 오늘 최고!"; }
+    else [say, sub] = praiseFor(text);
+    // 하나 체크하면 친구가 한 명씩 번갈아, 다 끝내거나 레벨 업이면 다 같이
+    const who = big ? friends : [friends[cheerTurn++ % friends.length]];
+    const pops = who.map((k, n) => {
+      const el = POPS[k];
+      el.classList.remove("second", "third");
+      if (n === 1) el.classList.add("second");
+      if (n === 2) el.classList.add("third");
+      el.querySelector(".say").textContent = voice(say, k);
+      el.querySelector(".sub").textContent = voice(sub, k);
+      dressBot(el.querySelector(".bot"), big ? "wow" : "happy");
+      return el;
+    });
+    for (const el of Object.values(POPS)) if (!pops.includes(el)) { el.hidden = true; el.classList.remove("show", "wow"); }
+    document.body.classList.toggle("duo", pops.length > 1);
+    document.body.classList.toggle("trio", pops.length > 2);
+    for (const el of pops) {
+      el.hidden = false;
+      el.classList.remove("show", "wow"); void el.offsetWidth;
+      el.classList.add("show");
+      el.classList.toggle("wow", big);
+    }
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { for (const el of pops) { el.hidden = true; el.classList.remove("show", "wow"); } }, big ? 3900 : 2050);
+    if (big) { confetti(); haptic("success"); }
+    let o = 0;
+    for (const k of who) { friendSound(k, { levelUp, allDone }, o); o += levelUp ? .85 : allDone ? .65 : .4; }
+  }
+  let cheerTurn = 0;
+  // 친구마다 소리: 삐익이는 삐-익, 냥이는 야~옹, 꿀꿀이는 꿀꿀
+  function friendSound(k, { levelUp, allDone }, o) {
+    const sh = notes => notes.map(([f, a, l, t]) => [f, a + o, l, t]);
+    if (k === "cat") {
+      const meow = at => [[640, at, .14, 980], [980, at + .14, .26, 540]];
+      beep(sh(levelUp ? [...meow(0), ...meow(.42), [760, .84, .14, 1200], [1200, .98, .34, 620]]
+        : allDone ? [...meow(0), [740, .45, .12, 1120], [1120, .57, .28, 600]] : meow(0)), "triangle");
+    } else if (k === "pig") {
+      const oink = at => [[310, at, .07, 230], [310, at + .1, .1, 205]];
+      beep(sh(levelUp ? [...oink(0), ...oink(.3), [360, .62, .22, 250]] : allDone ? [...oink(0), ...oink(.32)] : oink(0)), "sawtooth");
+    } else {
+      beep(sh(levelUp
+        ? [[784, 0, .08], [988, .1, .08], [1175, .2, .08], [1568, .3, .08], [2093, .42, .3, 3136]]
+        : allDone
+        ? [[988, 0, .09], [1319, .11, .09], [1568, .22, .09], [2093, .33, .22, 2637]]
+        : [[1047, 0, .09], [1175, .12, .2, 1976]]));
+    }
+  }
+  paintSound();
+
+
+  // ---- 진동 (앱에서는 아이폰 햅틱, 웹에서는 되는 폰만 진동) ----
+  const Cap = window.Capacitor;
+  const isNative = !!Cap?.isNativePlatform?.();
+  const Haptics = isNative ? Cap.Plugins?.Haptics : null;
+  const Notif = isNative ? Cap.Plugins?.LocalNotifications : null;
+  function haptic(kind) {
+    try {
+      if (Haptics) {
+        if (kind === "success") Haptics.notification({ type: "SUCCESS" });
+        else Haptics.impact({ style: kind === "soft" ? "LIGHT" : "MEDIUM" });
+      } else if (navigator.vibrate) navigator.vibrate(kind === "success" ? [12, 60, 12] : 10);
+    } catch {}
+  }
+
+  // ---- 하루가 바뀌면: 끝낸 일은 정리, 매일 반복은 다시 새로 ----
+  const DKEY = "today-check:day";
+  function rollover() {
+    let last = null;
+    try { last = localStorage.getItem(DKEY); } catch {}
+    const t = today();
+    if (last === t) return;
+    if (last) {
+      todos = todos
+        .filter(x => x.repeat || !x.done)
+        .map(x => (x.repeat ? { ...x, done: false, earned: false } : x));
+      save();
+    }
+    try { localStorage.setItem(DKEY, t); } catch {}
+  }
+
+  // ---- 날짜별 기록 ----
+  const HKEY = "today-check:history";
+  let history = {};
+  try { history = JSON.parse(localStorage.getItem(HKEY) || "{}") || {}; } catch {}
+  function recordToday() {
+    const doneItems = todos.filter(t => t.done).map(t => t.text);
+    const rec = { total: todos.length, done: doneItems.length, items: doneItems };
+    const prev = history[today()];
+    if (!todos.length && !prev) return;
+    if (prev && prev.total === rec.total && prev.done === rec.done && prev.items.join("\n") === rec.items.join("\n")) return;
+    history[today()] = rec;
+    const keys = Object.keys(history);
+    if (keys.length > 400) keys.sort((a, b) => keyDate(a) - keyDate(b)).slice(0, keys.length - 400).forEach(k => delete history[k]);
+    try { localStorage.setItem(HKEY, JSON.stringify(history)); } catch {}
+  }
+  const keyDate = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+
+  let calMonth = new Date(); calMonth.setDate(1);
+  let calSel = null;
+  function paintCalendar() {
+    const y = calMonth.getFullYear(), m = calMonth.getMonth();
+    $("cal-title").textContent = `${y}년 ${m + 1}월`;
+    const now = new Date();
+    $("cal-next").disabled = y > now.getFullYear() || (y === now.getFullYear() && m >= now.getMonth());
+    const cells = ["일", "월", "화", "수", "목", "금", "토"].map(d => {
+      const el = document.createElement("div"); el.className = "cal-dow"; el.textContent = d; return el;
+    });
+    const first = new Date(y, m, 1).getDay();
+    for (let i = 0; i < first; i++) cells.push(document.createElement("span"));
+    const days = new Date(y, m + 1, 0).getDate();
+    for (let d = 1; d <= days; d++) {
+      const key = `${y}-${m + 1}-${d}`;
+      const rec = history[key];
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "cal-day"; b.textContent = d;
+      if (moods[key]) { const em = document.createElement("span"); em.className = "cal-mood"; em.textContent = moodOf(moods[key].m)[1]; b.append(em); }
+      if (rec && rec.total && rec.done === rec.total) b.classList.add("full");
+      else if (rec && rec.done) b.classList.add("part");
+      if (key === today()) b.classList.add("today");
+      if (key === calSel) b.classList.add("sel");
+      if (new Date(y, m, d) > now) b.disabled = true;
+      b.onclick = () => { calSel = key; paintCalendar(); };
+      cells.push(b);
+    }
+    $("cal-grid").replaceChildren(...cells);
+
+    const box = $("cal-detail");
+    const rec = calSel && history[calSel];
+    const [, sm, sd] = (calSel || "").split("-");
+    const md = calSel && moods[calSel];
+    const moodLine = md ? `기분 ${moodOf(md.m)[1]} ${moodOf(md.m)[2]}${md.note ? ` · "${md.note}"` : ""}` : "";
+    if (!calSel) box.textContent = "날짜를 누르면 그날 끝낸 일과 기분을 보여줘요.";
+    else if (!rec || !rec.total) box.textContent = md ? `${sm}월 ${sd}일 · ${moodLine}` : `${sm}월 ${sd}일에는 기록이 없어요.`;
+    else {
+      box.replaceChildren();
+      const head = document.createElement("b");
+      head.textContent = `${sm}월 ${sd}일 · ${rec.done}/${rec.total} 끝냄${rec.done === rec.total ? " 🔥" : ""}`;
+      box.append(head);
+      if (md) { const p = document.createElement("div"); p.textContent = moodLine; box.append(p); }
+      if (rec.items.length) {
+        const ul = document.createElement("ul");
+        rec.items.forEach(text => { const li = document.createElement("li"); li.textContent = text; ul.append(li); });
+        box.append(ul);
+      }
+    }
+  }
+  $("cal-prev").onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); paintCalendar(); };
+  $("cal-next").onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); paintCalendar(); };
+
+  // ---- 할 일 알림 (앱으로 설치했을 때만) ----
+  const NKEY = "today-check:noti";
+  let noti = { on: false, time: "21:00" };
+  try { noti = { ...noti, ...JSON.parse(localStorage.getItem(NKEY) || "{}") }; } catch {}
+  function saveNoti() { try { localStorage.setItem(NKEY, JSON.stringify(noti)); } catch {} }
+  function paintNoti(note) {
+    $("noti").textContent = noti.on ? "켜짐" : "꺼짐";
+    $("noti").setAttribute("aria-pressed", noti.on);
+    $("noti-time").value = noti.time;
+    $("noti").disabled = !Notif;
+    $("noti-time").disabled = !Notif;
+    $("noti-note").textContent = note || (Notif
+      ? (noti.on ? `매일 ${noti.time}에 남은 할 일, 마감 30분·10분 전에도 알려줘요` : "정한 시간에 남은 할 일과 마감 임박을 알려줘요")
+      : "앱으로 설치하면 알림을 받을 수 있어요");
+  }
+  let notiTimer;
+  function scheduleReminderSoon() { clearTimeout(notiTimer); notiTimer = setTimeout(scheduleReminder, 400); }
+  const DUE_IDS = "today-check:due-ids";
+  function numId(id) { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 300000; return 1000 + h * 3; }
+  async function scheduleDue() {
+    let old = [];
+    try { old = JSON.parse(localStorage.getItem(DUE_IDS) || "[]"); } catch {}
+    if (old.length) await Notif.cancel({ notifications: old.map(id => ({ id })) });
+    const list = [];
+    if (noti.on) {
+      const now = Date.now();
+      for (const t of todos) {
+        const d = dueInfo(t);
+        if (!d || t.done) continue;
+        const base = numId(t.id);
+        const plan = [
+          [base, 30, `⏰ 오늘 꼭 해야 해! '${shortText(t.text)}' 마감 30분 전이야 삐익`],
+          [base + 1, 10, `🚨 서둘러!!! '${shortText(t.text)}' 마감 10분 남았어! 삐익`],
+          [base + 2, 0, `⏰ '${shortText(t.text)}' 마감 시간이야! 삐익`],
+        ];
+        for (const [id, before, body] of plan) {
+          const at = new Date(d.at - before * 60000);
+          if (at > now) list.push({ id, title: "오늘의 체크", body: voice(body), schedule: { at, allowWhileIdle: true } });
+        }
+      }
+      for (const e of events) {
+        let h = 11; for (const c of e.id) h = (h * 31 + c.charCodeAt(0)) % 200000;
+        const base = 2000000 + h * 4;
+        [7, 3, 1, 0].forEach((before, i) => {
+          const [y, m, d] = e.date.split("-").map(Number);
+          const at = new Date(y, m - 1, d - before, 9, 0, 0);
+          const body = before ? `${emojiFor(e.name)} ${shortText(e.name)} D-${before}! ${before === 1 ? "내일이야, 마지막 점검하자" : "오늘도 조금씩 준비하자"} 삐익` : `${emojiFor(e.name)} 오늘 ${shortText(e.name)}! 잘할 수 있어 삐익 💗`;
+          if (at > now) list.push({ id: base + i, title: "오늘의 체크", body: voice(body), schedule: { at, allowWhileIdle: true } });
+        });
+      }
+    }
+    // 알람은 알림 설정과 상관없이 시간 맞춰 1분 간격으로 세 번
+    for (const a of alarms) {
+      if (a.fired) continue;
+      let h = 13; for (const c of a.id) h = (h * 31 + c.charCodeAt(0)) % 200000;
+      const base = 3000000 + h * 4;
+      [0, 1, 2].forEach(i => {
+        const at = new Date(when(a).getTime() + i * 60000);
+        if (at > Date.now()) list.push({ id: base + i, title: "⏰ " + a.name, body: voice(i ? "아직 안 껐어! 일어나 삐익 🚨" : "알람 시간이야! 삐익"), schedule: { at, allowWhileIdle: true } });
+      });
+    }
+    if (list.length) await Notif.schedule({ notifications: list });
+    try { localStorage.setItem(DUE_IDS, JSON.stringify(list.map(n => n.id))); } catch {}
+  }
+  async function scheduleReminder() {
+    if (!Notif) return;
+    try { await scheduleDue(); } catch {}
+    try {
+      await Notif.cancel({ notifications: [{ id: 1 }] });
+      if (!noti.on) return;
+      const [hh, mm] = noti.time.split(":").map(Number);
+      const at = new Date(); at.setHours(hh, mm, 0, 0);
+      const left = todos.filter(t => !t.done).length;
+      let body;
+      if (at > new Date() && left > 0) body = `삐익! 오늘 할 일이 ${left}개 남았어. 같이 끝내자!`;
+      else {
+        at.setDate(at.getDate() + 1);
+        body = liveStreak() ? `🔥 ${liveStreak()}일 연속 기록 이어가자! 삐익` : "삐익! 오늘 할 일 적으러 가자 💗";
+      }
+      await Notif.schedule({ notifications: [{ id: 1, title: "오늘의 체크", body, schedule: { at, allowWhileIdle: true } }] });
+    } catch {}
+  }
+  $("noti").onclick = async () => {
+    if (!Notif) return;
+    if (!noti.on) {
+      try {
+        const res = await Notif.requestPermissions();
+        if (res.display !== "granted") { paintNoti("아이폰 설정 > 오늘의 체크 > 알림에서 허용해 주세요"); return; }
+      } catch { paintNoti("알림을 켜지 못했어요. 잠시 후 다시 해 주세요"); return; }
+    }
+    noti.on = !noti.on; saveNoti(); paintNoti(); scheduleReminder();
+  };
+  $("noti-time").onchange = () => { if ($("noti-time").value) { noti.time = $("noti-time").value; saveNoti(); paintNoti(); scheduleReminder(); } };
+
+  // ---- 삐익이 쓰다듬기 ----
+  // ---- 오늘 기분 ----
+  const MOODS = [
+    ["great", "😆", "신나", "happy", "나도 신나!!! 오늘 최고의 하루 만들자 삐익!"],
+    ["good", "😊", "좋아", "happy", "좋은 하루네 삐익 💗 그 기분 그대로 가자!"],
+    ["meh", "😐", "그냥", "happy", "그런 날도 있지. 천천히 하나씩 같이 하자 삐익"],
+    ["tired", "😴", "피곤", "sad", "오늘은 무리하지 말자 삐익. 하나만 해도 장해"],
+    ["sad", "😢", "우울", "sad", "토닥토닥… 내가 옆에 있어 삐익 🫂"],
+    ["angry", "😤", "화나", "sad", "후~ 숨 한 번 크게 쉬자 삐익. 난 자기 편이야"],
+  ];
+  const moodOf = key => MOODS.find(m => m[0] === key);
+  const MOKEY = "today-check:moods";
+  let moods = {};
+  try { moods = JSON.parse(localStorage.getItem(MOKEY) || "{}") || {}; } catch {}
+  function saveMoods() { try { localStorage.setItem(MOKEY, JSON.stringify(moods)); } catch {} }
+  let moodPicking = null; // 고르는 중인 기분 (저장 전)
+  function paintMood() {
+    const rec = moods[today()];
+    const editing = moodPicking !== null || !rec;
+    $("mood-picks").hidden = !editing;
+    $("mood-note").hidden = moodPicking === null;
+    $("mood-done").hidden = editing;
+    $("mood-change").hidden = editing;
+    const sel = moodPicking ?? rec?.m;
+    $("mood-picks").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === sel));
+    if (!editing) {
+      const m = moodOf(rec.m);
+      $("mood-big").textContent = m[1];
+      $("mood-label").textContent = `오늘은 ${m[2]}`;
+      $("mood-memo").textContent = rec.note || "";
+    }
+  }
+  $("mood-picks").replaceChildren(...MOODS.map(([key, emoji, label]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.m = key;
+    b.innerHTML = `<span aria-hidden="true">${emoji}</span>${label}`;
+    b.setAttribute("aria-label", label);
+    b.onclick = () => {
+      moodPicking = key;
+      $("mood-text").value = moods[today()]?.note || "";
+      paintMood();
+      haptic("soft");
+    };
+    return b;
+  }));
+  $("mood-note").onsubmit = e => {
+    e.preventDefault();
+    if (!moodPicking) return;
+    const note = $("mood-text").value.trim().slice(0, 100);
+    moods[today()] = { m: moodPicking, note };
+    saveMoods();
+    const m = moodOf(moodPicking);
+    moodPicking = null;
+    $("mood-text").blur();
+    paintMood(); paintPal();
+    if (!$("calendar").hidden) paintCalendar();
+    const say = { great: "신난다!!!", good: "좋아좋아!", meh: "그럴 때도 있지", tired: "피곤했구나…", sad: "토닥토닥…", angry: "화났구나…" }[m[0]];
+    alertPop(`${m[1]} ${say}`, m[4].replace(/^토닥토닥… /, ""), m[3] === "sad" ? "sad" : "happy", false, true);
+  };
+  $("mood-change").onclick = () => { moodPicking = moods[today()]?.m || "good"; $("mood-text").value = moods[today()]?.note || ""; paintMood(); };
+
+  const PIG_PETS = [
+    "꿀꿀~ 좋아 🐷", "코 만져 줘서 고마워꿀!", "꿀? 나 불렀어?", "오늘도 같이 힘내자 꿀꿀!",
+    "자기가 최고야 꿀 💗", "간식 주는 거야? 꿀꿀", "한 번 더 쓰다듬어 줘꿀", "기분 최고 꿀꿀!",
+  ];
+  const CAT_PETS = [
+    "골골골… 😽", "거기 좋아냥~", "냥? 불렀냥?", "오늘도 같이 힘내자냥!",
+    "자기가 최고다냥 💗", "꾹꾹이 해 줄까냥?", "에헤헤… 한 번 더 쓰다듬어 줘냥", "기분 최고다냥!",
+  ];
+  const PETS = [
+    "헤헤 간지러워 삐익 ☺️", "쓰다듬어 줘서 고마워!", "삐익? 나 불렀어?", "오늘도 같이 힘내자 삐익!",
+    "자기가 최고야 💗", "충전 완료! 삐빅", "에헤헤… 한 번 더 해 줘", "삐익이 기분 최고!",
+  ];
+  let petUntil = 0, petCount = 0, petReset;
+  function pet(e) {
+    const bot = e && e.currentTarget instanceof Element ? e.currentTarget : $("pal-bots").querySelector(".bot");
+    const who = bot.dataset.kind || mainKind();
+    petCount += 1;
+    clearTimeout(petReset); petReset = setTimeout(() => { petCount = 0; }, 2500);
+    const dizzy = petCount >= 8;
+    const lines = { robot: PETS, cat: CAT_PETS, pig: PIG_PETS }[who];
+    $("pal-msg").textContent = dizzy
+      ? { robot: "어, 어지러워… 삐비빅 @_@", cat: "어지럽다냥… 빙글빙글 @_@", pig: "꾸에엑… 어지러워 @_@" }[who]
+      : lines[Math.floor(Math.random() * lines.length)];
+    bot.dataset.face = dizzy ? "wow" : "happy";
+    petUntil = Date.now() + 2600;
+    setTimeout(() => { if (Date.now() >= petUntil) paintPal(); }, 2650);
+    bot.classList.remove("boing"); void bot.getBoundingClientRect(); bot.classList.add("boing");
+    if (who === "cat") beep(dizzy ? [[900, 0, .35, 380]] : [[520, 0, .09, 760], [760, .09, .12, 600]], "triangle");
+    else if (who === "pig") beep(dizzy ? [[440, 0, .3, 170]] : [[330, 0, .06, 250], [330, .09, .08, 220]], "sawtooth");
+    else beep(dizzy ? [[1568, 0, .06], [1175, .07, .06], [880, .14, .12, 600]] : [[1319, 0, .06], [1760, .07, .08]]);
+    haptic("soft");
+    if (dizzy) petCount = 0;
+    const heart = document.createElement("span");
+    heart.className = "float-heart"; heart.textContent = dizzy ? "💫" : ["💗", "💕", "✨", "🩷"][Math.floor(Math.random() * 4)];
+    const r = bot.getBoundingClientRect();
+    heart.style.left = r.left + r.width / 2 - 9 + (Math.random() * 30 - 15) + "px";
+    heart.style.top = r.top + 4 + "px";
+    document.body.append(heart);
+    setTimeout(() => heart.remove(), 1100);
+  }
+
+  // ---- 테마 고르기 ----
+  const SKIN_KEY = "today-check:skin";
+  function applySkin(name) {
+    document.documentElement.dataset.skin = name;
+    document.querySelectorAll(".skins button").forEach(b => b.setAttribute("aria-pressed", b.dataset.skin === name));
+    $("theme-color").content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  }
+  // 달력과 설정은 한 번에 하나만 열림
+  function togglePanel(id, btn) {
+    const open = $(id).hidden;
+    for (const [pid, bid] of [["calendar", "cal-btn"], ["settings", "set-btn"]]) {
+      $(pid).hidden = !(open && pid === id);
+      $(bid).setAttribute("aria-expanded", open && pid === id);
+    }
+    if (open && id === "calendar") { calMonth = new Date(); calMonth.setDate(1); calSel = today(); paintCalendar(); }
+  }
+  $("set-btn").onclick = () => togglePanel("settings");
+  $("cal-btn").onclick = () => togglePanel("calendar");
+  document.querySelectorAll(".skins button").forEach(b => b.onclick = () => {
+    applySkin(b.dataset.skin);
+    try { localStorage.setItem(SKIN_KEY, b.dataset.skin); } catch {}
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => applySkin(document.documentElement.dataset.skin));
+  applySkin(document.documentElement.dataset.skin || "pink");
+
+  // ---- 친구들: 삐익이(기본) · 냥이 · 꿀꿀이 ----
+  const ROBOT_SVG = $("buddy-bot").innerHTML;
+  const CAT_SVG = `<g class="acc acc-4"><path class="wing" d="M40 104 q-34 -16 -30 12 q14 6 30 -4 z M80 104 q34 -16 30 12 q-14 6 -30 -4 z"/></g>
+    <path class="tail-out" d="M80 118 q28 6 26 -20 q-1 -9 -9 -8"/><path class="tail-in" d="M80 118 q28 6 26 -20 q-1 -9 -9 -8"/>
+    <path class="ear" d="M22 48 L26 11 L54 30 Z"/><path class="ear" d="M98 48 L94 11 L66 30 Z"/>
+    <path class="ear-in" d="M29 38 L31 21 L45 31 Z"/><path class="ear-in" d="M91 38 L89 21 L75 31 Z"/>
+    <rect class="head" x="15" y="24" width="90" height="66" rx="33"/>
+    <g class="face face-happy"><path class="eyes" d="M37 55 q6 -8 12 0 M71 55 q6 -8 12 0"/><path d="M54 67 q3 4 6 0 q3 4 6 0"/></g>
+    <g class="face face-wow"><circle cx="43" cy="53" r="5.5"/><circle cx="77" cy="53" r="5.5"/><path d="M54 66 v9 h12 v-9 M54 70.5 h12"/></g>
+    <g class="face face-sad"><path d="M37 51 l11 4 M83 51 l-11 4 M53 73 q7 -6 14 0"/><path class="tear" d="M41 60 q-3 5 0 7 q3 -2 0 -7 z"/></g>
+    <path class="nose" d="M56.5 61 h7 l-3.5 3.8 z"/>
+    <ellipse class="cheek" cx="32" cy="67" rx="6" ry="3.5"/><ellipse class="cheek" cx="88" cy="67" rx="6" ry="3.5"/>
+    <path class="whisk" d="M27 61 h-15 M28 67 l-14 4 M93 61 h15 M92 67 l14 4"/>
+    <path class="arm" d="M40 100 L22 80 M80 100 L98 80"/>
+    <circle class="hand" cx="20" cy="77" r="6"/><circle class="hand" cx="100" cy="77" r="6"/>
+    <rect class="body" x="38" y="90" width="44" height="38" rx="16"/>
+    <path class="heart" d="M60 118 l-8 -8 a4.5 4.5 0 0 1 8 -5 a4.5 4.5 0 0 1 8 5 z"/>
+    <g class="acc acc-2"><circle class="petal" cx="88" cy="17" r="3.6"/><circle class="petal" cx="93" cy="21" r="3.6"/><circle class="petal" cx="91" cy="27" r="3.6"/><circle class="petal" cx="85" cy="27" r="3.6"/><circle class="petal" cx="83" cy="21" r="3.6"/><circle class="pistil" cx="88" cy="22.5" r="2.8"/></g>
+    <g class="acc acc-3"><path class="bow" d="M60 93 l-11 -6 v12 z M60 93 l11 -6 v12 z"/><circle class="bow-knot" cx="60" cy="93" r="3"/></g>
+    <g class="acc acc-5"><path class="crown" d="M45 28 l3 -12 l7 6 l5 -9 l5 9 l7 -6 l3 12 z"/></g>`;
+  const PIG_SVG = `<g class="acc acc-4"><path class="wing" d="M40 104 q-34 -16 -30 12 q14 6 30 -4 z M80 104 q34 -16 30 12 q-14 6 -30 -4 z"/></g>
+    <path class="tail-out" d="M82 116 q13 2 11 -8 q-2 -6 -7 -2 q-3 5 4 6"/><path class="tail-in" d="M82 116 q13 2 11 -8 q-2 -6 -7 -2 q-3 5 4 6"/>
+    <path class="ear" d="M20 42 L17 11 L47 26 Z"/><path class="ear" d="M100 42 L103 11 L73 26 Z"/>
+    <path class="ear-in" d="M24 33 L23 19 L38 26 Z"/><path class="ear-in" d="M96 33 L97 19 L82 26 Z"/>
+    <rect class="head" x="14" y="22" width="92" height="68" rx="32"/>
+    <g class="face face-happy"><path class="eyes" d="M36 50 q6 -8 12 0 M72 50 q6 -8 12 0"/><path d="M54 79 q6 5 12 0"/></g>
+    <g class="face face-wow"><circle cx="42" cy="48" r="5"/><circle cx="78" cy="48" r="5"/><path d="M55 76 v8 h10 v-8 M55 80 h10"/></g>
+    <g class="face face-sad"><path d="M36 46 l11 4 M84 46 l-11 4 M54 82 q6 -5 12 0"/><path class="tear" d="M40 55 q-3 5 0 7 q3 -2 0 -7 z"/></g>
+    <ellipse class="snout" cx="60" cy="64" rx="14" ry="9.5"/>
+    <ellipse class="nostril" cx="55" cy="64" rx="2.2" ry="3.2"/><ellipse class="nostril" cx="65" cy="64" rx="2.2" ry="3.2"/>
+    <ellipse class="cheek" cx="29" cy="65" rx="6" ry="3.5"/><ellipse class="cheek" cx="91" cy="65" rx="6" ry="3.5"/>
+    <path class="arm" d="M40 100 L22 80 M80 100 L98 80"/>
+    <circle class="hand" cx="20" cy="77" r="6"/><circle class="hand" cx="100" cy="77" r="6"/>
+    <rect class="body" x="38" y="90" width="44" height="38" rx="16"/>
+    <path class="heart" d="M60 118 l-8 -8 a4.5 4.5 0 0 1 8 -5 a4.5 4.5 0 0 1 8 5 z"/>
+    <g class="acc acc-2"><circle class="petal" cx="30" cy="13" r="3.6"/><circle class="petal" cx="35" cy="17" r="3.6"/><circle class="petal" cx="33" cy="23" r="3.6"/><circle class="petal" cx="27" cy="23" r="3.6"/><circle class="petal" cx="25" cy="17" r="3.6"/><circle class="pistil" cx="30" cy="18.5" r="2.8"/></g>
+    <g class="acc acc-3"><path class="bow" d="M60 93 l-11 -6 v12 z M60 93 l11 -6 v12 z"/><circle class="bow-knot" cx="60" cy="93" r="3"/></g>
+    <g class="acc acc-5"><path class="crown" d="M45 25 l3 -12 l7 6 l5 -9 l5 9 l7 -6 l3 12 z"/></g>`;
+  const FRIEND = {
+    robot: { name: "삐익이", svg: ROBOT_SVG },
+    cat: { name: "냥이", svg: CAT_SVG },
+    pig: { name: "꿀꿀이", svg: PIG_SVG },
+  };
+  function makeBot(kind) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 120 140");
+    svg.setAttribute("class", "bot " + kind);
+    svg.dataset.kind = kind;
+    svg.innerHTML = FRIEND[kind].svg;
+    return svg;
+  }
+  // 튀어나오는 친구들: 삐익이는 원래 있던 것, 냥이·꿀꿀이는 복제해서 만듦
+  const POPS = { robot: $("buddy") };
+  $("buddy-bot").classList.add("robot"); $("buddy-bot").dataset.kind = "robot";
+  for (const k of ["cat", "pig"]) {
+    const el = $("buddy").cloneNode(true);
+    el.removeAttribute("id");
+    el.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+    el.querySelector(".bot").replaceWith(makeBot(k));
+    el.hidden = true;
+    document.body.append(el);
+    POPS[k] = el;
+  }
+  document.querySelectorAll("#friends button").forEach(b => b.querySelector("svg").replaceWith(makeBot(b.dataset.buddy)));
+  function applyFriends() {
+    $("pal-bots").replaceChildren(...friends.map(k => {
+      const svg = makeBot(k);
+      svg.setAttribute("role", "button");
+      svg.setAttribute("aria-label", FRIEND[k].name + " 쓰다듬기");
+      svg.addEventListener("click", pet);
+      return svg;
+    }));
+    $("pal").classList.toggle("group", friends.length > 1);
+    $("pal").classList.toggle("trio", friends.length > 2);
+    const names = friends.map(k => FRIEND[k].name);
+    $("pal-name").textContent = names.join(friends.length > 2 ? "·" : " & ");
+    $("pal").setAttribute("aria-label", names.join(", "));
+    document.querySelectorAll("#friends button").forEach(b => b.setAttribute("aria-pressed", friends.includes(b.dataset.buddy)));
+  }
+  document.querySelectorAll("#friends button").forEach(b => b.onclick = () => {
+    const k = b.dataset.buddy;
+    if (friends.includes(k)) { if (friends.length === 1) return; friends = friends.filter(x => x !== k); }
+    else friends = KINDS.filter(x => friends.includes(x) || x === k);
+    try { localStorage.setItem(BKEY, JSON.stringify(friends)); } catch {}
+    applyFriends();
+    paintPal();
+    const greet = $("pal-bots").querySelector(`[data-kind="${friends.includes(k) ? k : friends[0]}"]`);
+    pet({ currentTarget: greet }); // 새로 온 친구가 인사
+  });
+  applyFriends();
+
+  rollover();
+  paintNoti();
+
+  setDate();
+  render();
+
+  // 웹으로 열었을 때만 오프라인용 서비스 워커 등록 (네이티브 앱은 파일이 이미 기기 안에 있음)
+  if ("serviceWorker" in navigator && location.protocol === "https:" && !window.Capacitor?.isNativePlatform?.()) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
