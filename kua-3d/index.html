@@ -36,6 +36,14 @@
     color:#8d8062;line-height:1.4;white-space:nowrap;text-align:center;
     pointer-events:none;user-select:none;z-index:2;
   }
+  #back{
+    position:fixed;left:14px;top:calc(12px + env(safe-area-inset-top));
+    font-family:Pretendard, system-ui, -apple-system, sans-serif;
+    font-size:13px;line-height:1;color:#8d8062;text-decoration:none;
+    padding:9px 12px;border-radius:999px;background:rgba(255,255,255,.6);
+    z-index:3;-webkit-tap-highlight-color:transparent;
+  }
+  #back:active{background:#fff;}
   .hint{
     position:fixed;left:0;right:0;
     bottom:calc(18px + env(safe-area-inset-bottom));
@@ -47,6 +55,7 @@
 <body>
 <div id="plate"></div>
 <div id="stage"></div>
+<a id="back" href="../shelter/#gallery">← AI 쉼터 갤러리로</a>
 <div id="label">쿠아</div>
 <div id="sub">전화받으며 일을 한다</div>
 <div class="hint">끌어서 돌려 보세요 · 톡 누르면 깜빡</div>
