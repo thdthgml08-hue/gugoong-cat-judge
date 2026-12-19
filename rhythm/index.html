@@ -42,6 +42,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .row button small{display:block;font-size:10px;margin-top:3px;color:var(--ink-soft);}
 .row button.on{background:var(--orange);color:#fff;border-color:var(--brown-dark);}
 .row button.on small{color:#fff4e6;}
+.songs{display:flex;gap:8px;margin:10px 0 4px;}
+.songs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:12px;border:2px solid var(--brown);
+  background:var(--cream);color:var(--brown-dark);font:inherit;cursor:pointer;}
+.songs img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;background:#2a2018;margin-bottom:2px;}
+.songs b{font-size:14px;}
+.songs small{font-size:10px;color:var(--ink-soft);}
+.songs button.on{background:var(--orange);color:#fff;border-color:var(--brown-dark);}
+.songs button.on small{color:#fff4e6;}
 .skins button{padding:6px 2px;font-size:12px;}
 .skins canvas{display:block;position:static;width:56px;height:30px;margin:0 auto 2px;}
 .set{margin:10px 0 4px;padding:10px;border:2px dashed #d8c3a2;border-radius:12px;text-align:left;}
@@ -82,6 +90,7 @@ a.home{display:inline-block;margin-top:12px;font-size:12px;color:var(--brown);}
       <img src="../assets/gugoong.png" alt="">
       <h1>구공이 냥냥 리듬</h1>
       <p>노트가 판정선에 닿는 순간 톡! 긴 노트는 끝까지 꾹,<br>화살표 노트는 누르면서 위로 휙! 넓은 노트는 아무 데나 톡.<br>놓치면 체력이 줄어, 바닥나면 실패야.</p>
+      <div class="songs" id="songs"></div>
       <div class="row" id="diffs">
         <button data-d="0">쉬움<small>4분음표</small></button>
         <button data-d="1" class="on">보통<small>8분음표</small></button>
@@ -362,7 +371,36 @@ let speed = +store.get('speed', 5);
 let skin = store.get('skin', 'paw');
 let syncMs = +store.get('sync', 0);
 if (!SKINS.some(s => s.id === skin)) skin = 'paw';
-const travel = () => 6 / speed;   // 노트가 맨 위에서 판정선까지 오는 시간(초)
+const travel = () => 6 / speed;
+
+// ───────── 곡 목록 ─────────
+// synth: 브라우저가 직접 연주 / audio: mp3 + 미리 만든 채보(json)
+const SONGS = [
+  { id: 'theme', title: '구공이 테마', sub: '자작곡 · BPM 112', cover: '../assets/gugoong.png', kind: 'synth' },
+  { id: 'kua', title: '작은 쿠아', sub: 'VelvetyBee44 · BPM 110', cover: 'songs/kua.jpg', kind: 'audio',
+    src: 'songs/kua.mp3', chart: 'songs/kua.json' },
+];
+let cur = SONGS.find(x => x.id === store.get('song', 'theme')) || SONGS[0];
+const loaded = {};   // 곡 id → { p: 내려받기, data: 채보, raw: mp3 바이트, audio: 소리 }
+function fetchSong(sg) {
+  if (sg.kind !== 'audio') return Promise.resolve();
+  const L = loaded[sg.id] || (loaded[sg.id] = {});
+  if (!L.p) {
+    L.p = Promise.all([
+      fetch(sg.chart).then(r => { if (!r.ok) throw new Error('chart'); return r.json(); }),
+      fetch(sg.src).then(r => { if (!r.ok) throw new Error('mp3'); return r.arrayBuffer(); }),
+    ]).then(([d, b]) => { L.data = d; L.raw = b; })
+      .catch(e => { delete loaded[sg.id]; throw e; });
+  }
+  return L.p;
+}
+async function prepareSong(sg) {
+  if (sg.kind !== 'audio') return;
+  await fetchSong(sg);
+  const L = loaded[sg.id];
+  if (!L.audio) L.audio = await new Promise((res, rej) => ctx.decodeAudioData(L.raw.slice(0), res, rej));
+}
+const bestKey = d => cur.id === 'theme' ? 'best_' + d : 'best_' + cur.id + '_' + d;   // 노트가 맨 위에서 판정선까지 오는 시간(초)
 
 // ───────── 상태 ─────────
 const $ = id => document.getElementById(id);
@@ -377,6 +415,13 @@ const holding = [null, null, null, null];
 const beams = [], sparks = [];
 let lastJudge = null, catBounce = 0;
 let life = 1000, failed = false, lastNoteT = 0;
+let songBeat = BEAT, songOff = 0, songLen = SONG.end, finishAt = SONG.end + 1.8, synthOn = false;
+let srcNode = null, starting = false;
+function stopSource() {
+  if (!srcNode) return;
+  try { srcNode.stop(); } catch {}
+  srcNode.disconnect(); srcNode = null;
+}
 const flicks = new Map();   // 손가락 id → 플릭 대기 중인 노트
 const catImg = $('cat');
 
@@ -405,16 +450,43 @@ const latency = () => ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 
 const songTime = () => ctx.currentTime - songStart - latency() - syncMs / 1000;
 
 // ───────── 게임 흐름 ─────────
-function start() {
+async function start() {
+  if (starting) return;
+  starting = true;
   initAudio();
   ctx.resume();
+  const sg = cur, btn = $('startBtn');
+  try {
+    if (sg.kind === 'audio' && !(loaded[sg.id] && loaded[sg.id].audio)) btn.textContent = '곡 불러오는 중…';
+    await prepareSong(sg);
+    btn.textContent = '시작하기';
+  } catch (e) {
+    btn.textContent = '곡을 못 불러왔어 · 다시 누르기';
+    starting = false;
+    return;
+  }
+  starting = false;
+  stopSource();
   if (master) master.disconnect();
-  master = ctx.createGain(); master.gain.value = 0.8;
+  master = ctx.createGain(); master.gain.value = sg.kind === 'audio' ? 1 : 0.8;
   master.connect(ctx.destination);
-  notes = chartFor(diff);
+  if (sg.kind === 'audio') {
+    const d = loaded[sg.id].data;
+    notes = d.charts[diff].map(([t, lane, w, end, flick]) => ({ t, lane, w, end, flick: !!flick, hit: null, tail: null }));
+    songBeat = 60 / d.bpm; songOff = d.offset; songLen = d.end; finishAt = d.end + 0.3; synthOn = false;
+  } else {
+    notes = chartFor(diff);
+    songBeat = BEAT; songOff = 0; songLen = SONG.end; finishAt = SONG.end + 1.8; synthOn = true;
+  }
   totalJudges = notes.length + notes.filter(n => n.end).length;
   songStart = ctx.currentTime + LEAD;
   evIdx = 0;
+  if (sg.kind === 'audio') {
+    srcNode = ctx.createBufferSource();
+    srcNode.buffer = loaded[sg.id].audio;
+    srcNode.connect(master);
+    srcNode.start(songStart);
+  }
   score = 0; combo = 0; maxCombo = 0; judged = 0; accSum = 0; fast = 0; slow = 0;
   counts = { perfect: 0, great: 0, good: 0, miss: 0 };
   holding.fill(null); beams.length = 0; sparks.length = 0; lastJudge = null;
@@ -438,6 +510,7 @@ function resume() {
   state = 'play';
 }
 function toTitle() {
+  stopSource();
   if (master) { master.disconnect(); master = null; }
   if (ctx) ctx.resume();
   state = 'title';
@@ -465,7 +538,7 @@ function finish(fail) {
   $('rBadge').textContent = badge;
   $('rBadge').style.display = badge ? 'inline-block' : 'none';
 
-  $('resTitle').textContent = `${DIFF_NAMES[diff]} · 구공이의 채점 ${Math.round(acc)}점`;
+  $('resTitle').textContent = `${cur.title} ${DIFF_NAMES[diff]} · 채점 ${Math.round(acc)}점`;
   $('resGrade').textContent = grade;
   $('resLine').textContent = line;
   $('rScore').textContent = finalScore.toLocaleString();
@@ -474,7 +547,7 @@ function finish(fail) {
   $('rC').textContent = maxCombo;
   $('rFL').textContent = `${fast} / ${slow}`;
 
-  const key = 'best_' + diff;
+  const key = bestKey(diff);
   const prev = +store.get(key, 0);
   if (failed) {
     $('rBest').textContent = '실패한 판은 기록에 안 남아요';
@@ -490,7 +563,7 @@ function showPanel(id) {
   for (const p of ['title', 'pause', 'result']) $(p).classList.toggle('hide', p !== id);
 }
 function refreshBest() {
-  const b = +store.get('best_' + diff, 0);
+  const b = +store.get(bestKey(diff), 0);
   $('bestLine').textContent = b ? `${DIFF_NAMES[diff]} 최고 기록 ${b.toLocaleString()}` : '';
 }
 
@@ -590,11 +663,11 @@ function tick(t) {
     if (h && t >= h.end) { holding[l] = null; h.tail = 'perfect'; addJudge('perfect', l); }
   }
   const horizon = ctx.currentTime + 0.25;
-  while (evIdx < SONG.sound.length && songStart + SONG.sound[evIdx].t < horizon) {
+  while (synthOn && evIdx < SONG.sound.length && songStart + SONG.sound[evIdx].t < horizon) {
     const ev = SONG.sound[evIdx++];
     playEvent(ev, Math.max(ctx.currentTime, songStart + ev.t));
   }
-  if (t > SONG.end + 1.8) finish();
+  if (t > finishAt) finish();
 }
 
 // ───────── 입력 ─────────
@@ -664,6 +737,17 @@ $('skins').addEventListener('click', e => {
   skin = b.dataset.s; store.set('skin', skin);
   for (const x of $('skins').children) x.classList.toggle('on', x === b);
 });
+$('songs').innerHTML = SONGS.map(x =>
+  `<button data-id="${x.id}" class="${x.id === cur.id ? 'on' : ''}"><img src="${x.cover}" alt=""><b>${x.title}</b><small>${x.sub}</small></button>`).join('');
+$('songs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cur = SONGS.find(x => x.id === b.dataset.id); store.set('song', cur.id);
+  for (const x of $('songs').children) x.classList.toggle('on', x === b);
+  $('startBtn').textContent = '시작하기';
+  refreshBest();
+  fetchSong(cur).catch(() => {});   // 미리 받아두기
+});
+fetchSong(cur).catch(() => {});
 $('diffs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   diff = +b.dataset.d; store.set('diff', diff);
@@ -747,7 +831,8 @@ function draw(now) {
   const t = playing ? songTime() : 0;
   if (state === 'play') tick(t);
   const tr = travel();
-  const pulse = playing && t > 0 ? 1 - (t / BEAT) % 1 : 0;
+  const bt = t - songOff;
+  const pulse = playing && bt > 0 ? 1 - (bt / songBeat) % 1 : 0;
   const zBottom = (1 - (H - VY) / (HY - VY)) / K;   // 화면 맨 아래의 z (음수)
 
   // 배경
@@ -776,8 +861,8 @@ function draw(now) {
   }
   // 박자선
   if (playing) {
-    for (let b = Math.ceil(t / BEAT); ; b++) {
-      const z = (b * BEAT - t) / tr;
+    for (let b = Math.ceil(bt / songBeat); ; b++) {
+      const z = (songOff + b * songBeat - t) / tr;
       if (z > 1) break;
       g2.strokeStyle = b % 4 === 0 ? 'rgba(247,233,208,.16)' : 'rgba(247,233,208,.06)';
       g2.lineWidth = b % 4 === 0 ? 2 * sOf(z) : 1;
@@ -922,7 +1007,7 @@ function draw(now) {
 
   // 진행 막대
   if (playing) {
-    const p = Math.max(0, Math.min(1, t / SONG.end));
+    const p = Math.max(0, Math.min(1, t / songLen));
     g2.fillStyle = 'rgba(247,233,208,.12)'; g2.fillRect(0, 0, W, 4);
     g2.fillStyle = '#d98b4a'; g2.fillRect(0, 0, W * p, 4);
   }
