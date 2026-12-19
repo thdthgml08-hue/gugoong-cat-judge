@@ -42,6 +42,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .row button small{display:block;font-size:10px;margin-top:3px;color:var(--ink-soft);}
 .row button.on{background:var(--orange);color:#fff;border-color:var(--brown-dark);}
 .row button.on small{color:#fff4e6;}
+.diffs5{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0;}
+.diffs5 button{grid-column:span 2;min-height:44px;padding:7px 2px;border-radius:12px;border:2px solid var(--brown);background:var(--cream);
+  color:var(--brown-dark);font:inherit;font-size:14px;cursor:pointer;}
+.diffs5 button small{display:block;font-size:10px;margin-top:3px;color:var(--ink-soft);}
+.diffs5 .ex,.diffs5 .ma{grid-column:span 3;}
+.diffs5 button.on{background:var(--orange);color:#fff;border-color:var(--brown-dark);}
+.diffs5 .ex.on{background:#8a6fd1;}
+.diffs5 .ma.on{background:#c4534a;}
+.diffs5 button.on small{color:#fff4e6;}
 .songs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px;}
 .songs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px;border-radius:12px;border:2px solid var(--brown);
   background:var(--cream);color:var(--brown-dark);font:inherit;cursor:pointer;min-width:0;}
@@ -93,10 +102,12 @@ a.home{display:inline-block;margin-top:12px;font-size:12px;color:var(--brown);}
       <h1>구공이 냥냥 리듬</h1>
       <p>판정선에서 톡! 긴 노트는 끝까지 꾹, 휘는 노트는 따라 미끄러지기.<br>화살표는 누르면서 위로 휙, 넓은 노트는 아무 데나 톡.</p>
       <div class="songs" id="songs"></div>
-      <div class="row" id="diffs">
+      <div class="diffs5" id="diffs">
         <button data-d="0">쉬움<small>4분음표</small></button>
-        <button data-d="1" class="on">보통<small>8분음표</small></button>
-        <button data-d="2">어려움<small>16분 + 동시</small></button>
+        <button data-d="1">보통<small>8분음표</small></button>
+        <button data-d="2">어려움<small>16분 · 동시</small></button>
+        <button data-d="3" class="ex">익스퍼트<small>빽빽 · 겹치는 롱노트</small></button>
+        <button data-d="4" class="ma">마스터<small>폭 제각각 · 지그재그</small></button>
       </div>
 
       <div class="set">
@@ -199,7 +210,7 @@ const BEAT = 60 / BPM;          // 한 박 길이(초)
 const STEP = BEAT / 4;          // 16분음표 길이
 const BAR = BEAT * 4;
 const LEAD = 1.2;               // 시작 버튼 누르고 음악 나오기까지
-const DIFF_NAMES = ['쉬움', '보통', '어려움'];
+const DIFF_NAMES = ['쉬움', '보통', '어려움', '익스퍼트', '마스터'];
 const WIN = { perfect: 0.050, great: 0.095, good: 0.140 };
 
 // 구간: 0-1 전주 · 2-9 A · 10-13 B · 14-21 후렴 · 22-25 후렴2 · 26-27 끝
@@ -430,7 +441,25 @@ const bestKey = d => (cur.id === 'theme' ? 'best_' : 'best_' + cur.id + '_') + d
 // ───────── 채보 만들기 ─────────
 // 테마곡: 멜로디에서 바로 만든다
 function synthChart(d, L) {
-  const base = SONG.melody.filter(m => m.level <= d);
+  let base = SONG.melody.filter(m => m.level <= Math.min(d, 2)).map(m => ({ ...m }));
+  if (d === 4) {
+    // 마스터: 후렴의 빈 16분 칸을 하이햇에 맞춰 채운다
+    const have = new Set(base.map(m => m.bar * 16 + m.s));
+    for (let bar = 0; bar < SECTIONS.length; bar++) {
+      if (SECTIONS[bar] !== 'C') continue;
+      for (let s = 1; s < 16; s += 2) {
+        if (!have.has(bar * 16 + s) && (bar * 31 + s * 7) % 10 < 6) {
+          base.push({ t: bar * BAR + s * STEP, lane: -1, level: 2, s, bar, sec: 'C', double: -1 });
+        }
+      }
+    }
+    base.sort((a, b) => a.t - b.t);
+    let prev = 1;
+    for (const m of base) {
+      if (m.lane < 0) m.lane = prev === 3 ? 2 : prev === 0 ? 1 : prev + ((m.s * 5 + m.bar) % 2 ? 1 : -1);
+      prev = m.lane;
+    }
+  }
   const out = [];
   const mk = (t, lane) => ({ t, lane, w: 1, end: 0, flick: false });
   const laneOf = m => L === 7 ? Math.min(6, m.lane * 2 + ((m.s >> 2) & 1)) : m.lane;
@@ -440,18 +469,23 @@ function synthChart(d, L) {
     const n = mk(m.t, laneOf(m));
     const wide = (m.sec === 'B' || m.sec === 'C') && m.s === 0 && (d < 2 || m.bar % 2 === 0);
     const phraseEnd = m.bar % 4 === 3 && (!next || next.bar !== m.bar);
-    const isDouble = d === 2 && m.double >= 0 && !wide;
+    // 동시치기: 어려움은 후렴 1·3박, 익스퍼트는 B·후렴 1·3박, 마스터는 B·후렴 모든 박
+    const isDouble = !wide && (d === 2 ? m.double >= 0
+      : d >= 3 && (m.sec === 'B' || m.sec === 'C') && m.s % (d === 4 ? 4 : 8) === 0);
     if (wide) { n.w = L === 7 ? 3 : 2; n.lane = Math.min(n.lane, L - n.w); }
     else if (phraseEnd || (d >= 1 && m.sec === 'C' && m.s === 12 && m.bar % 2 === 1)) n.flick = true;
     else if (!isDouble && gap >= BEAT * 0.99 && ((i * 7919 + d * 31) % 10) < 5) {
       n.end = m.t + gap - (d === 0 ? BEAT * 0.5 : STEP * 2);
     }
     out.push(n);
-    if (isDouble) out.push(mk(m.t, L === 7 ? (n.lane + 3) % 7 : m.double));
+    if (isDouble) out.push(mk(m.t, L === 7 ? (n.lane + 3) % 7 : m.double >= 0 ? m.double : (n.lane + 2) % 4));
   });
   return out;
 }
-// 공통 마무리: 롱노트 일부를 슬라이드(휘는 노트)로. 쉬움은 3개 중 1개, 보통 이상은 3개 중 2개
+// 공통 마무리
+//  · 마스터: 폭이 제각각인 노트 (2~3줄, 7줄은 2~4줄)
+//  · 롱노트 줄에 겹치는 노트는 뺀다 (익스퍼트 이상은 다른 줄과 겹치는 롱노트가 있다)
+//  · 다른 노트와 안 겹치는 롱노트 일부를 슬라이드로. 마스터는 지그재그
 function buildNotes(sg, d, L) {
   let list;
   if (sg.kind === 'audio') {
@@ -460,20 +494,48 @@ function buildNotes(sg, d, L) {
   } else {
     list = synthChart(d, L);
   }
+  list.sort((a, b) => a.t - b.t);
+  if (d === 4) {
+    const perT = new Map();
+    for (const n of list) perT.set(n.t, (perT.get(n.t) || 0) + 1);
+    list.forEach((n, i) => {
+      if (n.end || n.flick || n.w > 1 || perT.get(n.t) > 1) return;
+      const h = Math.imul(i + 1, 2654435761) >>> 0;
+      if (h % 5 !== 0) return;
+      n.w = 2 + (h >>> 4) % (L === 7 ? 3 : 2);
+      n.lane = Math.min(n.lane, L - n.w);
+    });
+  }
+  const holds = list.filter(n => n.end);
+  list = list.filter(m => !holds.some(h => h !== m && m.t > h.t + 0.001 && m.t <= h.end + 0.01 && m.lane <= h.lane && h.lane < m.lane + m.w));
+  for (const n of list) { n.hit = null; n.tail = null; n.slide = null; }
+  // 슬라이드가 지나가는 줄들(lo~hi)에 그동안 다른 노트가 없어야 한다 (다른 줄은 다른 손으로 톡톡 OK)
+  const free = (n, lo, hi) => !list.some(m => m !== n && m.t > n.t - 0.001 && m.t <= n.end + 0.01 &&
+    m.lane <= hi && m.lane + m.w - 1 >= lo);
   let k = 0;
   for (const n of list) {
-    n.hit = null; n.tail = null; n.slide = null;
-    if (n.end && n.end - n.t >= songBeat * 0.49 && (d === 0 ? k++ % 3 === 1 : k++ % 3 !== 0)) {
-      const dir = n.lane < (L - 1) / 2 ? 1 : -1;
-      n.slide = { from: n.lane, to: n.lane + dir * (L === 7 ? 2 : 1) };
+    if (!n.end || n.end - n.t < songBeat * 0.49) continue;
+    const pick = d === 0 ? k % 3 === 1 : d <= 2 ? k % 3 !== 0 : true;
+    k++;
+    if (!pick) continue;
+    const step = L === 7 ? 2 : 1, beats = (n.end - n.t) / songBeat;
+    const first = n.lane < (L - 1) / 2 ? 1 : -1;
+    for (const dir of [first, -first]) {
+      const a = n.lane, b = a + dir * step;
+      if (b < 0 || b >= L || !free(n, Math.min(a, b), Math.max(a, b))) continue;
+      const path = d === 4 && beats >= 1.9 ? [a, b, a, b] : d === 4 && beats >= 0.7 ? [a, b, a] : [a, b];
+      n.slide = { path, from: a, to: path[path.length - 1] };
+      break;
     }
   }
-  return list.sort((a, b) => a.t - b.t);
+  return list;
 }
 const ease = x => x * x * (3 - 2 * x);
-function slidePos(n, t) {   // 슬라이드가 t초에 있는 줄 위치(소수)
-  const x = Math.max(0, Math.min(1, (t - n.t) / (n.end - n.t)));
-  return n.slide.from + (n.slide.to - n.slide.from) * ease(x);
+function slidePos(n, t) {   // 슬라이드가 t초에 있는 줄 위치(소수). 꺾이는 점(path)을 차례로 지난다
+  const p = n.slide.path, segs = p.length - 1;
+  const x = Math.max(0, Math.min(1, (t - n.t) / (n.end - n.t))) * segs;
+  const i = Math.min(segs - 1, Math.floor(x));
+  return p[i] + (p[i + 1] - p[i]) * ease(x - i);
 }
 
 // ───────── 상태 ─────────
@@ -663,12 +725,12 @@ const VALUE = { perfect: 1, great: 0.7, good: 0.35, miss: 0 };
 function addJudge(kind, lane, dt, w = 1, big = false) {
   counts[kind]++;
   judged++;
-  if (!isPractice) life = Math.min(1000, life + (kind === 'miss' ? -(diff === 0 ? 40 : 60) : kind === 'good' ? -10 : 3));
+  if (!isPractice) life = Math.min(1000, life + (kind === 'miss' ? -[40, 60, 60, 80, 90][diff] : kind === 'good' ? -10 : 3));
   accSum += VALUE[kind];
   score += 1000000 / totalJudges * VALUE[kind];
   if (kind === 'miss') combo = 0;
   else { combo++; maxCombo = Math.max(maxCombo, combo); }
-  lastJudge = { kind, born: performance.now(), early: dt !== undefined && kind !== 'perfect' && kind !== 'miss' ? dt < 0 : null };
+  lastJudge = { kind, born: performance.now(), ms: dt !== undefined && kind !== 'miss' ? Math.round(dt / runRate * 1000) : null };
   if (kind !== 'miss') {
     beams.push({ lane, w, born: performance.now(), power: (kind === 'perfect' ? 1 : 0.6) * (big ? 1.5 : 1) });
     if (kind === 'perfect') { catBounce = 1; burst(lane, w); }
@@ -1055,6 +1117,10 @@ function draw(now) {
     const g = g2.createLinearGradient(0, HY, 0, yOf(0.55 * bm.power));
     g.addColorStop(0, hexA(LANE_COLORS[bm.lane], 0.75 * (1 - age))); g.addColorStop(1, hexA(LANE_COLORS[bm.lane], 0));
     g2.fillStyle = g; g2.fill();
+    // 판정선에 퍼지는 고리
+    const cx = (xOf(bm.lane, 0) + xOf(bm.lane + bm.w, 0)) / 2, rx = BW / LANES * bm.w * 0.45 * (0.6 + age * 0.7);
+    g2.strokeStyle = hexA(LANE_COLORS[bm.lane], 0.9 * (1 - age)); g2.lineWidth = 1 + 3 * (1 - age);
+    g2.beginPath(); g2.ellipse(cx, HY, rx, rx * 0.3, 0, 0, Math.PI * 2); g2.stroke();
   }
 
   // 노트
@@ -1149,10 +1215,11 @@ function draw(now) {
       g2.strokeText(JUDGE_TEXT[lastJudge.kind], 0, 0);
       g2.fillStyle = JUDGE_COLOR[lastJudge.kind];
       g2.fillText(JUDGE_TEXT[lastJudge.kind], 0, 0);
-      if (lastJudge.early !== null) {
+      if (lastJudge.ms !== null) {   // 몇 ms 빨랐나/늦었나
+        const ms = lastJudge.ms, pf = lastJudge.kind === 'perfect';
         g2.font = '13px Galmuri11, sans-serif';
-        g2.fillStyle = lastJudge.early ? '#8fc6ff' : '#ff9f8f';
-        g2.fillText(lastJudge.early ? '빠름' : '느림', 0, 20);
+        g2.fillStyle = pf ? 'rgba(255,236,200,.7)' : ms < 0 ? '#8fc6ff' : '#ff9f8f';
+        g2.fillText((pf ? '' : ms < 0 ? '빠름 ' : '느림 ') + (ms > 0 ? '+' : '') + ms + 'ms', 0, 20);
       }
       g2.restore();
     }

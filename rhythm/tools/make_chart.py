@@ -3,7 +3,7 @@
 # 쓰는 법:  pip install librosa
 #           python3 make_chart.py 노래.mp3 채보.json [노트를_그만낼_초]
 #
-# 4줄용(charts)과 7줄용(charts7) 채보를 쉬움·보통·어려움 세 개씩 만든다.
+# 4줄용(charts)과 7줄용(charts7) 채보를 쉬움·보통·어려움·익스퍼트·마스터 다섯 개씩 만든다.
 # BPM과 OFF(첫 마디가 시작하는 시간)는 곡마다 다르니 먼저 맞춰야 한다.
 # '작은 쿠아'는 BPM 110, OFF 0.160초.
 #   1분 버전:  python3 make_chart.py kua.mp3 kua.json 65.4
@@ -44,6 +44,7 @@ section_start = [b for b in range(1, nbars) if bar_e[b] > bar_e[b - 1] * 1.25]
 
 def chart(diff, nl=4):          # nl: 줄 수 (4 또는 7)
     weights = [1.0, 0.82, 0.66]
+    lvmax = min(diff, 2)            # 익스퍼트·마스터도 16분음표까지
     picked = []
     for b in range(nbars):
         slots = []
@@ -51,14 +52,15 @@ def chart(diff, nl=4):          # nl: 줄 수 (4 또는 7)
             t = bar_t(b) + s * SX
             if t > NOTE_END or t < 0.5: continue
             lv = 0 if s % 4 == 0 else 1 if s % 2 == 0 else 2
-            if lv > diff: continue
+            if lv > lvmax: continue
             slots.append((strength(t) * weights[lv], t, s, lv))
         if not slots: continue
         mx = max(x[0] for x in slots)
-        base = [2, 3, 5][diff]; extra = [2, 4, 6][diff]
+        base = [2, 3, 5, 7, 9][diff]; extra = [2, 4, 6, 7, 7][diff]
         n = int(round(base + extra * e[b]))
-        if b < 4: n = min(n, [1, 2, 3][diff])        # 전주는 살살
-        chosen = sorted([x for x in slots if x[0] > mx * 0.25], reverse=True)[:n]
+        if b < 4: n = min(n, [1, 2, 3, 4, 5][diff])  # 전주는 살살
+        floor = [0.25, 0.25, 0.25, 0.12, 0.04][diff]   # 이보다 약한 소리엔 노트를 안 둔다
+        chosen = sorted([x for x in slots if x[0] > mx * floor], reverse=True)[:n]
         picked += sorted(chosen, key=lambda x: x[1])
     notes = []; lane = 1; prevp = None; run = 0
     for i, (_, t, s, lv) in enumerate(picked):
@@ -86,27 +88,39 @@ def chart(diff, nl=4):          # nl: 줄 수 (4 또는 7)
         if n['s'] == 0 and (b in section_start or (top[b] and b % 2 == 0)):
             n['w'] = 2 if nl == 4 else 3; n['lane'] = min(n['lane'], nl - n['w']); continue
         sus = sustain(n['t'], n['p'])
+        if diff >= 3:
+            # 익스퍼트 이상: 다른 줄 노트와 겹쳐도 되는 롱노트 (한 손은 꾹, 다른 손은 톡톡). 같은 줄 다음 노트 전까지만
+            same = next((m['t'] for m in notes[i + 1:] if m['lane'] == n['lane'] or (m['w'] > 1)), NOTE_END + 1) - n['t']
+            if sus >= PER * 0.8 and same >= PER * 0.99:
+                L = max(PER / 2, round(min(sus, same - SX * 2, PER * 2) / SX) * SX)
+                n['end'] = round(n['t'] + L, 4); continue
+            if gap >= PER * 0.49: n['flick'] = 1
+            continue
         if gap >= PER * 0.99 and sus >= PER * 0.8:
             L = min(sus, gap - SX * 2, PER * 4)
             L = max(PER / 2, round(L / SX) * SX)
             n['end'] = round(n['t'] + L, 4); continue
-        if gap >= PER * (2 if diff == 0 else 1.5): n['flick'] = 1
+        if gap >= PER * (2 if diff == 0 else 1.5 if diff < 3 else 1): n['flick'] = 1
     # 플릭이 몰리지 않게: 2마디에 하나
     last = -9
+    space = PER * (8 if diff < 3 else 4)   # 익스퍼트 이상은 한 마디에 하나까지
     for n in notes:
         if n['flick']:
-            if n['t'] - last < PER * 8: n['flick'] = 0
+            if n['t'] - last < space: n['flick'] = 0
             else: last = n['t']
     out_notes = []
     for n in notes:
         out_notes.append([round(n['t'], 4), n['lane'], n['w'], n['end'], n['flick']])
-        if diff == 2 and n['w'] == 1 and not n['end'] and n['s'] in (0, 8):
+        # 동시치기: 어려움은 센 마디 1·3박, 익스퍼트는 센 마디 모든 박, 마스터는 모든 마디 1·3박 + 센 마디 모든 박
+        if diff >= 2 and n['w'] == 1 and not n['end'] and n['s'] % 4 == 0:
             b = int((n['t'] - OFF) // (PER * 4))
-            if top[b]: out_notes.append([round(n['t'], 4), (n['lane'] + nl // 2) % nl, 1, 0, 0])
+            on13 = n['s'] in (0, 8)
+            want = (diff == 2 and top[b] and on13) or (diff == 3 and top[b]) or (diff == 4 and (top[b] or on13))
+            if want: out_notes.append([round(n['t'], 4), (n['lane'] + nl // 2) % nl, 1, 0, 0])
     return out_notes
 
-charts = [chart(d) for d in range(3)]
-charts7 = [chart(d, 7) for d in range(3)]
+charts = [chart(d) for d in range(5)]
+charts7 = [chart(d, 7) for d in range(5)]
 for d, c in enumerate(charts7): print('7줄 diff', d, 'notes', len(c), 'lanes used', sorted(set(x[1] for x in c)))
 for d, c in enumerate(charts):
     print('diff', d, 'notes', len(c), 'holds', sum(1 for x in c if x[3]), 'flicks', sum(x[4] for x in c), 'wide', sum(1 for x in c if x[2] > 1),
