@@ -1,16 +1,19 @@
 # 노래(mp3)를 듣고 리듬게임 채보(json)를 자동으로 만드는 도구
 #
 # 쓰는 법:  pip install librosa
-#           python3 make_chart.py 노래.mp3 채보.json
+#           python3 make_chart.py 노래.mp3 채보.json [노트를_그만낼_초]
 #
+# 4줄용(charts)과 7줄용(charts7) 채보를 쉬움·보통·어려움 세 개씩 만든다.
 # BPM과 OFF(첫 마디가 시작하는 시간)는 곡마다 다르니 먼저 맞춰야 한다.
-# '작은 쿠아'는 BPM 110, OFF 0.160초. NOTE_END는 노트를 그만 낼 시간(초).
+# '작은 쿠아'는 BPM 110, OFF 0.160초.
+#   1분 버전:  python3 make_chart.py kua.mp3 kua.json 65.4
+#   풀버전:    python3 make_chart.py kua-full.mp3 kua-full.json 158
 # 작은 쿠아 → 채보 자동 생성
 import librosa, numpy as np, json, sys
 path, out = sys.argv[1], sys.argv[2]
+NOTE_END = float(sys.argv[3]) if len(sys.argv) > 3 else 65.4   # 노트를 그만 낼 시간(초)
 BPM, OFF = 110.0, 0.160
 PER = 60 / BPM; SX = PER / 4
-NOTE_END = 65.4                     # 1절 후렴 끝(30마디)까지만 노트
 y, sr = librosa.load(path, sr=22050, mono=True)
 DUR = len(y) / sr
 hop = 128
@@ -39,7 +42,7 @@ e = (bar_e - bar_e.min()) / (bar_e.max() - bar_e.min())
 top = e >= np.percentile(e, 70)
 section_start = [b for b in range(1, nbars) if bar_e[b] > bar_e[b - 1] * 1.25]
 
-def chart(diff):
+def chart(diff, nl=4):          # nl: 줄 수 (4 또는 7)
     weights = [1.0, 0.82, 0.66]
     picked = []
     for b in range(nbars):
@@ -62,23 +65,26 @@ def chart(diff):
         p = pitch_at(t)
         if p is not None and prevp is not None:
             dp = p - prevp
-            step = 0 if abs(dp) < 0.7 else (1 if abs(dp) <= 4 else 2) * (1 if dp > 0 else -1)
+            if nl == 4: size = 0 if abs(dp) < 0.7 else 1 if abs(dp) <= 4 else 2
+            else: size = 0 if abs(dp) < 0.7 else 1 if abs(dp) <= 2 else 2 if abs(dp) <= 5 else 3
+            step = size * (1 if dp > 0 else -1)
         else:
             step = [1, -1, 1, 0][i % 4]
         gapprev = t - notes[-1]['t'] if notes else 9
-        if step == 0 and gapprev < PER / 2 + 0.01: step = 1 if lane < 2 else -1   # 빠른 연타는 옆 줄로
+        mid = (nl - 1) / 2
+        if step == 0 and gapprev < PER / 2 + 0.01: step = 1 if lane < mid else -1   # 빠른 연타는 옆 줄로
         run = run + 1 if step == 0 else 0
-        if run >= 2: step = 1 if lane < 2 else -1; run = 0
+        if run >= 2: step = 1 if lane < mid else -1; run = 0
         lane += step
-        if lane < 0: lane = 1
-        if lane > 3: lane = 2
+        if lane < 0: lane = min(1 - lane, nl - 1) if lane < -1 else 1
+        if lane > nl - 1: lane = nl - 2
         if p is not None: prevp = p
         notes.append({'t': t, 'lane': lane, 'w': 1, 'end': 0, 'flick': 0, 's': s, 'p': p, 'lv': lv})
     for i, n in enumerate(notes):
         gap = (notes[i + 1]['t'] if i + 1 < len(notes) else NOTE_END + 1) - n['t']
         b = int((n['t'] - OFF) // (PER * 4))
         if n['s'] == 0 and (b in section_start or (top[b] and b % 2 == 0)):
-            n['w'] = 2; n['lane'] = min(n['lane'], 2); continue
+            n['w'] = 2 if nl == 4 else 3; n['lane'] = min(n['lane'], nl - n['w']); continue
         sus = sustain(n['t'], n['p'])
         if gap >= PER * 0.99 and sus >= PER * 0.8:
             L = min(sus, gap - SX * 2, PER * 4)
@@ -96,12 +102,14 @@ def chart(diff):
         out_notes.append([round(n['t'], 4), n['lane'], n['w'], n['end'], n['flick']])
         if diff == 2 and n['w'] == 1 and not n['end'] and n['s'] in (0, 8):
             b = int((n['t'] - OFF) // (PER * 4))
-            if top[b]: out_notes.append([round(n['t'], 4), (n['lane'] + 2) % 4, 1, 0, 0])
+            if top[b]: out_notes.append([round(n['t'], 4), (n['lane'] + nl // 2) % nl, 1, 0, 0])
     return out_notes
 
 charts = [chart(d) for d in range(3)]
+charts7 = [chart(d, 7) for d in range(3)]
+for d, c in enumerate(charts7): print('7줄 diff', d, 'notes', len(c), 'lanes used', sorted(set(x[1] for x in c)))
 for d, c in enumerate(charts):
     print('diff', d, 'notes', len(c), 'holds', sum(1 for x in c if x[3]), 'flicks', sum(x[4] for x in c), 'wide', sum(1 for x in c if x[2] > 1),
           'per sec %.2f' % (len(c) / NOTE_END))
-json.dump({'bpm': BPM, 'offset': OFF, 'end': round(DUR, 3), 'charts': charts}, open(out, 'w'), separators=(',', ':'))
-print('voiced ratio %.2f' % np.mean(~np.isnan(midi[ft < NOTE_END])), 'sections', [round(bar_t(b), 2) for b in section_start])
+json.dump({'bpm': BPM, 'offset': OFF, 'end': round(DUR, 3), 'charts': charts, 'charts7': charts7}, open(out, 'w'), separators=(',', ':'))
+print('note_end', NOTE_END, 'voiced ratio %.2f' % np.mean(~np.isnan(midi[ft < NOTE_END])), 'sections', [round(bar_t(b), 2) for b in section_start])
