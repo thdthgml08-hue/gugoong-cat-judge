@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>구공이 냥냥 리듬</title>
+<meta name="description" content="떨어지는 젤리 발바닥을 박자에 맞춰 눌러요. 구공이가 리듬감을 채점하는 4줄 리듬게임.">
+<link rel="icon" href="../assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<style>
+@font-face { font-family:'Galmuri11'; src:url('../assets/fonts/Galmuri11.woff2') format('woff2'); font-weight:400; font-display:swap; }
+@font-face { font-family:'Galmuri11'; src:url('../assets/fonts/Galmuri11-Bold.woff2') format('woff2'); font-weight:700; font-display:swap; }
+:root{
+  --cream:#f7e9d0; --paper:#fffaf0; --ink:#33241a; --ink-soft:#6b5540;
+  --brown:#7a4f2a; --brown-dark:#5a3720; --orange:#d98b4a; --green:#5f8a68; --pink:#e58f9e;
+  --shadow:0 3px 0 rgba(90,55,32,.35);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;background:#1c150f;color:var(--cream);overflow:hidden;
+  font-family:'Galmuri11','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;}
+.stage{position:relative;margin:0 auto;width:100%;max-width:480px;height:100%;height:100dvh;background:#2a2018;}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+.hud{position:absolute;left:0;right:0;top:0;padding:10px 12px 0;display:flex;align-items:flex-start;gap:10px;pointer-events:none;}
+.hud img{width:64px;height:auto;image-rendering:pixelated;transform-origin:50% 100%;}
+.hud .score{flex:1;text-align:right;}
+.hud .score b{display:block;font-size:22px;letter-spacing:1px;}
+.hud .score span{font-size:11px;color:#c9b28f;}
+.pausebtn{position:absolute;top:84px;right:12px;width:36px;height:36px;border-radius:10px;border:2px solid #6b5540;
+  background:#3a2c20;color:var(--cream);font:inherit;font-size:14px;cursor:pointer;display:none;}
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(28,21,15,.82);}
+.panel.hide{display:none;}
+.card{width:100%;max-width:380px;background:var(--paper);color:var(--ink);border:3px solid var(--brown);border-radius:16px;
+  padding:20px 18px;box-shadow:var(--shadow);text-align:center;}
+.card img{width:110px;image-rendering:pixelated;}
+.card h1{margin:6px 0 4px;font-size:24px;}
+.card h2{margin:4px 0 8px;font-size:20px;}
+.card p{margin:6px 0;font-size:13px;line-height:1.7;color:var(--ink-soft);}
+.diffs{display:flex;gap:8px;margin:14px 0 10px;}
+.diffs button{flex:1;padding:10px 4px;border-radius:12px;border:2px solid var(--brown);background:var(--cream);color:var(--brown-dark);
+  font:inherit;font-size:14px;cursor:pointer;}
+.diffs button small{display:block;font-size:10px;margin-top:3px;color:var(--ink-soft);}
+.diffs button.on{background:var(--orange);color:#fff;border-color:var(--brown-dark);}
+.diffs button.on small{color:#fff4e6;}
+.big{width:100%;padding:13px;margin-top:8px;border-radius:12px;border:3px solid var(--brown-dark);background:var(--green);color:#fff;
+  font:inherit;font-size:17px;font-weight:700;cursor:pointer;box-shadow:var(--shadow);}
+.big.sub{background:var(--cream);color:var(--brown-dark);font-size:14px;font-weight:400;}
+.big:active{transform:translateY(2px);box-shadow:none;}
+.keys{font-size:12px;color:var(--ink-soft);margin-top:10px;line-height:1.7;}
+kbd{display:inline-block;min-width:22px;padding:1px 5px;border:2px solid var(--brown);border-radius:6px;background:var(--cream);font:inherit;font-size:12px;}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px;}
+td{padding:4px 6px;border-bottom:1px dashed #d8c3a2;}
+td:last-child{text-align:right;font-weight:700;}
+.grade{font-size:52px;font-weight:700;color:var(--orange);line-height:1;margin:4px 0;}
+.best{font-size:12px;color:var(--green);}
+a.home{display:inline-block;margin-top:12px;font-size:12px;color:var(--brown);}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <img id="cat" src="../assets/gugoong.png" alt="구공이">
+    <div class="score"><b id="score">0</b><span id="acc">정확도 100.0%</span></div>
+  </div>
+  <button class="pausebtn" id="pauseBtn" aria-label="잠깐 멈춤">II</button>
+
+  <div class="panel" id="title">
+    <div class="card">
+      <img src="../assets/gugoong.png" alt="">
+      <h1>구공이 냥냥 리듬</h1>
+      <p>위에서 떨어지는 젤리 발바닥이<br>아래 줄에 닿는 순간 눌러 줘.<br>구공이가 박자감을 채점할 거야.</p>
+      <div class="diffs" id="diffs">
+        <button data-d="0">쉬움<small>4분음표</small></button>
+        <button data-d="1" class="on">보통<small>8분음표</small></button>
+        <button data-d="2">어려움<small>16분 + 동시</small></button>
+      </div>
+      <div class="best" id="bestLine"></div>
+      <button class="big" id="startBtn">시작하기</button>
+      <div class="keys">키보드 <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> · 휴대폰은 줄을 톡톡<br>소리를 켜고 해야 박자가 들려요</div>
+      <a class="home" href="../hub/">← AI 창작소로</a>
+    </div>
+  </div>
+
+  <div class="panel hide" id="pause">
+    <div class="card">
+      <h2>잠깐 쉬는 중</h2>
+      <p>구공이도 그루밍하면서 기다릴게.</p>
+      <button class="big" id="resumeBtn">이어하기</button>
+      <button class="big sub" id="quitBtn">처음으로</button>
+    </div>
+  </div>
+
+  <div class="panel hide" id="result">
+    <div class="card">
+      <img src="../assets/gugoong.png" alt="">
+      <h2 id="resTitle">구공이의 채점</h2>
+      <div class="grade" id="resGrade">S</div>
+      <p id="resLine"></p>
+      <table>
+        <tr><td>점수</td><td id="rScore">0</td></tr>
+        <tr><td>냥! (완벽)</td><td id="rP">0</td></tr>
+        <tr><td>좋아</td><td id="rG">0</td></tr>
+        <tr><td>음..</td><td id="rO">0</td></tr>
+        <tr><td>놓쳤냥</td><td id="rM">0</td></tr>
+        <tr><td>최대 콤보</td><td id="rC">0</td></tr>
+      </table>
+      <div class="best" id="rBest"></div>
+      <button class="big" id="againBtn">한 번 더</button>
+      <button class="big sub" id="menuBtn">난이도 고르기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ───────── 곡 설정 ─────────
+const BPM = 112;
+const BEAT = 60 / BPM;          // 한 박 길이(초)
+const STEP = BEAT / 4;          // 16분음표 길이
+const BAR = BEAT * 4;
+const LEAD = 1.0;               // 시작 버튼 누르고 음악 나오기까지
+const LANES = 4;
+const KEYS = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3 };
+const LANE_COLORS = ['#d98b4a', '#f2d29b', '#7fb08a', '#e58f9e'];
+const DIFF_NAMES = ['쉬움', '보통', '어려움'];
+const TRAVEL = [1.45, 1.2, 1.0];   // 노트가 위에서 판정선까지 내려오는 시간
+const WIN = { perfect: 0.050, great: 0.095, good: 0.140 };
+
+// 구간: 0-1 전주 · 2-9 A · 10-13 B · 14-21 후렴 · 22-25 후렴2 · 26-27 끝
+const SECTIONS = [];
+for (let b = 0; b < 28; b++) {
+  SECTIONS.push(b < 2 ? 'intro' : b < 10 ? 'A' : b < 14 ? 'B' : b < 26 ? 'C' : 'outro');
+}
+const RHYTHM = {
+  A: ['1000101010001000', '1010100010100010'],
+  B: ['1001001010111010', '1010011010011010'],
+  C: ['1011101010111011', '1110101110101110'],
+  outro: ['1000000010000000', '1000000000000000'],
+};
+// C - Am - F - G
+const CHORDS = [
+  { root: 48, tones: [60, 64, 67, 72] },
+  { root: 45, tones: [57, 60, 64, 69] },
+  { root: 41, tones: [53, 57, 60, 65] },
+  { root: 43, tones: [55, 59, 62, 67] },
+];
+
+// 매번 같은 곡이 나오도록 고정된 난수
+function rng(seed) {
+  return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+}
+
+// 곡(소리 이벤트)과 채보(노트)를 한 번에 만든다
+function buildSong() {
+  const rand = rng(90);
+  const sound = [];     // {t, type, ...}
+  const melody = [];    // {t, lane, level, dur, pitch, double}
+  let idx = 1;
+  let lastLane = -1;
+
+  for (let bar = 0; bar < SECTIONS.length; bar++) {
+    const sec = SECTIONS[bar];
+    const chord = CHORDS[bar % 4];
+    const t0 = bar * BAR;
+
+    // 드럼
+    for (let s = 0; s < 16; s++) {
+      const t = t0 + s * STEP;
+      const kick = sec === 'intro' ? s % 4 === 0
+        : sec === 'C' ? [0, 6, 8, 11].includes(s)
+        : sec === 'B' ? [0, 8, 10].includes(s)
+        : sec === 'outro' ? s === 0
+        : [0, 8].includes(s);
+      if (kick) sound.push({ t, type: 'kick' });
+      if ((s === 4 || s === 12) && sec !== 'intro' && sec !== 'outro') sound.push({ t, type: 'snare' });
+      if (sec === 'C' ? true : s % 2 === 0) {
+        if (sec !== 'outro' || s % 8 === 0) sound.push({ t, type: 'hat', v: s % 4 === 0 ? 1 : 0.55 });
+      }
+    }
+    // 베이스 (8분음표)
+    if (sec !== 'intro') {
+      for (let e = 0; e < 8; e++) {
+        if (sec === 'outro' && e > 0) break;
+        const oct = sec === 'C' && e % 2 === 1 ? 12 : 0;
+        sound.push({ t: t0 + e * BEAT / 2, type: 'bass', pitch: chord.root + oct, dur: sec === 'outro' ? BAR : BEAT / 2 * 0.9 });
+      }
+      sound.push({ t: t0, type: 'pad', tones: chord.tones.slice(0, 3), dur: BAR });
+    }
+    if (sec === 'intro') continue;
+
+    // 멜로디 = 노트
+    const patterns = RHYTHM[sec];
+    const pat = patterns[bar % patterns.length];
+    const onsets = [];
+    for (let s = 0; s < 16; s++) if (pat[s] === '1') onsets.push(s);
+    onsets.forEach((s, i) => {
+      const level = s % 4 === 0 ? 0 : s % 2 === 0 ? 1 : 2;
+      const r = rand();
+      idx += r < 0.4 ? -1 : r < 0.8 ? 1 : 0;
+      if (idx < 0) idx = 1;
+      if (idx > 3) idx = 2;
+      if (idx === lastLane && level === 2) idx = idx === 3 ? 2 : idx + 1;
+      lastLane = idx;
+      const next = i + 1 < onsets.length ? onsets[i + 1] : 16;
+      const dur = Math.min(0.45, Math.max(0.12, (next - s) * STEP * 0.95));
+      const up = sec === 'C' ? 12 : 0;
+      melody.push({
+        t: t0 + s * STEP, lane: idx, level, dur,
+        pitch: chord.tones[idx] + up,
+        double: sec === 'C' && (s === 0 || s === 8) ? (idx + 2) % 4 : -1,
+      });
+    });
+  }
+  const end = SECTIONS.length * BAR;
+  sound.push({ t: end, type: 'crash' });
+  sound.push({ t: end, type: 'bass', pitch: 36, dur: BAR });
+  sound.push({ t: end, type: 'pad', tones: [60, 64, 67], dur: BAR * 1.2 });
+  melody.forEach(m => sound.push({ t: m.t, type: 'lead', pitch: m.pitch, dur: m.dur }));
+  sound.sort((a, b) => a.t - b.t);
+  return { sound, melody, end };
+}
+
+const SONG = buildSong();
+
+function chartFor(diff) {
+  const notes = [];
+  for (const m of SONG.melody) {
+    if (m.level > diff) continue;
+    notes.push({ t: m.t, lane: m.lane, hit: null });
+    if (diff === 2 && m.double >= 0) notes.push({ t: m.t, lane: m.double, hit: null });
+  }
+  return notes;
+}
+
+// ───────── 소리 ─────────
+let ctx = null, master = null, noise = null;
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+function initAudio() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function env(g, t, peak, a, decay) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + a + decay);
+}
+function noiseHit(t, freq, peak, decay, type = 'highpass') {
+  const src = ctx.createBufferSource(); src.buffer = noise;
+  const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+  const g = ctx.createGain(); env(g, t, peak, 0.002, decay);
+  src.connect(f).connect(g).connect(master);
+  src.start(t); src.stop(t + decay + 0.05);
+}
+function tone(t, freq, type, peak, dur, filterHz) {
+  const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq;
+  const g = ctx.createGain(); env(g, t, peak, 0.008, dur);
+  let node = o;
+  if (filterHz) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterHz; node = o.connect(f); }
+  node.connect(g).connect(master);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function playEvent(ev, t) {
+  switch (ev.type) {
+    case 'kick': {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+      env(g, t, 0.9, 0.002, 0.16);
+      o.connect(g).connect(master); o.start(t); o.stop(t + 0.2);
+      break;
+    }
+    case 'snare': noiseHit(t, 1800, 0.35, 0.13); tone(t, 190, 'triangle', 0.18, 0.08); break;
+    case 'hat': noiseHit(t, 7500, 0.09 * ev.v, 0.035); break;
+    case 'crash': noiseHit(t, 4000, 0.25, 1.4); break;
+    case 'bass': tone(t, mtof(ev.pitch), 'square', 0.09, ev.dur, 600); break;
+    case 'pad': ev.tones.forEach(p => tone(t, mtof(p), 'sawtooth', 0.022, ev.dur, 1100)); break;
+    case 'lead':
+      tone(t, mtof(ev.pitch), 'triangle', 0.16, ev.dur);
+      tone(t, mtof(ev.pitch) * 2.003, 'sine', 0.035, ev.dur * 0.6);
+      break;
+  }
+}
+function tapSound() {
+  if (!ctx || !master) return;
+  tone(ctx.currentTime, 1320, 'sine', 0.05, 0.04);
+}
+
+// ───────── 상태 ─────────
+const $ = id => document.getElementById(id);
+const cv = $('cv'), g2 = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+let diff = 1;
+let state = 'title';   // title | play | pause | result
+let notes = [], songStart = 0, evIdx = 0;
+let score = 0, combo = 0, maxCombo = 0, counts = { perfect: 0, great: 0, good: 0, miss: 0 };
+let judged = 0, accSum = 0;
+const pressed = [false, false, false, false];
+const laneFlash = [0, 0, 0, 0];
+const popups = [];     // 판정 글자
+const rings = [];      // 터지는 효과
+let catBounce = 0;
+const catImg = $('cat');
+
+function resize() {
+  const r = $('stage').getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width; H = r.height;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  g2.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+const latency = () => ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0;
+const songTime = () => ctx.currentTime - songStart - latency();
+const hitY = () => H * 0.84;
+const topY = () => 120;
+
+// ───────── 게임 흐름 ─────────
+function start() {
+  initAudio();
+  ctx.resume();
+  if (master) master.disconnect();
+  master = ctx.createGain(); master.gain.value = 0.8;
+  master.connect(ctx.destination);
+  notes = chartFor(diff);
+  songStart = ctx.currentTime + LEAD;
+  evIdx = 0;
+  score = 0; combo = 0; maxCombo = 0; judged = 0; accSum = 0;
+  counts = { perfect: 0, great: 0, good: 0, miss: 0 };
+  popups.length = 0; rings.length = 0;
+  updateHud();
+  showPanel(null);
+  $('pauseBtn').style.display = 'block';
+  state = 'play';
+}
+function pause() {
+  if (state !== 'play') return;
+  state = 'pause';
+  ctx.suspend();
+  showPanel('pause');
+}
+function resume() {
+  if (state !== 'pause') return;
+  ctx.resume();
+  showPanel(null);
+  state = 'play';
+}
+function toTitle() {
+  if (master) { master.disconnect(); master = null; }
+  if (ctx) ctx.resume();
+  state = 'title';
+  $('pauseBtn').style.display = 'none';
+  refreshBest();
+  showPanel('title');
+}
+function finish() {
+  state = 'result';
+  $('pauseBtn').style.display = 'none';
+  const total = notes.length;
+  const acc = total ? accSum / total * 100 : 0;
+  const finalScore = Math.round(score);
+  let grade, line;
+  if (counts.miss === 0 && counts.good === 0 && counts.great === 0) { grade = 'SS'; line = '하나도 안 틀렸어! 구공이가 꼬리를 바짝 세웠다.'; }
+  else if (acc >= 95) { grade = 'S'; line = '구공이 왈: 박자 천재냥. 츄르 하나 준다.'; }
+  else if (acc >= 90) { grade = 'A'; line = '구공이 90점 인정! 골골송이 나온다.'; }
+  else if (acc >= 80) { grade = 'B'; line = '나쁘지 않다냥. 꼬리 끝이 살랑살랑.'; }
+  else if (acc >= 65) { grade = 'C'; line = '조금만 더! 구공이가 하품 반, 관심 반.'; }
+  else { grade = 'D'; line = '구공이가 식빵 굽고 잠들었다… 한 번 더?'; }
+  if (counts.miss === 0 && grade !== 'SS') line += ' (풀콤보!)';
+
+  $('resTitle').textContent = `${DIFF_NAMES[diff]} · 구공이의 채점 ${Math.round(acc)}점`;
+  $('resGrade').textContent = grade;
+  $('resLine').textContent = line;
+  $('rScore').textContent = finalScore.toLocaleString();
+  $('rP').textContent = counts.perfect; $('rG').textContent = counts.great;
+  $('rO').textContent = counts.good; $('rM').textContent = counts.miss;
+  $('rC').textContent = maxCombo;
+
+  const key = 'gugoong_rhythm_best_' + diff;
+  const prev = +(localStorage.getItem(key) || 0);
+  if (finalScore > prev) {
+    localStorage.setItem(key, finalScore);
+    $('rBest').textContent = prev ? `새 최고 기록! (이전 ${prev.toLocaleString()})` : '첫 기록 저장!';
+  } else {
+    $('rBest').textContent = prev ? `최고 기록 ${prev.toLocaleString()}` : '';
+  }
+  showPanel('result');
+}
+function showPanel(id) {
+  for (const p of ['title', 'pause', 'result']) $(p).classList.toggle('hide', p !== id);
+}
+function refreshBest() {
+  const b = +(localStorage.getItem('gugoong_rhythm_best_' + diff) || 0);
+  $('bestLine').textContent = b ? `${DIFF_NAMES[diff]} 최고 기록 ${b.toLocaleString()}` : '';
+}
+
+// ───────── 판정 ─────────
+function judge(note, kind) {
+  note.hit = kind;
+  counts[kind]++;
+  judged++;
+  const total = notes.length;
+  const val = { perfect: 1, great: 0.7, good: 0.35, miss: 0 }[kind];
+  accSum += val;
+  score += 1000000 / total * val;
+  if (kind === 'miss') combo = 0;
+  else { combo++; maxCombo = Math.max(maxCombo, combo); }
+  popups.push({ kind, born: performance.now(), lane: note.lane });
+  if (kind !== 'miss') {
+    rings.push({ lane: note.lane, born: performance.now(), color: LANE_COLORS[note.lane], big: kind === 'perfect' });
+    if (kind === 'perfect') catBounce = 1;
+  }
+  updateHud();
+}
+function press(lane) {
+  if (lane < 0 || lane >= LANES) return;
+  pressed[lane] = true;
+  laneFlash[lane] = 1;
+  if (state !== 'play') return;
+  tapSound();
+  const t = songTime();
+  let best = null, bestDt = Infinity;
+  for (const n of notes) {
+    if (n.hit || n.lane !== lane) continue;
+    const dt = Math.abs(n.t - t);
+    if (dt < bestDt) { best = n; bestDt = dt; }
+    if (n.t - t > WIN.good) break;
+  }
+  if (!best || bestDt > WIN.good) return;
+  judge(best, bestDt <= WIN.perfect ? 'perfect' : bestDt <= WIN.great ? 'great' : 'good');
+}
+function release(lane) { if (lane >= 0) pressed[lane] = false; }
+
+function updateHud() {
+  $('score').textContent = Math.round(score).toLocaleString();
+  const acc = judged ? accSum / judged * 100 : 100;
+  $('acc').textContent = `정확도 ${acc.toFixed(1)}%`;
+}
+
+// ───────── 입력 ─────────
+window.addEventListener('keydown', e => {
+  if (e.code in KEYS) { e.preventDefault(); if (!e.repeat) press(KEYS[e.code]); return; }
+  if (e.code === 'Escape' || e.code === 'Space') {
+    e.preventDefault();
+    if (state === 'play') pause(); else if (state === 'pause') resume();
+  }
+  if (e.code === 'Enter' && (state === 'title' || state === 'result')) start();
+});
+window.addEventListener('keyup', e => { if (e.code in KEYS) release(KEYS[e.code]); });
+
+const pointerLane = new Map();
+const laneOf = x => Math.floor((x / W) * LANES);
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect();
+  const lane = laneOf(e.clientX - r.left);
+  pointerLane.set(e.pointerId, lane);
+  press(lane);
+});
+const up = e => { release(pointerLane.get(e.pointerId) ?? -1); pointerLane.delete(e.pointerId); };
+cv.addEventListener('pointerup', up);
+cv.addEventListener('pointercancel', up);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+$('diffs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  diff = +b.dataset.d;
+  for (const x of $('diffs').children) x.classList.toggle('on', x === b);
+  refreshBest();
+});
+$('startBtn').onclick = start;
+$('againBtn').onclick = start;
+$('menuBtn').onclick = toTitle;
+$('pauseBtn').onclick = pause;
+$('resumeBtn').onclick = resume;
+$('quitBtn').onclick = toTitle;
+refreshBest();
+
+// ───────── 그리기 ─────────
+function roundRect(x, y, w, h, r) {
+  g2.beginPath();
+  g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r);
+  g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath();
+}
+function paw(cx, cy, s, color) {
+  g2.fillStyle = color;
+  g2.beginPath(); g2.ellipse(cx, cy + s * 0.18, s * 0.34, s * 0.27, 0, 0, Math.PI * 2); g2.fill();
+  for (const [dx, dy] of [[-0.36, -0.2], [-0.12, -0.38], [0.12, -0.38], [0.36, -0.2]]) {
+    g2.beginPath(); g2.arc(cx + dx * s, cy + dy * s, s * 0.11, 0, Math.PI * 2); g2.fill();
+  }
+}
+const JUDGE_TEXT = { perfect: '냥!', great: '좋아', good: '음..', miss: '놓쳤냥' };
+const JUDGE_COLOR = { perfect: '#ffd36b', great: '#9fe0a8', good: '#f2d29b', miss: '#d97a7a' };
+
+function draw(now) {
+  const lw = W / LANES, hy = hitY(), ty = topY();
+  const playing = ctx && (state === 'play' || state === 'pause' || state === 'result') && master;
+  const t = playing ? songTime() : 0;
+  const travel = TRAVEL[diff];
+  const beatPhase = playing && t > 0 ? (t / BEAT) % 1 : 0.99;
+
+  g2.clearRect(0, 0, W, H);
+  // 줄
+  for (let i = 0; i < LANES; i++) {
+    const x = i * lw;
+    g2.fillStyle = i % 2 ? '#2f241b' : '#33281e';
+    g2.fillRect(x, 0, lw, H);
+    if (laneFlash[i] > 0 || pressed[i]) {
+      const a = pressed[i] ? 0.22 : laneFlash[i] * 0.22;
+      const grd = g2.createLinearGradient(0, hy, 0, hy - H * 0.5);
+      grd.addColorStop(0, hexA(LANE_COLORS[i], a)); grd.addColorStop(1, hexA(LANE_COLORS[i], 0));
+      g2.fillStyle = grd; g2.fillRect(x, 0, lw, hy);
+    }
+    laneFlash[i] = Math.max(0, laneFlash[i] - 0.08);
+  }
+  g2.strokeStyle = 'rgba(247,233,208,.07)'; g2.lineWidth = 1;
+  for (let i = 1; i < LANES; i++) { g2.beginPath(); g2.moveTo(i * lw, 0); g2.lineTo(i * lw, H); g2.stroke(); }
+
+  // 박자 가로줄
+  if (playing) {
+    const firstBeat = Math.ceil(t / BEAT);
+    for (let b = firstBeat; b < firstBeat + 8; b++) {
+      const y = hy - ((b * BEAT - t) / travel) * (hy - ty);
+      if (y < ty - 20) break;
+      g2.strokeStyle = b % 4 === 0 ? 'rgba(247,233,208,.12)' : 'rgba(247,233,208,.05)';
+      g2.beginPath(); g2.moveTo(0, y); g2.lineTo(W, y); g2.stroke();
+    }
+  }
+
+  // 판정선
+  const pulse = 1 - beatPhase;
+  g2.fillStyle = `rgba(247,233,208,${0.35 + pulse * 0.4})`;
+  g2.fillRect(0, hy - 2, W, 4);
+  for (let i = 0; i < LANES; i++) {
+    const cx = i * lw + lw / 2;
+    g2.globalAlpha = pressed[i] ? 0.9 : 0.35;
+    paw(cx, hy + 34, Math.min(lw * 0.5, 44), LANE_COLORS[i]);
+    g2.globalAlpha = 1;
+    g2.fillStyle = 'rgba(247,233,208,.45)';
+    g2.font = '12px Galmuri11, sans-serif'; g2.textAlign = 'center';
+    g2.fillText('DFJK'[i], cx, H - 14);
+  }
+
+  // 노트
+  if (playing) {
+    for (const n of notes) {
+      if (n.hit && n.hit !== 'miss') continue;
+      const dy = (n.t - t) / travel;
+      if (dy > 1.05) break;
+      const y = hy - dy * (hy - ty);
+      if (y > H + 30) continue;
+      const x = n.lane * lw, pad = lw * 0.1, nh = 22;
+      g2.globalAlpha = n.hit === 'miss' ? 0.3 : Math.min(1, (1.05 - dy) * 4);
+      g2.fillStyle = LANE_COLORS[n.lane];
+      roundRect(x + pad, y - nh / 2, lw - pad * 2, nh, 10); g2.fill();
+      g2.fillStyle = 'rgba(255,255,255,.35)';
+      roundRect(x + pad + 4, y - nh / 2 + 3, lw - pad * 2 - 8, 5, 3); g2.fill();
+      paw(x + lw / 2, y + 1, 16, 'rgba(90,55,32,.55)');
+      g2.globalAlpha = 1;
+    }
+    // 놓친 노트 처리 & 곡 이벤트 예약
+    if (state === 'play') {
+      for (const n of notes) {
+        if (n.t - t > 0) break;
+        if (!n.hit && t - n.t > WIN.good) judge(n, 'miss');
+      }
+      const horizon = ctx.currentTime + 0.25;
+      while (evIdx < SONG.sound.length && songStart + SONG.sound[evIdx].t < horizon) {
+        const ev = SONG.sound[evIdx++];
+        playEvent(ev, Math.max(ctx.currentTime, songStart + ev.t));
+      }
+      if (t > SONG.end + 1.8) finish();
+    }
+  }
+
+  // 터지는 효과
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i], age = (now - r.born) / 350;
+    if (age > 1) { rings.splice(i, 1); continue; }
+    const cx = r.lane * lw + lw / 2;
+    g2.strokeStyle = hexA(r.color, 1 - age); g2.lineWidth = r.big ? 4 : 2.5;
+    g2.beginPath(); g2.arc(cx, hy, 14 + age * (r.big ? 46 : 32), 0, Math.PI * 2); g2.stroke();
+  }
+
+  // 판정 글자 & 콤보
+  const last = popups[popups.length - 1];
+  if (last) {
+    const age = (now - last.born) / 600;
+    if (age < 1) {
+      const s = 1 + Math.max(0, 0.25 - age) * 1.4;
+      g2.save();
+      g2.translate(W / 2, H * 0.46); g2.scale(s, s);
+      g2.globalAlpha = 1 - age * age;
+      g2.fillStyle = JUDGE_COLOR[last.kind];
+      g2.font = 'bold 34px Galmuri11, sans-serif'; g2.textAlign = 'center';
+      g2.fillText(JUDGE_TEXT[last.kind], 0, 0);
+      g2.restore();
+    }
+    if (popups.length > 20) popups.splice(0, popups.length - 1);
+  }
+  if (combo >= 3 && state !== 'title') {
+    g2.fillStyle = 'rgba(247,233,208,.9)'; g2.textAlign = 'center';
+    g2.font = 'bold 28px Galmuri11, sans-serif';
+    g2.fillText(combo, W / 2, H * 0.34);
+    g2.font = '11px Galmuri11, sans-serif'; g2.fillStyle = 'rgba(247,233,208,.55)';
+    g2.fillText('콤보', W / 2, H * 0.34 + 18);
+  }
+
+  // 진행 막대
+  if (playing) {
+    const p = Math.max(0, Math.min(1, t / SONG.end));
+    g2.fillStyle = 'rgba(247,233,208,.12)'; g2.fillRect(0, 0, W, 4);
+    g2.fillStyle = '#d98b4a'; g2.fillRect(0, 0, W * p, 4);
+  }
+
+  // 구공이 박자 끄덕
+  catBounce = Math.max(0, catBounce - 0.06);
+  const nod = playing && state === 'play' ? Math.pow(pulse, 3) * 0.08 : 0;
+  catImg.style.transform = `scale(${1 + catBounce * 0.18}, ${1 - nod + catBounce * 0.1})`;
+}
+
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+function loop(now) { draw(now); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
