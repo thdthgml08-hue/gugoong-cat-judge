@@ -588,8 +588,19 @@ window.addEventListener('resize', resize);
 resize();
 
 const latency = () => ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0;
+// when(performance.now 기준 ms) 순간에 스피커에서 나오고 있던 소리의 시각(오디오 시계 기준)
+function heardAt(when) {
+  const running = ctx.state === 'running';
+  if (running && ctx.getOutputTimestamp) {
+    const o = ctx.getOutputTimestamp();
+    if (o.performanceTime > 0) return o.contextTime + (when - o.performanceTime) / 1000;
+  }
+  return ctx.currentTime - latency() - (running ? (performance.now() - when) / 1000 : 0);
+}
+// 입력 이벤트가 생긴 시각. 이상하면(아주 옛날 브라우저) 지금 시각
+const evTime = e => e && e.timeStamp > 0 && Math.abs(performance.now() - e.timeStamp) < 1000 ? e.timeStamp : performance.now();
 // 곡 안에서의 시간(초). 연습 모드에선 느리게 흐르고, 고른 구간에서 시작한다
-const songTime = () => (ctx.currentTime - songStart - latency() - syncMs / 1000) * runRate + startAt;
+const songTime = (when = performance.now()) => (heardAt(when) - songStart - syncMs / 1000) * runRate + startAt;
 
 // ───────── 게임 흐름 ─────────
 async function start() {
@@ -660,6 +671,9 @@ function pause() {
 function resume() {
   if (state !== 'pause') return;
   ctx.resume();
+  // 멈춘 동안 손을 뗀 롱노트: 다시 시작하고 0.3초 안에 다시 누르면 이어지고, 아니면 놓침
+  const t = songTime();
+  for (let l = 0; l < LANES; l++) if (holding[l] && !pressed[l]) holding[l].grace = t + 0.3 * runRate;
   showPanel(null);
   state = 'play';
 }
@@ -756,22 +770,31 @@ function settle(n, kind, dt, big) {
   else if (n.end) holding[n.lane] = n;
 }
 // ptr: 손가락으로 누른 경우 {id, x, y}. 키보드면 없음(플릭도 그냥 눌러서 인정)
-function press(lane, ptr) {
+// when: 누른 순간(이벤트 시각)
+function press(lane, ptr, when) {
   if (lane < 0 || lane >= LANES) return;
   pressed[lane]++;
   if (state !== 'play') return;
   tapSound();
-  const t = songTime();
-  let best = null, bestDt = Infinity;
+  const t = songTime(when), win = WIN.good * runRate;
+  const covers = n => lane >= n.lane && lane < n.lane + n.w;
+  // 판정 폭 안에 있는 이 줄의 노트들 (시간 순)
+  const cands = [];
+  let wideDt = Infinity;   // 방금 맞힌 넓은 노트(두 번째 손가락이 또 누른 경우)
   for (const n of notes) {
-    if (n.t - t > WIN.good * runRate) break;
-    if (n.hit || lane < n.lane || lane >= n.lane + n.w) continue;
-    const dt = Math.abs(n.t - t);
-    if (dt < bestDt) { best = n; bestDt = dt; }
+    if (n.t - t > win) break;
+    if (!covers(n) || Math.abs(n.t - t) > win) continue;
+    if (!n.hit) cands.push(n);
+    else if (n.w > 1 && n.hit !== 'miss') wideDt = Math.min(wideDt, Math.abs(n.t - t));
   }
-  // 연습 모드(느리게)에선 판정 폭도 곡 속도에 맞춘다
-  const real = bestDt / runRate;
-  if (!best || real > WIN.good) return;
+  // 아직 '좋아' 안쪽에 있는 가장 이른 노트를 먼저 (늦게 친 앞 노트를 뒤 노트가 뺏지 않게).
+  // 그런 게 없으면 가장 가까운 노트
+  let best = cands.find(n => Math.abs(n.t - t) <= WIN.great * runRate) || null;
+  if (!best) for (const n of cands) if (!best || Math.abs(n.t - t) < Math.abs(best.t - t)) best = n;
+  if (!best) return;
+  const real = Math.abs(best.t - t) / runRate;  // 연습 모드(느리게)에선 판정 폭도 곡 속도에 맞춘다
+  // 넓은 노트를 두 손가락으로 누른 것: 다음 노트가 '음..'밖에 안 될 만큼 멀면 그냥 흡수
+  if (Math.abs(best.t - t) > wideDt && real > WIN.great) return;
   const kind = kindOf(real);
   if (best.flick && ptr) {
     best.hit = 'pending';
@@ -787,14 +810,14 @@ function endFlick(id, swiped) {
   flicks.delete(id);
   settle(f.n, swiped ? f.kind : 'good', f.dt, swiped);
 }
-function release(lane) {
+function release(lane, when) {
   if (lane < 0) return;
   pressed[lane] = Math.max(0, pressed[lane] - 1);
   if (pressed[lane] || state !== 'play') return;
   const h = holding[lane];
   if (!h) return;
   holding[lane] = null;
-  h.tail = songTime() >= h.end - WIN.good * runRate ? 'perfect' : 'miss';   // 끝나기 직전에 뗀 건 봐준다
+  h.tail = songTime(when) >= h.end - WIN.good * runRate ? 'perfect' : 'miss';   // 끝나기 직전에 뗀 건 봐준다
   addJudge(h.tail, lane);
 }
 
@@ -818,6 +841,7 @@ function tick(t) {
   for (let l = 0; l < LANES; l++) {
     const h = holding[l];
     if (h && t >= h.end) { holding[l] = null; h.tail = 'perfect'; addJudge('perfect', l); }
+    else if (h && !pressed[l] && h.grace !== undefined && t > h.grace) { holding[l] = null; h.tail = 'miss'; addJudge('miss', l); }
   }
   // 슬라이드: 손가락(키)이 지금 위치 근처(±1줄)에 있어야 한다. 0.15초까지는 봐준다
   for (let i = slides.length - 1; i >= 0; i--) {
@@ -843,7 +867,7 @@ function tick(t) {
 window.addEventListener('keydown', e => {
   if (state !== 'title' && e.code in KEYS) {
     e.preventDefault();
-    if (!e.repeat) { keysDown.add(KEYS[e.code]); press(KEYS[e.code]); }
+    if (!e.repeat) { keysDown.add(KEYS[e.code]); press(KEYS[e.code], null, evTime(e)); }
     return;
   }
   if (e.code === 'Escape' || (e.code === 'Space' && state !== 'title')) {
@@ -853,7 +877,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Enter' && (state === 'title' || state === 'result')) { e.preventDefault(); start(); }
 });
 window.addEventListener('keyup', e => {
-  if (e.code in KEYS) { keysDown.delete(KEYS[e.code]); release(KEYS[e.code]); }
+  if (e.code in KEYS) { keysDown.delete(KEYS[e.code]); release(KEYS[e.code], evTime(e)); }
 });
 window.addEventListener('blur', () => { for (const l of keysDown) release(l); keysDown.clear(); });
 
@@ -867,7 +891,7 @@ cv.addEventListener('pointerdown', e => {
   const lane = laneAt(e.clientX - r.left);
   pointerLane.set(e.pointerId, lane);
   pointerCur.set(e.pointerId, lane);
-  press(lane, { id: e.pointerId, x: e.clientX, y: e.clientY });
+  press(lane, { id: e.pointerId, x: e.clientX, y: e.clientY }, evTime(e));
 });
 cv.addEventListener('pointermove', e => {
   if (pointerCur.has(e.pointerId)) pointerCur.set(e.pointerId, laneAt(e.clientX - cv.getBoundingClientRect().left));
@@ -878,7 +902,7 @@ const up = e => {
   if (flicks.has(e.pointerId)) endFlick(e.pointerId, false);
   pointerCur.delete(e.pointerId);
   if (!pointerLane.has(e.pointerId)) return;
-  release(pointerLane.get(e.pointerId));
+  release(pointerLane.get(e.pointerId), evTime(e));
   pointerLane.delete(e.pointerId);
 };
 cv.addEventListener('pointerup', up);
