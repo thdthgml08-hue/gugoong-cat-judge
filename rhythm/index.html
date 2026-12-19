@@ -64,6 +64,7 @@ td{padding:4px 6px;border-bottom:1px dashed #d8c3a2;}
 td:last-child{text-align:right;font-weight:700;}
 .grade{font-size:52px;font-weight:700;color:var(--orange);line-height:1;margin:4px 0;}
 .best{font-size:12px;color:var(--green);}
+.badge{display:none;margin:2px 0 4px;padding:4px 12px;border-radius:999px;background:var(--orange);color:#fff;font-size:14px;font-weight:700;}
 a.home{display:inline-block;margin-top:12px;font-size:12px;color:var(--brown);}
 </style>
 </head>
@@ -80,7 +81,7 @@ a.home{display:inline-block;margin-top:12px;font-size:12px;color:var(--brown);}
     <div class="card">
       <img src="../assets/gugoong.png" alt="">
       <h1>구공이 냥냥 리듬</h1>
-      <p>노트가 판정선에 닿는 순간 톡!<br>긴 노트는 끝날 때까지 꾹 누르고 있어야 해.</p>
+      <p>노트가 판정선에 닿는 순간 톡! 긴 노트는 끝까지 꾹,<br>화살표 노트는 누르면서 위로 휙! 넓은 노트는 아무 데나 톡.<br>놓치면 체력이 줄어, 바닥나면 실패야.</p>
       <div class="row" id="diffs">
         <button data-d="0">쉬움<small>4분음표</small></button>
         <button data-d="1" class="on">보통<small>8분음표</small></button>
@@ -134,6 +135,7 @@ a.home{display:inline-block;margin-top:12px;font-size:12px;color:var(--brown);}
       <img src="../assets/gugoong.png" alt="">
       <h2 id="resTitle">구공이의 채점</h2>
       <div class="grade" id="resGrade">S</div>
+      <div class="badge" id="rBadge"></div>
       <p id="resLine"></p>
       <table>
         <tr><td>점수</td><td id="rScore">0</td></tr>
@@ -246,7 +248,7 @@ function buildSong() {
       const dur = Math.min(0.45, Math.max(0.12, (next - s) * STEP * 0.95));
       const up = sec === 'C' ? 12 : 0;
       melody.push({
-        t: t0 + s * STEP, lane: idx, level, dur,
+        t: t0 + s * STEP, lane: idx, level, dur, sec, s, bar,
         pitch: chord.tones[idx] + up,
         double: sec === 'C' && (s === 0 || s === 8) ? (idx + 2) % 4 : -1,
       });
@@ -263,19 +265,27 @@ function buildSong() {
 
 const SONG = buildSong();
 
-// 난이도별 채보. 다음 노트까지 한 박 이상 비면 일부를 롱노트로 바꾼다.
+// 난이도별 채보.
+// 넓은 노트: B·후렴 마디 첫 박 / 플릭: 4마디 묶음의 마지막 노트, 후렴 셋째 박(보통 이상)
+// 롱노트: 다음 노트까지 한 박 이상 비면 절반쯤 / 동시치기: 어려움 후렴
 function chartFor(diff) {
   const base = SONG.melody.filter(m => m.level <= diff);
   const notes = [];
+  const mk = (t, lane) => ({ t, lane, w: 1, end: 0, flick: false, hit: null, tail: null });
   base.forEach((m, i) => {
     const next = base[i + 1];
     const gap = next ? next.t - m.t : BAR;
-    const isDouble = diff === 2 && m.double >= 0;
-    const pick = ((i * 7919 + diff * 31) % 10) < 5;
-    let end = 0;
-    if (!isDouble && gap >= BEAT * 0.99 && pick) end = m.t + gap - (diff === 0 ? BEAT * 0.5 : STEP * 2);
-    notes.push({ t: m.t, lane: m.lane, end, hit: null, tail: null });
-    if (isDouble) notes.push({ t: m.t, lane: m.double, end: 0, hit: null, tail: null });
+    const n = mk(m.t, m.lane);
+    const wide = (m.sec === 'B' || m.sec === 'C') && m.s === 0 && (diff < 2 || m.bar % 2 === 0);
+    const phraseEnd = m.bar % 4 === 3 && (!next || next.bar !== m.bar);
+    const isDouble = diff === 2 && m.double >= 0 && !wide;
+    if (wide) { n.w = 2; n.lane = Math.min(m.lane, LANES - 2); }
+    else if (phraseEnd || (diff >= 1 && m.sec === 'C' && m.s === 12 && m.bar % 2 === 1)) n.flick = true;
+    else if (!isDouble && gap >= BEAT * 0.99 && ((i * 7919 + diff * 31) % 10) < 5) {
+      n.end = m.t + gap - (diff === 0 ? BEAT * 0.5 : STEP * 2);
+    }
+    notes.push(n);
+    if (isDouble) notes.push(mk(m.t, m.double));
   });
   return notes;
 }
@@ -366,6 +376,8 @@ const pressed = [0, 0, 0, 0];
 const holding = [null, null, null, null];
 const beams = [], sparks = [];
 let lastJudge = null, catBounce = 0;
+let life = 1000, failed = false, lastNoteT = 0;
+const flicks = new Map();   // 손가락 id → 플릭 대기 중인 노트
 const catImg = $('cat');
 
 // ───────── 원근 무대 ─────────
@@ -406,6 +418,8 @@ function start() {
   score = 0; combo = 0; maxCombo = 0; judged = 0; accSum = 0; fast = 0; slow = 0;
   counts = { perfect: 0, great: 0, good: 0, miss: 0 };
   holding.fill(null); beams.length = 0; sparks.length = 0; lastJudge = null;
+  flicks.clear(); life = 1000; failed = false;
+  lastNoteT = Math.max(...notes.map(n => n.end || n.t));
   updateHud();
   showPanel(null);
   $('pauseBtn').style.display = 'block';
@@ -431,9 +445,12 @@ function toTitle() {
   refreshBest();
   showPanel('title');
 }
-function finish() {
+function finish(fail) {
+  if (state === 'result') return;
   state = 'result';
+  failed = !!fail;
   $('pauseBtn').style.display = 'none';
+  if (failed && master) master.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
   const acc = totalJudges ? accSum / totalJudges * 100 : 0;
   const finalScore = Math.round(score);
   let grade, line;
@@ -443,7 +460,10 @@ function finish() {
   else if (acc >= 80) { grade = 'B'; line = '나쁘지 않다냥. 꼬리 끝이 살랑살랑.'; }
   else if (acc >= 65) { grade = 'C'; line = '조금만 더! 구공이가 하품 반, 관심 반.'; }
   else { grade = 'D'; line = '구공이가 식빵 굽고 잠들었다… 한 번 더?'; }
-  if (counts.miss === 0 && grade !== 'SS') line += ' (풀콤보!)';
+  let badge = counts.perfect === totalJudges ? '올 퍼펙트!' : counts.miss === 0 ? '풀 콤보!' : '';
+  if (failed) { grade = '실패'; line = '체력이 바닥났다… 구공이가 낮잠 자러 갔다. 한 번 더?'; badge = ''; }
+  $('rBadge').textContent = badge;
+  $('rBadge').style.display = badge ? 'inline-block' : 'none';
 
   $('resTitle').textContent = `${DIFF_NAMES[diff]} · 구공이의 채점 ${Math.round(acc)}점`;
   $('resGrade').textContent = grade;
@@ -456,7 +476,9 @@ function finish() {
 
   const key = 'best_' + diff;
   const prev = +store.get(key, 0);
-  if (finalScore > prev) {
+  if (failed) {
+    $('rBest').textContent = '실패한 판은 기록에 안 남아요';
+  } else if (finalScore > prev) {
     store.set(key, finalScore);
     $('rBest').textContent = prev ? `새 최고 기록! (이전 ${prev.toLocaleString()})` : '첫 기록 저장!';
   } else {
@@ -474,8 +496,9 @@ function refreshBest() {
 
 // ───────── 판정 ─────────
 const VALUE = { perfect: 1, great: 0.7, good: 0.35, miss: 0 };
-function addJudge(kind, lane, dt) {
+function addJudge(kind, lane, dt, w = 1, big = false) {
   counts[kind]++;
+  life = Math.min(1000, life + (kind === 'miss' ? -(diff === 0 ? 40 : 60) : kind === 'good' ? -10 : 3));
   judged++;
   accSum += VALUE[kind];
   score += 1000000 / totalJudges * VALUE[kind];
@@ -483,20 +506,28 @@ function addJudge(kind, lane, dt) {
   else { combo++; maxCombo = Math.max(maxCombo, combo); }
   lastJudge = { kind, born: performance.now(), early: dt !== undefined && kind !== 'perfect' && kind !== 'miss' ? dt < 0 : null };
   if (kind !== 'miss') {
-    beams.push({ lane, born: performance.now(), power: kind === 'perfect' ? 1 : 0.6 });
-    if (kind === 'perfect') { catBounce = 1; burst(lane); }
+    beams.push({ lane, w, born: performance.now(), power: (kind === 'perfect' ? 1 : 0.6) * (big ? 1.5 : 1) });
+    if (kind === 'perfect') { catBounce = 1; burst(lane, w); }
   }
   updateHud();
+  if (life <= 0 && state === 'play') { life = 0; finish(true); }
 }
-function burst(lane) {
-  const x = (xOf(lane, 0) + xOf(lane + 1, 0)) / 2;
-  for (let i = 0; i < 10; i++) {
+function burst(lane, w = 1) {
+  const x = (xOf(lane, 0) + xOf(lane + w, 0)) / 2;
+  for (let i = 0; i < 10 * w; i++) {
     const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
     const v = 2 + Math.random() * 4;
     sparks.push({ x, y: HY, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: LANE_COLORS[lane] });
   }
 }
-function press(lane) {
+const kindOf = dt => dt <= WIN.perfect ? 'perfect' : dt <= WIN.great ? 'great' : 'good';
+function settle(n, kind, dt, big) {
+  n.hit = kind;
+  if (kind !== 'perfect' && kind !== 'miss') dt < 0 ? fast++ : slow++;
+  addJudge(kind, n.lane, dt, n.w, big);
+}
+// ptr: 손가락으로 누른 경우 {id, x, y}. 키보드면 없음(플릭도 그냥 눌러서 인정)
+function press(lane, ptr) {
   if (lane < 0 || lane >= LANES) return;
   pressed[lane]++;
   if (state !== 'play') return;
@@ -505,17 +536,26 @@ function press(lane) {
   let best = null, bestDt = Infinity;
   for (const n of notes) {
     if (n.t - t > WIN.good) break;
-    if (n.hit || n.lane !== lane) continue;
+    if (n.hit || lane < n.lane || lane >= n.lane + n.w) continue;
     const dt = Math.abs(n.t - t);
     if (dt < bestDt) { best = n; bestDt = dt; }
   }
   if (!best || bestDt > WIN.good) return;
-  const kind = bestDt <= WIN.perfect ? 'perfect' : bestDt <= WIN.great ? 'great' : 'good';
-  best.hit = kind;
-  const dt = t - best.t;
-  if (kind !== 'perfect') dt < 0 ? fast++ : slow++;
-  addJudge(kind, lane, dt);
+  const kind = kindOf(bestDt);
+  if (best.flick && ptr) {
+    best.hit = 'pending';
+    flicks.set(ptr.id, { n: best, kind, dt: t - best.t, x: ptr.x, y: ptr.y, at: t });
+    return;
+  }
+  settle(best, kind, t - best.t, best.flick);
   if (best.end) holding[lane] = best;
+}
+// 플릭 마무리: 휙 밀었으면 원래 판정, 안 밀고 떼면 '음..'
+function endFlick(id, swiped) {
+  const f = flicks.get(id);
+  if (!f) return;
+  flicks.delete(id);
+  settle(f.n, swiped ? f.kind : 'good', f.dt, swiped);
 }
 function release(lane) {
   if (lane < 0) return;
@@ -544,6 +584,7 @@ function tick(t) {
       if (n.end) { n.tail = 'miss'; addJudge('miss', n.lane); }
     }
   }
+  for (const [id, f] of flicks) if (t - f.at > 0.3) endFlick(id, false);
   for (let l = 0; l < LANES; l++) {
     const h = holding[l];
     if (h && t >= h.end) { holding[l] = null; h.tail = 'perfect'; addJudge('perfect', l); }
@@ -577,9 +618,14 @@ cv.addEventListener('pointerdown', e => {
   const r = cv.getBoundingClientRect();
   const lane = laneAt(e.clientX - r.left);
   pointerLane.set(e.pointerId, lane);
-  press(lane);
+  press(lane, { id: e.pointerId, x: e.clientX, y: e.clientY });
+});
+cv.addEventListener('pointermove', e => {
+  const f = flicks.get(e.pointerId);
+  if (f && Math.hypot(e.clientX - f.x, e.clientY - f.y) > 22) endFlick(e.pointerId, true);
 });
 const up = e => {
+  if (flicks.has(e.pointerId)) endFlick(e.pointerId, false);
   if (!pointerLane.has(e.pointerId)) return;
   release(pointerLane.get(e.pointerId));
   pointerLane.delete(e.pointerId);
@@ -686,8 +732,8 @@ function drawNote(c, kind, cx, cy, w, h, laneIdx, alpha) {
   c.globalAlpha = 1;
 }
 // 줄 하나의 z1~z2 구간을 사다리꼴로 채운다 (inset: 양옆 여백 비율)
-function laneQuad(lane, z1, z2, inset) {
-  const a = lane + inset, b = lane + 1 - inset;
+function laneQuad(lane, z1, z2, inset, w = 1) {
+  const a = lane + inset, b = lane + w - inset;
   g2.beginPath();
   g2.moveTo(xOf(a, z1), yOf(z1)); g2.lineTo(xOf(b, z1), yOf(z1));
   g2.lineTo(xOf(b, z2), yOf(z2)); g2.lineTo(xOf(a, z2), yOf(z2));
@@ -749,7 +795,7 @@ function draw(now) {
   for (let i = beams.length - 1; i >= 0; i--) {
     const bm = beams[i], age = (now - bm.born) / 260;
     if (age > 1) { beams.splice(i, 1); continue; }
-    laneQuad(bm.lane, 0, 0.55 * bm.power, 0.04);
+    laneQuad(bm.lane, 0, 0.55 * bm.power, 0.04, bm.w);
     const g = g2.createLinearGradient(0, HY, 0, yOf(0.55 * bm.power));
     g.addColorStop(0, hexA(LANE_COLORS[bm.lane], 0.75 * (1 - age))); g.addColorStop(1, hexA(LANE_COLORS[bm.lane], 0));
     g2.fillStyle = g; g2.fill();
@@ -781,7 +827,7 @@ function draw(now) {
       if (n.hit && n.hit !== 'miss') continue;
       if (z < zBottom) continue;
       const fadeIn = Math.min(1, (1.02 - z) * 6);
-      noteAt(n.lane, z, n.hit === 'miss' ? 0.3 : fadeIn, 1);
+      noteAt(n.lane, z, n.hit === 'miss' ? 0.3 : fadeIn, 1, n.w, n.flick, now);
     }
     // 누르고 있는 롱노트: 판정선 위 반짝
     for (let l = 0; l < LANES; l++) {
@@ -852,6 +898,28 @@ function draw(now) {
     g2.restore();
   }
 
+  // 체력
+  if (playing) {
+    const bx = 12, by = 62, bw = Math.min(150, W * 0.36), r = life / 1000;
+    g2.fillStyle = 'rgba(247,233,208,.15)'; rr(g2, bx, by, bw, 8, 4); g2.fill();
+    g2.fillStyle = r > 0.5 ? '#86c493' : r > 0.25 ? '#f5c46b' : '#e0705f';
+    if (r > 0) { rr(g2, bx, by, bw * r, 8, 4); g2.fill(); }
+    g2.fillStyle = 'rgba(247,233,208,.6)'; g2.font = '10px Galmuri11, sans-serif'; g2.textAlign = 'left';
+    g2.fillText('체력 ' + Math.ceil(life), bx, by + 22);
+  }
+  // 곡 끝: 풀콤보 / 올퍼펙트
+  if (state === 'play' && t > lastNoteT + 0.3 && counts.miss === 0 && judged === totalJudges) {
+    const txt = counts.perfect === totalJudges ? '올 퍼펙트!' : '풀 콤보!';
+    const a = Math.min(1, (t - lastNoteT - 0.3) * 4);
+    g2.save();
+    g2.translate(CX, H * 0.42); g2.scale(0.8 + a * 0.2, 0.8 + a * 0.2);
+    g2.globalAlpha = a; g2.textAlign = 'center';
+    g2.font = 'bold 42px Galmuri11, sans-serif';
+    g2.lineWidth = 8; g2.strokeStyle = 'rgba(28,21,15,.8)'; g2.strokeText(txt, 0, 0);
+    g2.fillStyle = counts.perfect === totalJudges ? '#ffd36b' : '#fff4dc'; g2.fillText(txt, 0, 0);
+    g2.restore();
+  }
+
   // 진행 막대
   if (playing) {
     const p = Math.max(0, Math.min(1, t / SONG.end));
@@ -864,11 +932,28 @@ function draw(now) {
   catImg.style.transform = `scale(${1 + catBounce * 0.18}, ${1 - nod + catBounce * 0.1})`;
 }
 // z 위치에 노트 그리기 (원근에 맞춰 크기 조절)
-function noteAt(lane, z, alpha, size) {
+function noteAt(lane, z, alpha, size, lw = 1, flick = false, now = 0) {
   const s = sOf(z);
-  const x1 = xOf(lane + 0.06, z), x2 = xOf(lane + 0.94, z);
+  const x1 = xOf(lane + 0.06, z), x2 = xOf(lane + lw - 0.06, z);
   const w = (x2 - x1) * size, h = Math.max(6, 24 * s) * size;
-  drawNote(g2, skin, (x1 + x2) / 2, yOf(z), w, h, lane, alpha);
+  const cx = (x1 + x2) / 2, cy = yOf(z);
+  if (lw > 1) {   // 넓은 노트: 하얀 테두리
+    g2.globalAlpha = alpha;
+    g2.fillStyle = 'rgba(255,250,235,.9)'; rr(g2, x1 - 4, cy - h / 2 - 4, w + 8, h + 8, h * 0.5); g2.fill();
+    g2.globalAlpha = 1;
+  }
+  drawNote(g2, skin, cx, cy, w, h, lane, alpha);
+  if (flick) {    // 플릭: 위로 화살표
+    const bob = Math.sin(now / 90) * h * 0.15;
+    const ay = cy - h * 0.75 + bob, aw = Math.max(14, w * 0.5), ah = Math.max(12, h * 1.5);
+    g2.globalAlpha = alpha;
+    g2.beginPath(); g2.moveTo(cx, ay - ah); g2.lineTo(cx + aw / 2, ay); g2.lineTo(cx + aw / 5, ay);
+    g2.lineTo(cx + aw / 5, ay + ah * 0.35); g2.lineTo(cx - aw / 5, ay + ah * 0.35); g2.lineTo(cx - aw / 5, ay);
+    g2.lineTo(cx - aw / 2, ay); g2.closePath();
+    g2.fillStyle = '#fff4dc'; g2.fill();
+    g2.lineWidth = 2; g2.strokeStyle = LANE_COLORS[lane]; g2.stroke();
+    g2.globalAlpha = 1;
+  }
 }
 
 function loop(now) { draw(now); requestAnimationFrame(loop); }
