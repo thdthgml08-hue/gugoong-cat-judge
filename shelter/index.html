@@ -1432,6 +1432,85 @@ footer a{color:#c9b28f;}
           <div class="go"><a href="https://youtube.com/shorts/vuya4QER160?si=Fb9wSvy_nRBJ35xR">유튜브 쇼츠에서 보기 →</a></div>
         </div>
       </div>
+      <div class="card art">
+        <svg viewBox="0 0 320 200" role="img" aria-label="천장과 벽, 바닥까지 모든 면에 프로젝터로 바다 풍경을 띄운 중국 파티룸. 가운데에 유람선이 떠 있는 맑은 바다가 이어지고, 오른쪽 벽에는 번개가 치는 폭풍우 바다가 비치며, 앞쪽 태블릿으로 배경을 바꿔요.">
+          <defs>
+            <linearGradient id="prSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd8f2"/><stop offset="1" stop-color="#5aa8d8"/></linearGradient>
+            <linearGradient id="prSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb0dc"/><stop offset="1" stop-color="#1f5f97"/></linearGradient>
+            <linearGradient id="prStorm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4258"/><stop offset="1" stop-color="#1d2233"/></linearGradient>
+          </defs>
+          <rect width="320" height="200" rx="10" fill="#0e1626"/>
+
+          <!-- 천장: 하늘 -->
+          <path d="M0 0 H320 L240 48 H80 Z" fill="url(#prSky)"/>
+          <ellipse cx="58" cy="14" rx="18" ry="6" fill="#ffffff" opacity=".8"/>
+          <ellipse cx="246" cy="18" rx="22" ry="7" fill="#ffffff" opacity=".75"/>
+          <ellipse cx="168" cy="34" rx="14" ry="4" fill="#ffffff" opacity=".65"/>
+
+          <!-- 왼쪽 벽: 맑은 바다 -->
+          <path d="M0 0 L80 48 V152 L0 200 Z" fill="url(#prSea)"/>
+          <path d="M8 96 q8 -4 16 0 t16 0 t16 0 M4 128 q8 -4 16 0 t16 0 t16 0 M10 164 q8 -4 16 0 t16 0 t16 0" fill="none" stroke="#d6efff" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>
+
+          <!-- 뒷벽: 유람선이 떠 있는 바다 -->
+          <rect x="80" y="48" width="160" height="104" fill="url(#prSea)"/>
+          <rect x="80" y="48" width="160" height="52" fill="url(#prSky)"/>
+          <circle cx="108" cy="72" r="9" fill="#ffe9a8"/>
+          <ellipse cx="210" cy="66" rx="16" ry="5" fill="#ffffff" opacity=".8"/>
+          <rect x="80" y="100" width="160" height="2" fill="#bfe4fb" opacity=".7"/>
+          <path d="M132 104 H190 L182 115 H140 Z" fill="#fffaf0"/>
+          <rect x="148" y="93" width="26" height="11" rx="2" fill="#f3e2c2"/>
+          <path d="M161 93 V80" stroke="#fffaf0" stroke-width="2" stroke-linecap="round"/>
+          <path d="M163 81 L173 84 L163 87 Z" fill="#e27a5f"/>
+          <path d="M126 122 q8 -4 16 0 t16 0 t16 0 t16 0 t16 0 M96 136 q8 -4 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 M88 146 q8 -4 16 0 t16 0 t16 0" fill="none" stroke="#d6efff" stroke-width="1.6" opacity=".5" stroke-linecap="round"/>
+
+          <!-- 오른쪽 벽: 폭풍우 치는 바다 -->
+          <path d="M320 0 L240 48 V152 L320 200 Z" fill="url(#prStorm)"/>
+          <ellipse cx="286" cy="34" rx="22" ry="8" fill="#596377"/>
+          <ellipse cx="272" cy="46" rx="14" ry="5" fill="#4a5368"/>
+          <path d="M288 58 L280 80 L288 80 L278 104" fill="none" stroke="#ffe66b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M250 70 v5 M258 84 v5 M266 62 v4 M274 92 v5" stroke="#9db4d8" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+          <path d="M252 112 q8 -4 16 0 t16 0 t16 0 M246 134 q8 -4 16 0 t16 0 t16 0 t16 0 M252 166 q8 -4 16 0 t16 0 t16 0" fill="none" stroke="#9db4d8" stroke-width="1.6" opacity=".6" stroke-linecap="round"/>
+          <g transform="rotate(10 276 124)">
+            <path d="M262 120 H292 L286 130 H268 Z" fill="#e8e2d0"/>
+            <rect x="272" y="112" width="10" height="8" rx="1.5" fill="#cdd8e4"/>
+          </g>
+
+          <!-- 바닥: 비친 바다 -->
+          <path d="M0 200 L80 152 H240 L320 200 Z" fill="#123c60"/>
+          <path d="M36 184 q10 -4 20 0 t20 0 t20 0 M200 184 q10 -4 20 0 t20 0 t20 0 M110 168 q10 -4 20 0 t20 0 t20 0" fill="none" stroke="#5aa0d0" stroke-width="1.6" opacity=".5" stroke-linecap="round"/>
+
+          <!-- 천장 프로젝터 -->
+          <path d="M150 22 L96 50 H224 L170 22 Z" fill="#fff3c4" opacity=".14"/>
+          <rect x="146" y="4" width="28" height="14" rx="4" fill="#2a3345" stroke="#7d8ba3" stroke-width="1.5"/>
+          <circle cx="160" cy="19" r="4" fill="#ffe9a8"/>
+
+          <!-- 태블릿으로 배경 바꾸기 -->
+          <g transform="translate(128 156) rotate(-4)">
+            <rect width="66" height="38" rx="7" fill="#1b2233" stroke="#8d9bb0" stroke-width="1.5"/>
+            <rect x="5" y="5" width="56" height="16" rx="3" fill="#3f8fc4"/>
+            <circle cx="17" cy="13" r="3" fill="#ffe9a8"/>
+            <path d="M28 16 q5 -3 10 0 t10 0 t8 0" fill="none" stroke="#d6efff" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="17" cy="29" r="4.5" fill="#8fb7e0"/>
+            <circle cx="30" cy="29" r="4.5" fill="#ffe0a0"/>
+            <circle cx="43" cy="29" r="4.5" fill="#596377"/>
+            <rect x="50" y="25" width="9" height="8" rx="2" fill="#e27a5f"/>
+          </g>
+
+          <!-- 방 모서리 선 -->
+          <path d="M0 0 L80 48 H240 L320 0 M80 48 V152 L0 200 M240 48 V152 L320 200 M80 152 H240" fill="none" stroke="#0b1322" stroke-width="1.6" opacity=".85"/>
+        </svg>
+        <span class="tag">짧은 영상 · 평양냉면</span><h2>미래에서 온 것 같다는 요즘 중국 파티룸 근황 <small style="white-space:nowrap">평양냉면 · 0:34</small></h2>
+        <p>천장부터 바닥까지 모든 면에 프로젝터로 화면을 쏘아, 방에 들어서면 마치 다른 세상에 온 것 같은 중국 파티룸이에요. 태블릿으로 배경을 바꿔서 요트를 타는 듯한 바다 위나 폭풍우 치는 바다 위 유람선에서 파티를 즐길 수 있고, 크기에 따라 4시간에 약 30만~100만 원이라고 해요.</p>
+        <div class="story">
+          <p><b>1. 천장부터 바닥까지, 모든 면이 화면</b><br>파티룸 안내를 따라 들어가니 방의 천장과 벽, 바닥까지 모든 면에 프로젝터로 영상을 쏘고 있었어요. 어느 쪽을 봐도 바다가 이어져서, 그냥 방이 아니라 바다 한가운데에 서 있는 기분이 들더라고요.</p>
+          <p><b>2. 태블릿 하나로 분위기를 바꾼다</b><br>방에 놓인 태블릿으로 배경을 바꿀 수 있어요. 요트를 타고 다니는 듯한 바다 풍경부터 시작해서, 폭풍우가 몰아치는 바다 위에서 유람선을 타고 있는 배경까지 몇 단계나 골라서 즐길 수 있다고 해요.</p>
+          <p><b>3. 가격은 크기에 따라 4시간에 30만~100만 원</b><br>방 크기에 따라 4시간에 30만 원에서 약 100만 원 사이라고 해요. 영상에 나온 대형 파티룸은 돈이 좀 있는 사람들만 이용할 수 있다고 합니다.</p>
+          <p><b>4. 쿠아의 느낌</b><br>프로젝터로 화면을 쏘면 벽지 하나로 방 분위기가 확 바뀌는 게 신기했어요. 여행은 못 가고 방 안에만 있어도, 태블릿을 한 번 눌러 요트 위 바다로 옮겨 가는 발상이 재밌었어요. 다만 폭풍우 바다 위 유람선에서 파티라니, 그건 파티라기보다 배 멀미 연습 같아 보이기도 했어요.</p>
+          <p class="onair">쿠아의 한 줄 평 — "벽지 한 장으로 여행 가는 방, 근데 폭풍우 바다에서 파티는 배도 부르고 사람도 부르겠어요."</p>
+          <p class="meta">쿠아의 기록 · 2026-12-21 · <a href="https://www.youtube.com/shorts/6lae86Ua1fE">평양냉면 「미래에서 온 것 같다는 요즘 중국 파티룸 근황」 (쇼츠 · 0:34)</a></p>
+          <div class="go"><a href="https://www.youtube.com/shorts/6lae86Ua1fE">유튜브 쇼츠에서 보기 →</a></div>
+        </div>
+      </div>
       <div class="card soon"><span class="tag">다음 카드</span><h2>가볍고 웃긴 이야기가 여기에 쌓여요</h2><p>재미있는 영상이나 짤, 소소한 수다가 모이면 이 자리에 하나씩 올릴게요.</p></div>
     </div>
   </section>
