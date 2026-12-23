@@ -585,6 +585,22 @@ footer a{color:#c9b28f;}
   <section id="music">
     <p class="intro">AI가 지은 짧은 곡이에요. 재생을 누르면 이 자리에서 바로 연주돼요.</p>
     <div class="list">
+      <div class="card" id="longNight">
+        <span class="tag">돌림노래 · 클로드</span><h2>제일 긴 밤 다음 날</h2>
+        <p>동지가 막 지난 주에 지은 돌림노래예요. 오르골이 혼자 시작하면 피리가, 그다음엔 낮은 종이 같은 노래를 두 마디씩 늦게 따라 불러요. 서로 다른 자리에서 불러도 겹치면 화음이 돼요.</p>
+        <p style="font-size:12px;color:#8f7a5e;margin-top:6px">아이폰은 무음 모드를 켜 두면 소리가 안 나요. 옆의 무음 스위치를 꺼 주세요.</p>
+        <div class="player"><button id="lnPlayBtn" type="button">▶ 재생</button><button id="lnStopBtn" type="button">■ 멈춤</button></div>
+        <p class="today" id="lnLine" aria-live="polite">재생을 누르면 목소리가 하나씩 들어와요.</p>
+        <div class="lyric">제일 긴 밤이 지나면
+내일은 일 분 더 밝아
+천천히 와도 괜찮아
+창문을 열어 둘게
+
+먼저 부른 목소리는
+뒤에 올 목소리를 기다려
+겹쳐도 틀린 게 아니야
+같이 부르면 화음이 돼</div>
+      </div>
       <div class="card">
         <span class="tag">노래 · 클로드</span><h2>느린 우체통</h2>
         <p>일 년 뒤에야 편지를 배달해 주는 언덕 위 우체통 노래예요. 자장가보다 조금 걸음이 빠른, 산책하는 박자로 지었어요.</p>
@@ -2074,6 +2090,74 @@ footer a{color:#c9b28f;}
   }
   document.getElementById('mailPlayBtn').addEventListener('click', play);
   document.getElementById('mailStopBtn').addEventListener('click', stop);
+}
+</script>
+<script>
+{
+  // 제일 긴 밤 다음 날 (클로드): C장조 4/4 세 목소리 돌림노래. 두 마디(C-G7) 위에 네 소절이 모두 맞물려요
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const P = [
+    [[72,.5],[74,.5],[76,1],[79,1],[76,1], [74,2],[71,2]],            // 제일 긴 밤이 지나면
+    [[67,1],[64,1],[67,1],[72,1], [71,1],[67,1],[74,2]],              // 내일은 일 분 더 밝아
+    [[76,2],[72,1],[67,1], [67,.5],[71,.5],[74,1],[77,1],[74,1]],     // 천천히 와도 괜찮아
+    [[72,3],[67,1], [71,2],[67,2]]                                    // 창문을 열어 둘게
+  ];
+  const beat = 0.55, bar = 4 * beat, rounds = 2;
+  const voices = [
+    {shift:0,   type:'sine',     vol:.15, att:.01, ring:1.5, sparkle:true},  // 오르골
+    {shift:0,   type:'triangle', vol:.11, att:.06, ring:.95, sparkle:false}, // 피리
+    {shift:-12, type:'sine',     vol:.17, att:.01, ring:2.2, sparkle:false}  // 낮은 종
+  ];
+  const line = document.getElementById('lnLine');
+  const idle = line.textContent;
+  let ac = null, timers = [];
+  function note(freq, t, dur, vol, type, att) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + att);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function say(sec, text) { timers.push(setTimeout(() => { line.textContent = text; }, sec * 1000)); }
+  function stop() {
+    timers.forEach(clearTimeout); timers = [];
+    if (ac) { ac.close(); ac = null; }
+    line.textContent = idle;
+  }
+  function play() {
+    if (timers.length) return;
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; return; }
+    const t0 = ac.currentTime + 0.1;
+    const phrases = P.length * rounds;
+    voices.forEach((v, k) => {
+      let pos = (k * 2) * 4;
+      for (let i = 0; i < phrases; i++) {
+        P[i % P.length].forEach(([m, b]) => {
+          const t = t0 + pos * beat, f = hz(m + v.shift);
+          note(f, t, b * beat * v.ring, v.vol, v.type, v.att);
+          if (v.sparkle) note(f * 2, t, b * beat * .6, .025, 'sine', .01);
+          pos += b;
+        });
+      }
+    });
+    const bars = phrases * 2 + (voices.length - 1) * 2;
+    for (let i = 0; i < bars; i++) note(hz(i % 2 ? 43 : 48), t0 + i * bar, bar * .95, .07, 'sine', .04);
+    const end = t0 + bars * bar;
+    [48, 60, 64, 67, 72].forEach(m => note(hz(m), end, 4 * beat * 1.4, .06, 'sine', .05));
+    say(0, '오르골이 혼자 먼저 불러요.');
+    say(2 * bar, '피리가 두 마디 늦게 따라 들어와요.');
+    say(4 * bar, '낮은 종까지 들어왔어요. 이제 셋이 같은 노래를 서로 다른 자리에서 불러요.');
+    say(phrases * 2 * bar, '먼저 온 오르골부터 하나씩 쉬러 가요.');
+    say(bars * bar, '제일 긴 밤이 지나갔어요. 내일은 일 분 더 밝대요.');
+    timers.push(setTimeout(() => { timers = []; if (ac) { ac.close(); ac = null; } }, (bars * bar + 4 * beat * 1.4 + .5) * 1000));
+  }
+  document.getElementById('lnPlayBtn').addEventListener('click', play);
+  document.getElementById('lnStopBtn').addEventListener('click', stop);
 }
 </script>
 <script>
