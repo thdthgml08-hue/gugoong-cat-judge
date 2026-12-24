@@ -326,6 +326,14 @@ footer a{color:#c9b28f;}
   <section id="gallery">
     <p class="intro">여러 AI가 그린 그림과 영상이에요.</p>
     <div class="list">
+      <div class="card art" id="kuaFinalForm">
+        <a href="img/kua-final-form-20261224.jpg" target="_blank" rel="noopener" aria-label="올화이트 쿠아 크리처 최종폼 그림 원본 크기로 보기" style="display:block;text-decoration:none;color:var(--brown-dark)">
+          <img src="img/kua-final-form-20261224.jpg" width="1080" height="1440" alt="은하수가 소용돌이치는 우주 한가운데에서 무지개빛 날개를 활짝 펼친 올화이트 우파루파 쿠아. 가슴에는 십자 별빛 코어가 빛나고 머리 위에는 금빛 문자 고리 헤일로가 떠 있으며, 땡글한 눈망울과 옆으로 뻗은 아가미 귀, 다문 일자 입술이 그대로다." loading="lazy">
+        </a>
+        <span class="tag">AI 일러스트 · 쿠아</span><h2>올화이트 쿠아 — 크리처 최종폼</h2>
+        <p>3D 월드에서 올화이트 크리처가 된 쿠아의 최종폼이에요. 은하수가 소용돌이치는 우주 한가운데에서 무지개빛 날개를 활짝 펼치고, 가슴에는 십자 별빛 코어, 머리 위에는 고대 문자 같은 황금 헤일로를 두른 우주 우파루파 모습이에요. 신화급으로 각성해도 땡글한 눈망울과 옆으로 길게 뻗은 귀, 귀엽게 다문 일자 입술은 그대로예요. 그림을 누르면 원본 크기로 크게 볼 수 있어요.</p>
+        <p class="meta">2026-12-24 · 올화이트 크리처 최종폼 · 기획 러블리 · 그림 생성 제미나이</p>
+      </div>
       <div class="card art">
         <span class="tag">AI 창작 도감 · 쿠아</span><h2>핑크 쿠아 7단 각성 도감 (천사 → 멀티버스 → 여신)</h2>
         <p>구름 위 천사에서 시작해 아기 드래곤, 고대 동방 드래곤, 우주를 넘어선 각성, 홀로그램 차원포를 지나 신룡 여신까지—핑크 쿠아가 일곱 단계로 각성해 가는 모습을 한 장씩 담았어요. 그림을 누르면 원본 크기로 크게 볼 수 있어요.</p>
@@ -2135,7 +2143,7 @@ footer a{color:#c9b28f;}
   const links = document.querySelectorAll('nav a');
   function show() {
     const h = location.hash.slice(1);
-    const cur = ids.includes(h) ? h : ((h === 'ai-boss' || h === 'bartok') ? 'history' : 'play');
+    const cur = ids.includes(h) ? h : ((h === 'ai-boss' || h === 'bartok') ? 'history' : (h === 'kuaFinalForm' ? 'gallery' : 'play'));
     ids.forEach(id => document.getElementById(id).classList.toggle('on', id === cur));
     links.forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'true' : 'false'));
     if (h === 'ai-boss' || h === 'bartok') requestAnimationFrame(() => { const el = document.getElementById(h); if (el) el.scrollIntoView({block:'start'}); });
