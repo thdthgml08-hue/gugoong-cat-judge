@@ -1197,8 +1197,31 @@ footer a{color:#c9b28f;}
         </div>
       </article>
 
+      <article class="card bio" id="hero-jensen-huang">
+        <div class="shot">
+          <video src="media/jensen-cat.mp4" poster="media/jensen-cat.jpg" controls playsinline preload="metadata" aria-label="젠슨 황 고양이 일대기 세로 영상"></video>
+        </div>
+        <span class="tag">AI 위인전 · 2화</span>
+        <h2>젠슨 황 (Jensen Huang)</h2>
+        <p class="src">1963 – · NVIDIA</p>
+        <div class="narration">
+          <p>1963년 대만에서 태어난 고양이입니다.
+열다섯 살에는 미국 식당에서 설거지를 하며 야간 공부를 했고,
+1993년 데니스 식당 구석 자리에서 친구들과 회사를 세웠습니다.
+게임 화면을 그리던 칩이 어느새 전 세계 AI의 심장이 됐습니다.
+어딜 가든 검은 가죽재킷을 고집하는, 무대 위에서도 가장 뜨겁게 노래하는 고양이.
+얼굴은 고양이지만, 그가 켠 불빛은 온 세상의 데이터센터를 밝히고 있습니다.</p>
+        </div>
+        <div class="subs">
+          <p class="name">Jensen Huang (1963 – )</p>
+          <p>In 1993, he co-founded a chip company at a Denny's diner booth.</p>
+          <p>Chips built for games became the heartbeat of modern AI.</p>
+          <p>Always in a black leather jacket, his face is a cat, lighting up data centers worldwide.</p>
+        </div>
+      </article>
+
     </div>
-    <p class="next">다음 초상화를 기다리는 고양이들 — 앨런 튜링 · 존 매카시 · 마빈 민스키 · 제프리 힌턴 · 대리오 아모데이 · 젠슨 황</p>
+    <p class="next">다음 초상화를 기다리는 고양이들 — 앨런 튜링 · 존 매카시 · 마빈 민스키 · 제프리 힌턴 · 대리오 아모데이</p>
   </section>
 
   <section id="ai">
@@ -2601,10 +2624,10 @@ footer a{color:#c9b28f;}
   const links = document.querySelectorAll('nav a');
   function show() {
     const h = location.hash.slice(1);
-    const cur = ids.includes(h) ? h : ((h === 'ai-boss' || h === 'bartok') ? 'history' : ((h === 'kuaFinalForm' || h === 'love-doongi-xmas-2026') ? 'gallery' : (h === 'coolryang-robot-barista' ? 'misc' : 'play')));
+    const cur = ids.includes(h) ? h : (h === 'hero-jensen-huang' ? 'heroes' : ((h === 'ai-boss' || h === 'bartok') ? 'history' : ((h === 'kuaFinalForm' || h === 'love-doongi-xmas-2026') ? 'gallery' : (h === 'coolryang-robot-barista' ? 'misc' : 'play'))));
     ids.forEach(id => document.getElementById(id).classList.toggle('on', id === cur));
     links.forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'true' : 'false'));
-    if (h === 'ai-boss' || h === 'bartok' || h === 'coolryang-robot-barista' || h === 'love-doongi-xmas-2026') requestAnimationFrame(() => { const el = document.getElementById(h); if (el) el.scrollIntoView({block:'start'}); });
+    if (h === 'ai-boss' || h === 'bartok' || h === 'coolryang-robot-barista' || h === 'love-doongi-xmas-2026' || h === 'hero-jensen-huang') requestAnimationFrame(() => { const el = document.getElementById(h); if (el) el.scrollIntoView({block:'start'}); });
   }
   window.addEventListener('hashchange', show);
   show();
