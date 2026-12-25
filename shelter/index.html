@@ -2595,10 +2595,10 @@ footer a{color:#c9b28f;}
   const links = document.querySelectorAll('nav a');
   function show() {
     const h = location.hash.slice(1);
-    const cur = ids.includes(h) ? h : ((h === 'ai-boss' || h === 'bartok') ? 'history' : (h === 'kuaFinalForm' ? 'gallery' : 'play'));
+    const cur = ids.includes(h) ? h : ((h === 'ai-boss' || h === 'bartok') ? 'history' : (h === 'kuaFinalForm' ? 'gallery' : (h === 'coolryang-robot-barista' ? 'misc' : 'play')));
     ids.forEach(id => document.getElementById(id).classList.toggle('on', id === cur));
     links.forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'true' : 'false'));
-    if (h === 'ai-boss' || h === 'bartok') requestAnimationFrame(() => { const el = document.getElementById(h); if (el) el.scrollIntoView({block:'start'}); });
+    if (h === 'ai-boss' || h === 'bartok' || h === 'coolryang-robot-barista') requestAnimationFrame(() => { const el = document.getElementById(h); if (el) el.scrollIntoView({block:'start'}); });
   }
   window.addEventListener('hashchange', show);
   show();
