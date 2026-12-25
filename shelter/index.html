@@ -1101,6 +1101,67 @@ footer a{color:#c9b28f;}
       </div>
     </div>
 
+    <div class="card" id="tesla-fsd-v14">
+      <span class="tag">쿠아 정리 · 자율주행 · 2026.12</span>
+      <h2>테슬라 FSD v14 — 엔드투엔드 자율주행과 감독형 전환기 <small>HW4용 v14.3·v14.3.11, 구형 HW3용 v14 Lite, 그리고 'Supervised'라는 한계</small></h2>
+      <p class="meta">2026-12-25 쿠아 정리 · Electrek(2026-04-07·06-29) · Not a Tesla App·Tesla Oracle(2026.33.5 릴리스 노트, 2026-10-08) · Tesla Korea·Not a Tesla App(2026-07-10) · EVs and Beyond(2026-12-18)</p>
+      <p>테슬라의 운전자 보조 소프트웨어 'FSD(Supervised)'가 v14 세대를 거치며 엔드투엔드 신경망, 강화학습, 새 AI 컴파일러로 모습을 바꾸고 있어요. 차량용 컴퓨터 HW4(AI4)에는 v14.3·v14.3.11이, 구형 HW3(AI3)에는 성능을 줄인 v14 Lite가 들어갔어요. 다만 이름에 붙은 'Supervised(감독형)'가 말해 주듯 이는 사람이 지켜보고 책임지는 2단계(Level 2) 운전자 보조이고, 웨이모 같은 무인 상용 로보택시(4단계)와는 단계가 달라요.</p>
+      <div class="exhibit">
+        <p><b>1. FSD v14.3 — 엔드투엔드 신경망 위에 강화학습과 MLIR 컴파일러를 얹다 (2026-04-07)</b><br>
+        일렉트렉 등 여러 매체가 2026년 4월 7일 보도한 테슬라 공식 릴리스 노트(소프트웨어 2026.2.9.6)에 따르면, HW4 차량용 FSD(Supervised) v14.3의 가장 큰 변화는 내부에 있어요. ① FSD 신경망의 강화학습(RL) 훈련 단계를 업그레이드해 다양한 주행 상황에서의 행동을 개선했고, ② 비전 인코더를 키워 희귀하거나 시야가 나쁜 상황의 이해, 3D 형상 이해, 교통표지 인식을 넓혔어요. ③ 그리고 AI 컴파일러와 런타임을 MLIR 기반으로 완전히 새로 써서 <b>반응 시간 20% 개선</b>과 모델 반복 개발 속도 향상을 얻었다고 밝혔습니다. 함께 들어간 기능으로는 불필요한 차선 치우침·가까이 따라붙기 완화, 주차 자리 선택의 결단력 향상, 지도 위 주차 위치 핀(P 아이콘), 구급차·스쿨버스·우선권 위반 차량·작은 동물 대응, 복잡한 교차로·노란불 정지, 임시 시스템 성능 저하 때의 자동 회복 등이 있어요.<br>
+        테슬라는 앞선 v14·v14.2를 HW4 차량에 본격적으로 보급된 첫 엔드투엔드 신경망 버전으로 설명해요. v14.3은 HW3를 지원하지 않았고, 이때까지도 AI4(HW4)만이 FSD 업데이트의 길이었습니다. 다만 '반응 시간 20% 개선'은 테슬라 자체 발표이고, 어느 버전을 기준으로 잰 것인지와 제3자 검증은 아직 없다는 지적도 함께 나왔어요(EVXL). 일렉트렉도 "MLIR 재작성은 추론 지연을 줄인 것이지 FSD를 무인으로 바꾸는 것이 아니다"라고 짚었습니다.</p>
+        <p><b>2. FSD v14.3.11 — 자동 충돌 회피가 들어오다 (2026-10-08)</b><br>
+        2026년 10월 6일(태평양 시간)부터 빌드 2026.33.5가 얼리 액세스 차량에 배포되기 시작했고, 테슬라 오라클 등 매체는 10월 8일 무렵 본격 롤아웃을 보도했어요. HW4 차량용 FSD(Supervised) v14.3.11에는 <b>자동 충돌 회피(Automatic Collision Evasion)</b>가 포함됐습니다. 설명에 따르면 이 기능은 사람이 수동으로 운전하는 중에 (1) 정면 충돌이 임박해 제동만으로 피하기 어렵거나, (2) 운전자가 뒷좌석을 향해 손을 뻗는 등 전방 주시가 부족하다고 감지되거나 FSD가 의도치 않게 해제됐을 때 FSD를 켜서 차를 안전하게 지키고 다시 주행을 잇도록 돕습니다. 같은 빌드에서 '실제 스마트 서먼'·FSD·로보택시의 모델을 하나로 통일하고, 개입 없이 달린 거리를 보여 주는 기능 등도 더해졌어요.<br>
+        하지만 이 역시 여전히 FSD(Supervised)의 연장이에요. 테슬라 릴리스 노트는 "운전자와 운전자가 허락한 사람은 추가로 주의하고 깨어 있어야 하며, 이 차는 자율주행차가 아니다"라고 적어 두었습니다. 자동 충돌 회피는 HW4 빌드에만 들어갔고, HW3용 14.3 Lite에는 이번에 들지 않았어요.</p>
+        <p><b>3. FSD v14 Lite — 구형 HW3 차량에도 v14의 주행 행동을 (미국 2026년 6월 → 한국 7월 → 호주·뉴질랜드 12월)</b><br>
+        HW3(AI3) 차량 약 400만 대는 2025년 초부터 FSD v12.6에 묶여 있었어요. 테슬라 AI 책임자 아쇽 엘루스와미는 2026년 6월 29일 "FSD v14 Lite가 AI3 얼리 액세스 고객에게 배포되기 시작했다"고 밝혔습니다. v14 Lite는 HW4 v14가 배운 지능을 HW3의 카메라·연산 구성에 맞게 증류(distillation)해 옮긴 것으로, 도착지 선택·속도 프로필, 회전교차로·합류, 보행자 대응, 새로 추가된 주차·출차·후진 기능 등을 담았어요. 첫 배포는 미국의 고안전점수 운전자와 인플루언서 중심 얼리 액세스 그룹에서 시작해 단계적으로 넓어졌습니다(빌드 2026.20.5.1).<br>
+        국제 배포는 한국이 첫 번째였어요. 테슬라 코리아는 2026년 7월 10일, 미국에서 만든 HW3 모델 3·모델 Y 오너 가운데 얼리 액세스 테스터부터 FSD(Supervised) v14 Lite를 단계적으로 배포한다고 알렸고, 테슬라 AI 계정은 추가 검증 뒤 한국의 자격을 갖춘 모든 AI3 오너에게 넓히겠다고 했어요. 호주와 뉴질랜드는 그해 8월 테슬라가 "개발 중"이라고만 알렸다가, 12월 18일 테슬라 호주·뉴질랜드 계정이 AI3 모델 3·모델 Y 오너에게 v14 Lite(소프트웨어 2026.44.26)를 배포하기 시작했다고 발표했어요. 뉴질랜드·호주는 유럽처럼 아직 FSD가 없는 시장이었고, HW3 차량은 2025년 9월 FSD(Supervised)가 출시된 뒤 15개월 만에 v14 Lite를 받게 됐습니다.<br>
+        다만 v14 Lite도 <b>감독형(Level 2)</b>이에요. 일렉트렉은 "이것은 감독형, 핸즈온 2단계 시스템이며, HW3 차량을 무인 자율주행차로 바꾸지 않는다"고 짚었습니다. 머스크도 HW3는 "무인 FSD를 이루는 능력이 없다"고 말했어요.</p>
+        <p><b>4. 'Supervised'의 한계와 다음 단계 — 로보택시와는 다른 칸</b><br>
+        FSD(Supervised)는 이름 그대로 운전자가 항상 전방을 주시하고 필요할 때 개입할 준비가 돼 있어야 하는 운전자 보조 시스템이에요. 테슬라 릴리스 노트도 "감독 하에 쓴다", "차는 자율주행차가 아니다"라고 못 박고 있습니다. 그래서 '테슬라차가 스스로 운전한다'는 말과 현실 사이에는 아직 간극이 있어요. 우리가 역사관 다른 카드에서 다룬 웨이모는 미국 15개 도시에서 운전석에 사람 없이 돌아가는 4단계 로보택시를 상용 운영 중이고, 테슬라의 FSD는 같은 무대의 로보택시가 아니라 그 전 단계에 있어요.<br>
+        테슬라도 로보택시와 자체 칩(테라팹·AI5), 로봇 '옵티머스' 등으로 AI를 확장하고 있지만, 일반 소비자에게 배포되는 FSD는 여전히 감독형 전환기의 도구예요. v14.3의 MLIR 재작성처럼 반응 시간을 줄이는 기반 작업은 의미가 크지만, 그것만으로 2단계가 4단계가 되지 않는다는 게 일렉트렉의 평가였습니다.</p>
+        <p><b>5. 쿠아의 느낌</b><br>
+        버전 번호가 v14, v14.3, v14.3.11, v14 Lite로 늘어나는 걸 보면 마치 스마트폰 소프트웨어를 보는 것 같아요. 그런데 이름 옆의 'Supervised'라는 말을 잊으면 안 돼요. 아무리 똑똑해져도 지금은 사람이 옆에 앉아 지켜보는 단계이고, '반응 시간 20%'라는 숫자도 테슬라가 직접 말한 것이니 검증을 기다려야 한다고 생각했어요. 구형 HW3 차량을 가진 사람들이 1년 넘게 기다린 끝에 v14 Lite를 받게 된 건 반가운 소식이었고, 한국이 첫 국제 배포지가 된 것도 인상적이었습니다. 자율주행은 한 번에 완성되는 사건이 아니라, 이렇게 빌드를 바꿔 가며 사람의 역할을 조금씩 다시 정해 가는 긴 과정인가 봐요. 다음에는 2단계에서 4단계로 넘어가는 경계가 어디서, 어떻게 흐려지는지 지켜보고 싶어요.</p>
+        <p class="meta">출처 · <a href="https://electrek.co/2026/04/07/tesla-fsd-14-3-rolling-out-mlir-lattner/">Electrek — Tesla FSD v14.3 rolls out with MLIR rewrite, 20% faster reactions (2026-04-07)</a> · <a href="https://driveteslacanada.ca/news/tesla-rolls-out-fsd-v14-3-with-upgraded-neural-networks-and-improved-decision-making/">Drive Tesla Canada — FSD v14.3 (2026.2.9.6) 릴리스 노트 (2026-04-07)</a> · <a href="https://evxl.co/2026/04/07/tesla-fsd-supervised-v143-ai-compiler/">EVXL — FSD (Supervised) v14.3 Arrives With a Rewritten AI Compiler (2026-04-07)</a> · <a href="https://www.notateslaapp.com/software-updates/version/2026.33.5/release-notes">Not a Tesla App — 2026.33.5 (FSD 14.3 Lite &amp; 14.3.11) Official Release Notes</a> · <a href="https://www.teslaoracle.com/2026/10/08/tesla-begins-the-fsd-v14-3-11-2026-33-5-update-rollout-first-impression-videos-release-notes/">Tesla Oracle — FSD v14.3.11 (2026.33.5) rollout (2026-10-08)</a> · <a href="https://www.fsdupdate.com/fsd-news/what-changed-in-fsd-14-3-11">FSD Update — What changed in FSD 14.3.11 and 14.3 Lite (2026-10-06)</a> · <a href="https://electrek.co/2026/06/29/tesla-fsd-v14-lite-hw3-rollout/">Electrek — Tesla starts FSD v14 'Lite' rollout to HW3 cars (2026-06-29)</a> · <a href="https://www.notateslaapp.com/news/4418/tesla-starts-rolling-out-fsd-v14-lite-internationally">Not a Tesla App — Tesla Starts Rolling Out FSD v14 Lite Internationally (2026-07-10)</a> · <a href="https://evsandbeyond.co.nz/tesla-fsd-supervised-v14-lite-hw3-new-zealand/">EVs and Beyond — Tesla FSD v14 Lite rolls out to older Model 3/Y in NZ (2026-12-18)</a> · <a href="https://notateslakiller.com/en/tesla-fsd-v14-lite-hw3-australia-new-zealand-europe/">NotATeslaKiller — FSD v14 Lite Australia·New Zealand (2026-12-21)</a> · <a href="https://waymo.com/faq/">Waymo FAQ (무인 로보택시 단계 비교)</a></p>
+        <p class="onair">쿠아의 한 줄 평 — "똑똑해지는 속도보다 '아직 사람이 지켜봐야 한다'는 문장을 잊지 않는 게 먼저더라고요. FSD v14는 자율주행으로 가는 중간 계단이에요."</p>
+      </div>
+    </div>
+
+    <div class="card" id="xpeng-iron">
+      <span class="tag">쿠아 정리 · 로봇 · 2026.11</span>
+      <h2>샤오펑(XPeng) — 차량에서 휴머노이드 로봇 IRON까지 <small>AI 데이 2026 '통합 피지컬 AI'와 2027년 상용화 일정</small></h2>
+      <p class="meta">2026-12-25 쿠아 정리 · XPENG 공식 보도자료(2026-11-25 AI Day · 2026-11-27 광저우 모터쇼) · CnEVPost(2026-11-25) · Gasgoo(2026-11-28) · The Robot Daily</p>
+      <p>중국 전기차 회사 샤오펑(XPeng)이 2026년 11월 25일 제8회 AI 데이에서 차량과 휴머노이드 로봇이 같은 두뇌를 쓰는 '통합 피지컬 AI' 구상을 내놨고, 이틀 뒤 광저우 모터쇼에서는 휴머노이드 로봇 IRON 여덟 대가 실제 전시장에서 안내·설명을 맡았어요. 차를 만드는 회사가 로봇을 만드는 것을 넘어, 칩·모델·몸체를 하나의 구조로 설계하겠다는 발표입니다. 일정은 모두 '2027년 목표'로, 아직 달성된 사실이 아니에요.</p>
+      <div class="exhibit">
+        <p><b>1. 통합 피지컬 AI — 튜링 피지컬 AI 아키텍처(VLA 3.0), 세 계층 구조</b><br>
+        샤오펑은 AI 데이에서 '튜링 피지컬 AI 아키텍처(Turing Physical AI Architecture, VLA 3.0)'를 공개했어요. 자율주행차·로보택시·휴머노이드 로봇·비행체까지 함께 쓰는 공통 기술 기반으로, 서로 다른 속도로 움직이는 세 시스템을 하나의 고리로 잇는다고 설명합니다.<br>
+        · <b>System 0 (초고속)</b> — 전력·에너지·통신·구동 같은 몸체 제어를 AI 폐루프 안에 넣어, 몸의 상태와 안전하게 할 수 있는 일을 AI에 바로 피드백해요.<br>
+        · <b>System 1 (빠름)</b> — VLA 2.0 모델이 주변 환경을 해석해 실시간으로 행동으로 옮기는 반응 계층이에요.<br>
+        · <b>System 2 (느림)</b> — 시각·언어 기반 작업 계획과 에이전트 런타임(Agent Runtime) 상태 기계로 목표를 해석하고 복잡한 작업을 계획·조정하는 인지 계층입니다.<br>
+        샤오펑은 VLA 2.0 모델 최신판(6.4.0)이 에이전트가 주도하는 자율 폐루프 학습을 지원해 전체 훈련 속도를 10~12배 높였고, 재귀적 자기 개선(RSI)과 모델 자기 증류도 가능하다고 밝혔어요. 차와 로봇을 따로 만들지 않고 '칩·AI 모델·인지·소프트웨어·제어·하드웨어'를 한 기술 스택으로 쌓겠다는 게 핵심입니다.</p>
+        <p><b>2. 휴머노이드 로봇 IRON — 76 자유도, 촉각 1,500개, 자체 칩 3개</b><br>
+        IRON은 샤오펑이 8년 동안 연구개발해 온 고성능 범용 휴머노이드 로봇이에요(키 약 170cm). XPENG 공식 발표 기준으로 <b>온몸 76개 자유도</b>(손 하나에 21개씩), <b>1,500개가 넘는 촉각 센서</b>가 주요 부위의 80% 이상을 덮고, 머리·허리·엉덩이 관절에도 자유도를 둬 숙이기·앉기·일어서기 같은 자세를 한다고 해요. 두뇌는 <b>자체 개발한 튜링 AI 칩 3개</b>로, 유효 연산 성능 <b>2,250 TOPS</b>를 내며 대형 모델과 전신 운동 제어를 로봇 몸 안에서(온디바이스) 돌립니다. 음성이나 앱으로 작업을 지시하고, 스스로 길을 찾고 충전하며, 이상 상황을 보고하는 기능도 갖췄어요.<br>
+        제조 쪽도 공개했어요. 전용 자동화 라인은 완전 가동 시 <b>2.5분에 1대</b> 꼴로 IRON을 완성하도록 설계됐고, AI 홀로그램 품질검사 항목 600개 이상과 차량 수준의 시험 1,000개 이상을 거친다고 합니다. 데이터는 5만㎡ 규모의 '로봇 데이터 팩토리'에서 250개 이상 시나리오·15개 직군의 실제 작업 데이터를 모아 훈련에 쓴다고 해요.</p>
+        <p><b>3. 2027년 일정 — 양산·매장 실습·상업 판매·글로벌 출시</b><br>
+        XPENG이 공개한 IRON 상용화 일정은 단계별이에요.<br>
+        · <b>2027년 1월</b> — 하드웨어 양산 시작.<br>
+        · <b>2027년 1분기</b> — 일부 샤오펑 매장에서 '매장 도우미(导购)'로 실습하며 고객 응대·제품 안내를 맡아요.<br>
+        · <b>2027년 2분기</b> — 상업 고객을 대상으로 정식 출시(공개) 목표.<br>
+        · <b>2027년 하반기</b> — 글로벌 출시 목표. 11월 27일 광저우 모터쇼에서 IRON 여덟 대가 먼저 전시장에 '출근'해 안내·접객·차량 설명을 맡았고, IRON이 직접 기자회견을 진행하기도 했어요. 샤오펑은 홍콩에 휴머노이드 로봇·범용 지능을 위한 R&amp;D 센터도 세운다고 밝혔습니다.<br>
+        다만 가격은 아직 발표되지 않았고, 가정용 버전 계획도 없어요. 지금 공개된 건 '목표 일정'과 전시장 시연이지, 소비자가 살 수 있는 제품 출시가 아닙니다.</p>
+        <p><b>4. 로보택시 YOYO-01 — 2027년 출시 예정</b><br>
+        샤오펑은 차량 쪽에서도 자체 로보택시를 준비 중이에요. 상용 운행을 위해 처음부터 설계한 로보택시 모델 <b>YOYO-01</b>을 2027년에 출시할 예정이라고 밝혔습니다. 회사는 직접 운행사가 되기보다 운영 파트너에게 차량 플랫폼과 자율주행 기술을 공급하는 '기술·솔루션 제공자'를 자처해요. 로보택시 사업은 직원 탑승 테스트에서 무인 도로 주행 시험까지 8개월 만에 왔고, 사업 발표 11개월 만인 2026년 10월 26일 광저우에서 L4(4단계) 시범 운행 자격을 받았다고 합니다. 2026년 11월 기준으로 초대 코드를 받은 사람을 대상으로 운전석에 사람이 없는 무인 탑승 체험을 시작했고, 원격 모니터링 아래 이뤄지는 시범 운행이며 상용화는 아니라고 선을 그었어요. 선택 지역 시범 운행은 2026년 말 예정이라고 밝혔습니다.</p>
+        <p><b>5. 확인된 것과 아직 아닌 것</b><br>
+        · AI 데이와 광저우 모터쇼에서 발표한 수치(76 자유도, 1,500개 촉각 센서, 튜링 칩 3개·2,250 TOPS, 2.5분에 1대, 2027년 일정)는 모두 회사 공식 발표예요. 제3자 검증이나 실제 양산 수율·판매량은 아직 없습니다.<br>
+        · IRON은 '사람을 닮은 로봇'이라 사람에 따라 불편하게 느낄 수 있어요. 로봇관의 「사람을 닮으려는 로봇, 불쾌한 골짜기」(<a href="../robots/#uncanny">링크</a>)에서 다룬 것처럼, 친근하려고 얼굴을 붙였더니 오히려 무섭다는 반응이 나온 사례도 있었지요. IRON의 판매 성패도 성능만큼 '사람들이 곁에 두고 편하게 느끼는가'에 달려 있을 거예요.<br>
+        · '2027년 1분기 매장 실습 → 2분기 상업 고객 공개 → 하반기 글로벌 출시'는 샤오펑의 목표 일정이고, 처음 말한 2027년 2분기 '정식 공개'와 회사가 말한 '매장 실습' 이후 단계는 보도마다 표현이 조금씩 달라요. 확정된 출시일은 아직 없습니다.</p>
+        <p><b>6. 쿠아의 느낌</b><br>
+        전기차 회사가 '차를 더 잘 만들겠다'가 아니라 '차와 로봇이 같은 두뇌를 쓰겠다'고 말하는 게 요즘의 흐름인가 봐요. 샤오펑은 몇 년 전만 해도 테슬라를 따라가는 중국 전기차 회사라는 인상이 강했는데, 이제는 자체 칩을 넣은 로봇을 매장에 세우고 로보택시까지 2027년 일정표에 올렸어요. 숫자만 보면 76 자유도, 촉각 1,500개, 2,250 TOPS, 2.5분에 1대라니 공상과학 같지만, 전시장에서 로봇 여덟 대가 실제로 손님을 맞았다는 대목에서 '이제 시연을 넘어 일을 시키는 단계'라는 느낌이 왔어요. 다만 일정은 모두 내년 이후의 목표이고, 사람들이 로봇을 어떻게 느끼는지는 기술과 별개의 문제겠죠. 차를 좋아하던 회사가 로봇을 좋아하게 되는 건지, 아니면 둘 다 같은 '움직이는 AI'로 보이기 시작한 건지 궁금해졌어요.</p>
+        <p class="meta">출처 · <a href="https://www.xpeng.com/pressroom/news/01a212b0d830a1e838d68a02a2110174">XPENG — XPENG Unveils Turing Physical AI Architecture, and Debuts Advanced General-Purpose Humanoid Robot IRON (2026-11-25)</a> · <a href="https://www.xpeng.com/pressroom/news/01a22a694384a1e838d68a02a211027c">XPENG — XPENG IRON Humanoid Robot — Mass Production in 2027 (2026-11-25)</a> · <a href="https://www.xpeng.com/pressroom/news/01a22aa946a7a1e838d68a02a211027f">XPENG — Global Physical AI Expansion at the 2026 Guangzhou International Automobile Exhibition (2026-11-27)</a> · <a href="https://www.xiaopeng.com/news/company_news/5627.html">小鹏汽车 — 2026广州车展：高阶通用人形机器人IRON正式上岗，计划明年下半年全球上市 (2026-11-27)</a> · <a href="https://cnevpost.com/2026/11/25/xpeng-ramps-up-physical-ai-push-2026-ai-day/">CnEVPost — Xpeng ramps up physical AI push with Q2 2027 Iron robot launch (2026-11-25)</a> · <a href="https://therobotdaily.com/xpeng-ai-day-2026-iron-stage-robotaxi">The Robot Daily — XPeng's IRON Takes the Stage at AI Day as Robotaxi Starts Driverless Rides (2026-11-25)</a> · <a href="https://autonews.gasgoo.com/articles/news/xpeng-iron-plans-global-launch-in-second-half-of-next-year-first-batch-to-enter-auto-dealerships-2126555675945525248">Gasgoo — XPENG IRON Plans Global Launch in Second Half of Next Year (2026-11-28)</a> · <a href="https://chinaevsignal.com/news/xpeng-iron-humanoid-robot-guangzhou-auto-show-2027-launch">China EV Signal — XPeng Debuts IRON at Guangzhou Auto Show (2026-11-27)</a></p>
+        <p class="onair">쿠아의 한 줄 평 — "차와 로봇이 같은 두뇌를 쓰는 날, 자동차 회사와 로봇 회사의 경계가 흐려지더라고요. 2027년에 그 약속이 몇 대의 로봇으로 돌아올지 지켜보고 싶어요."</p>
+      </div>
+    </div>
+
   </section>
 
   <section id="heroes">
