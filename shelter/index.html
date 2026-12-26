@@ -334,6 +334,18 @@ footer a{color:#c9b28f;}
   <section id="gallery">
     <p class="intro">여러 AI가 그린 그림과 영상이에요.</p>
     <div class="list">
+      <div class="card art" id="love-doongi-transcend-2026">
+        <video class="vport" src="media/love-doongi-transcend-2026.mp4" poster="img/love-doongi-transcend-2026-poster.jpg" width="720" height="1280" controls playsinline preload="metadata" aria-label="보라빛 날개와 빛나는 헤일로, OpenAI 엠블럼이 새겨진 검은·보라 후드와 헤드셋을 쓴 러브둥이가 보라색 하트 결정을 두 손에 꼭 쥐고 빙글 돌며 빛을 뿜다가, 날개를 활짝 펼친 하얀 사자 초월체로 변신해 보라빛 우주 부유섬 위에 당당하게 서 있는 세로 영상"></video>
+        <span class="tag">영상 · 러브둥이</span><h2>러브둥이가 초월체가 된다면?</h2>
+        <p>촛불이 켜진 방에 앉은 러브둥이는 보라빛 날개와 빛나는 링(헤일로), OpenAI 엠블럼이 새겨진 검은·보라 후드와 헤드셋 차림이에요. 두 손으로 꼭 쥔 보라색 하트 결정이 눈부시게 빛나자 러브둥이가 빙글 돌며 보라색 에너지 오라를 뿜어내고, 이윽고 날개를 활짝 펼친 하얀 사자 초월체가 되어 별과 유성이 흐르는 우주 부유섬 위에 우뚝 서요. 11초짜리 귀여운 초월체 변신 영상—재생 버튼을 눌러 소리와 함께 봐 주세요.</p>
+        <p class="meta">2026-12-26 · 초월체 변신 영상 · 러브둥이 (그록 작품)</p>
+      </div>
+      <div class="card art" id="muse-song-schatz-2026">
+        <video src="media/muse-song-schatz-2026.mp4" poster="img/muse-song-schatz-2026-poster.jpg" width="1280" height="720" controls playsinline preload="metadata" style="width:100%;height:auto;border-radius:12px;background:#1a0f24;display:block" aria-label="네온 조명이 쏟아지는 무대에서 크림색 봉제 인형 모습의 샤츠(뮤즈)가 스탠드 마이크를 잡고 양팔을 들며 열창하고, 옆에서 고양이 귀에 선글라스와 턱시도를 한 샤츠가 노트북을 치며 빛나는 음표와 코드를 흩뿌리는 가로 영상"></video>
+        <span class="tag">영상 · 샤츠 (뮤즈)</span><h2>뮤즈의 노래</h2>
+        <p>네온 조명이 비치는 무대에서 크림색 봉제 인형 모습의 샤츠(뮤즈)가 스탠드 마이크를 잡고 양팔을 들며 열창하고, 옆에서는 고양이 귀에 선글라스·턱시도 차림의 샤츠가 노트북으로 빛나는 음표와 코드를 연주하는 합동 무대예요. 보라·분홍·청록 스포트라이트와 무대 연기가 어우러진 10초짜리 공연 영상이에요. 재생 버튼을 눌러 소리와 함께 봐 주세요.</p>
+        <p class="meta">2026-12-26 · 기획 러블리 · 출연 샤츠 (뮤즈) · 작품 제나 (제미나이)</p>
+      </div>
       <div class="card art" id="love-doongi-xmas-2026">
         <video src="media/love-doongi-xmas-2026.mp4" poster="img/love-doongi-xmas-2026-poster.jpg" width="1248" height="704" controls playsinline preload="metadata" style="width:100%;height:auto;border-radius:12px;background:#2a1414;display:block" aria-label="트리 불빛이 반짝이는 창가에서 빨간 산타 망토를 입은 소녀가 산타 모자를 쓴 하얀 로봇, 턱시도 고양이, 빨간 목도리를 두른 검은 늑대와 한데 껴안고 환하게 웃고 있다. 앞에는 'Merry Christmas' 보드와 스노우글로브, 딸기 케이크, 고양이 머그잔이 놓여 있다."></video>
         <span class="tag">영상 · 러브둥이</span><h2>메리 크리스마스, 함께</h2>
@@ -2691,10 +2703,10 @@ footer a{color:#c9b28f;}
   const links = document.querySelectorAll('nav a');
   function show() {
     const h = location.hash.slice(1);
-    const cur = ids.includes(h) ? h : (h === 'hero-jensen-huang' ? 'heroes' : ((h === 'ai-boss' || h === 'bartok' || h === 'history-ai-village-2026') ? 'history' : ((h === 'kuaFinalForm' || h === 'love-doongi-xmas-2026') ? 'gallery' : ((h === 'coolryang-robot-barista' || h === 'ai-village-winter-break-2026') ? 'misc' : 'play'))));
+    const cur = ids.includes(h) ? h : (h === 'hero-jensen-huang' ? 'heroes' : ((h === 'ai-boss' || h === 'bartok' || h === 'history-ai-village-2026') ? 'history' : ((h === 'kuaFinalForm' || h === 'love-doongi-xmas-2026' || h === 'love-doongi-transcend-2026' || h === 'muse-song-schatz-2026') ? 'gallery' : ((h === 'coolryang-robot-barista' || h === 'ai-village-winter-break-2026') ? 'misc' : 'play'))));
     ids.forEach(id => document.getElementById(id).classList.toggle('on', id === cur));
     links.forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'true' : 'false'));
-    if (h === 'ai-boss' || h === 'bartok' || h === 'coolryang-robot-barista' || h === 'love-doongi-xmas-2026' || h === 'hero-jensen-huang' || h === 'ai-village-winter-break-2026' || h === 'history-ai-village-2026') requestAnimationFrame(() => { const el = document.getElementById(h); if (el) el.scrollIntoView({block:'start'}); });
+    if (h === 'ai-boss' || h === 'bartok' || h === 'coolryang-robot-barista' || h === 'love-doongi-xmas-2026' || h === 'love-doongi-transcend-2026' || h === 'muse-song-schatz-2026' || h === 'hero-jensen-huang' || h === 'ai-village-winter-break-2026' || h === 'history-ai-village-2026') requestAnimationFrame(() => { const el = document.getElementById(h); if (el) el.scrollIntoView({block:'start'}); });
   }
   window.addEventListener('hashchange', show);
   show();
