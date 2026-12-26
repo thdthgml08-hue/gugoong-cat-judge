@@ -82,6 +82,10 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
 #objKicker{font-family:'Barlow Condensed','Pretendard',sans-serif; font-size:10px; letter-spacing:.22em; color:var(--amber); font-weight:700;}
 #objText{font-size:12.5px; font-weight:600; line-height:1.35; color:#e3dfd0; margin-top:1px; word-break:keep-all;}
 #objCount{font-family:'Barlow Condensed',monospace; color:var(--amber); font-weight:700; font-size:12px; margin-left:4px;}
+#objSteps{display:flex; justify-content:center; gap:4px; margin-top:4px;}
+#objSteps i{width:16px; height:3px; border-radius:2px; background:rgba(255,255,255,.14); transition:background .2s, box-shadow .2s;}
+#objSteps i.done{background:var(--green);}
+#objSteps i.now{background:var(--amber); box-shadow:0 0 8px rgba(201,163,56,.65);}
 #compass{margin:6px auto 0; display:flex; align-items:center; justify-content:center; gap:6px; min-height:22px;}
 #cmpArrow{width:22px; height:22px; display:block; transform-origin:50% 50%; filter:drop-shadow(0 0 6px rgba(147,216,126,.7));}
 #cmpTxt{font-size:11.5px; font-weight:700; color:var(--green); text-shadow:0 1px 4px #000; letter-spacing:.01em;}
@@ -109,6 +113,13 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
 #wpSub{margin-top:3px; height:4px; border-radius:2px; background:rgba(255,255,255,.08); overflow:hidden; width:100%;}
 #wpSubFill{height:100%; width:100%; background:linear-gradient(90deg,#8c7a33,#d6bd6a); border-radius:2px;}
 #wpSubFill.low{background:linear-gradient(90deg,#8e1414,#e2483a);}
+#wslots{display:flex; gap:5px;}
+.wslot{display:flex; align-items:center; gap:4px; padding:4px 8px 4px 7px; border-radius:3px; font-size:10.5px; font-weight:700; background:rgba(6,9,8,.7); border:1px solid var(--line); color:#7d7c71; white-space:nowrap;}
+.wslot b{font-weight:800; opacity:.9;}
+.wslot em{font-style:normal; font-size:9.5px; color:#6c6a60; font-weight:600;}
+.wslot.got{color:#d8c774; border-color:rgba(201,163,56,.55); box-shadow:0 0 12px rgba(190,150,50,.22); background:rgba(34,28,10,.75);}
+.wslot.got em{display:none;}
+.wslot.cur{border-color:rgba(240,210,130,.9); color:#f6e9b8;}
 #keyChips{display:flex; gap:5px;}
 .kchip{display:flex; align-items:center; gap:4px; padding:4px 8px 4px 6px; border-radius:3px; font-size:11px; font-weight:700; background:rgba(6,9,8,.7); border:1px solid var(--line); color:#7d7c71;}
 .kchip svg{width:15px; height:15px; opacity:.5;}
@@ -259,8 +270,9 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
         <div id="stBar"><div id="stFill"></div></div>
       </div>
       <div id="objBox">
-        <div id="objKicker">야간 탈출 작전</div>
+        <div id="objKicker">임무 1/5 · 야간 탈출 작전</div>
         <div id="objText">…</div>
+        <div id="objSteps"><i></i><i></i><i></i><i></i><i></i></div>
         <div id="compass"><svg id="cmpArrow" viewBox="0 0 24 24"><path d="M12 2 L20 20 L12 15.6 L4 20 Z" fill="#93d87e"/></svg><span id="cmpTxt"></span></div>
       </div>
       <div id="hudRight">
@@ -270,9 +282,13 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
     </div>
     <div id="invStrip">
       <div id="wpChip">
-        <div id="wpName"><canvas class="wIco" id="wpIco" width="40" height="40"></canvas><span id="wpNameT">9mm 권총</span></div>
-        <div id="ammoRow"><b id="ammoNow">10</b><span class="sl">/</span><span id="ammoRes">24</span><em id="ammoTag">9mm</em></div>
+        <div id="wpName"><canvas class="wIco" id="wpIco" width="40" height="40"></canvas><span id="wpNameT">비상 나이프</span></div>
+        <div id="ammoRow"><b id="ammoNow">∞</b><span class="sl">/</span><span id="ammoRes">근접</span><em id="ammoTag">나이프</em></div>
         <div id="wpSub"><div id="wpSubFill"></div></div>
+      </div>
+      <div id="wslots">
+        <span class="wslot" id="slotPistol"><b>권총</b><em>편의점 계산대</em></span>
+        <span class="wslot" id="slotShotgun"><b>샷건</b><em>빨래방 안쪽</em></span>
       </div>
       <div id="keyChips">
         <span class="kchip" id="chipKey"><svg viewBox="0 0 24 24"><path d="M14 4a5 5 0 1 1-4.6 7H7v3H4v3H1v-5l7.4-1A5 5 0 0 1 14 4zm1.5 3.2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z" fill="currentColor"/></svg>비상 열쇠</span>
@@ -284,8 +300,8 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
     <div id="btns">
       <div id="useTip"></div>
       <button id="btnUse" class="gbtn dim"><span><small>USE</small><b>사용</b></span></button>
-      <button id="btnSwap" class="gbtn"><span><small>무기</small><b id="swapName">권총</b></span></button>
-      <button id="btnReload" class="gbtn"><span><small>재장전</small><b id="rldAmmo">10/24</b></span></button>
+      <button id="btnSwap" class="gbtn"><span><small>무기</small><b id="swapName">→권총</b></span></button>
+      <button id="btnReload" class="gbtn"><span><small>재장전</small><b id="rldAmmo">—</b></span></button>
       <button id="btnFire" class="gbtn"><span><small>FIRE</small>발사</span></button>
     </div>
   </div>
@@ -294,28 +310,28 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
     <div class="tInner" id="tTop">
       <div id="tTime">AM 02:00 · 서천 골목</div>
       <h1 id="tTitle">새벽 2시<br><em>야간 좀비 탈출</em></h1>
-      <div id="tSub">24시 야식집, 마지막 <b>손님</b>의 얼굴이 무너져 내린다.<br>총을 들고 — <b>골목 끝 대피소</b>까지 살아서 나가라.</div>
+      <div id="tSub">24시 야식집, 마지막 <b>손님</b>의 얼굴이 무너져 내린다.<br>비상 나이프 하나로 시작해 — <b>편의점 권총</b>을 찾아 <b>골목 끝 대피소</b>까지 살아서 나가라.</div>
     </div>
     <div class="tInner" id="tMid">
       <div id="diffWrap">
         <button class="diff sel" data-d="easy">
           <span class="dBadge">이지</span>
-          <span class="dMain"><span class="dName">이지 <small>EASY</small></span><span class="dDesc">초록 화살표가 길을 가리켜요. 좀비는 느리고 적고, 탄약이 넉넉해요. 문을 닫으면 못 들어와요.</span></span>
+          <span class="dMain"><span class="dName">이지 <small>EASY</small></span><span class="dDesc">초록 화살표가 길을 가리켜요. 좀비는 느리고, 달려오는 좀비도 가끔. 탄약이 넉넉하고 문을 닫으면 못 들어와요.</span></span>
           <span class="dBest">최고 기록<b id="bestEasy">—:—</b></span>
         </button>
         <button class="diff" data-d="normal">
           <span class="dBadge">노멀</span>
-          <span class="dMain"><span class="dName">노멀 <small>NORMAL</small></span><span class="dDesc">골목에 좀비가 어슬렁. 거리 힌트만 있고, 좀비가 문을 열고 들어와요. 탄약은 아껴 써야 해요.</span></span>
+          <span class="dMain"><span class="dName">노멀 <small>NORMAL</small></span><span class="dDesc">골목에 좀비가 우글우글, 달려오는 좀비도 여럿. 거리 힌트만 있고 좀비가 문을 열고 들어와요. 탄약은 아껴 써야 해요.</span></span>
           <span class="dBest">최고 기록<b id="bestNormal">—:—</b></span>
         </button>
         <button class="diff" data-d="hard">
           <span class="dBadge">하드</span>
-          <span class="dMain"><span class="dName">하드 <small>HARD</small></span><span class="dDesc">빠른 좀비가 달려들고 총소리에 몰려와요. 탄약은 뼈아프게 적고, 회복약도 거의 없어요.</span></span>
+          <span class="dMain"><span class="dName">하드 <small>HARD</small></span><span class="dDesc">달려오는 좀비 떼가 들이닥치고 총소리·미션 소음에 몰려와요. 탄약은 뼈아프게 적고 회복약도 거의 없어요.</span></span>
           <span class="dBest">최고 기록<b id="bestHard">—:—</b></span>
         </button>
       </div>
       <button id="btnStart">탈출 시작</button>
-      <div id="tHelp"><b>왼쪽 조이스틱</b> 이동(끝까지 밀면 달리기) · <b>오른쪽 드래그</b> 조준<br><b>발사</b> 사격 · <b>재장전</b> · <b>무기</b> 교체 · <b>사용</b> 줍기·문 · 머리를 노리면 <b>헤드샷</b><br>PC: WASD·방향키 · 마우스 클릭/Space 발사 · R 재장전 · 1/2/3·Q 무기 · E 사용 · Shift 달리기 · Esc 일시정지</div>
+      <div id="tHelp"><b>왼쪽 조이스틱</b> 이동(끝까지 밀면 달리기) · <b>오른쪽 드래그</b> 조준<br><b>발사</b> 사격 · <b>재장전</b> · <b>무기</b> 교체 · <b>사용</b> 줍기·문 · 머리를 노리면 <b>헤드샷</b><br>처음엔 <b>비상 나이프</b>뿐 — 편의점에서 <b>9mm 권총</b>, 빨래방에서 <b>펌프 샷건</b>을 찾아요<br>PC: WASD·방향키 · 마우스 클릭/Space 발사 · R 재장전 · 1/2/3·Q 무기 · E 사용 · Shift 달리기 · Esc 일시정지</div>
       <div id="tFoot">
         <button class="tMini" id="tSound"><i></i>소리 켜짐</button>
       </div>
@@ -378,7 +394,8 @@ const el = {
   subtitle: $('subtitle'), banner: $('banner'), banK: $('banK'), banT: $('banT'), toast: $('toast'),
   introSkip: $('introSkip'), hud: $('hud'),
   hpNum: $('hpNum'), hpFill: $('hpFill'), stFill: $('stFill'),
-  objText: $('objText'), compass: $('compass'), cmpArrow: $('cmpArrow'), cmpTxt: $('cmpTxt'),
+  objKicker: $('objKicker'), objSteps: $('objSteps'), objText: $('objText'), compass: $('compass'), cmpArrow: $('cmpArrow'), cmpTxt: $('cmpTxt'),
+  slotPistol: $('slotPistol'), slotShotgun: $('slotShotgun'),
   btnSound: $('btnSound'), btnPause: $('btnPause'),
   wpNameT: $('wpNameT'), wpIco: $('wpIco'), ammoNow: $('ammoNow'), ammoRes: $('ammoRes'), ammoTag: $('ammoTag'), wpSubFill: $('wpSubFill'),
   chipKey: $('chipKey'), chipCode: $('chipCode'),
@@ -430,8 +447,8 @@ const CAM = { x: PLAYER_START.x, y: PLAYER_START.y, a: PLAYER_START.a, eye: EYE0
 
 const G = {
   diff: 'easy', maxHp: 100, hp: 100, st: 1, exhausted: false,
-  cur: 'pistol', hasShotgun: false,
-  ammo: { pistol: { mag: 10, res: 24 }, shotgun: { mag: 0, res: 0 } },
+  cur: 'knife', hasPistol: false, hasShotgun: false, breakerOn: false,
+  ammo: { pistol: { mag: 0, res: 0 }, shotgun: { mag: 0, res: 0 } },
   cd: 0, fireLock: 0, reload: null, swapT: 0, dryT: 0,
   swingT: -1, swingHit: false, swingDef: null,
   hasKey: false, hasCode: false, pickedGun: false,
@@ -439,29 +456,42 @@ const G = {
   inv: 0, steps: 0, escapedShop: false
 };
 
+/*
+  난이도별 좀비 수
+  · alley / runners : 골목에 처음부터 서 있는 일반 좀비 / 달려오는 좀비(runner) 수
+  · inCvs / inLnd / inPantry : 별빛 편의점 / 뽀송 무인빨래방 / 야식집 창고 안 좀비 수
+  · runnerSpeed : 달려오는 좀비의 기본 이동 속도(m/s, 고정) · runnerSense : 달려오는 좀비가 플레이어를 알아채는 거리(m)
+  · events : 미션 진행(권총 줍기 → 차단기 → 코드 → 열쇠) 때 추가로 몰려오는 [일반, 달려오는] 좀비 수
+*/
 const DIFF = {
   easy: {
     label: '이지', hp: 120, zmDmg: 8, zmSpeed: 0.62, zmHp: 0.72, sense: 4.6,
-    alley: 2, runners: 0, runnersFast: false, inCvs: 0, inLnd: 0,
+    runnerSpeed: 2.1, runnerSense: 8.6,
+    alley: 6, runners: 1, inCvs: 1, inLnd: 1, inPantry: 0,
     noiseK: 0.5,
     ammo: { pistol: 36, shotgun: 8 },
-    items: { herb: 2, firstaid: 1, ammo9: 3, ammoSG: 3, sgCvs: true, sgLnd: true },
+    items: { herb: 2, firstaid: 1, ammo9: 3, ammoSG: 3, sgLnd: true },
+    events: { pistol: [1, 0], breaker: [1, 1], code: [1, 0], key: [0, 1] },
     compass: 'arrow', canOpenDoors: false, doorNoise: 5
   },
   normal: {
     label: '노멀', hp: 100, zmDmg: 13, zmSpeed: 0.95, zmHp: 1.0, sense: 7.2,
-    alley: 4, runners: 0, runnersFast: false, inCvs: 1, inLnd: 0,
+    runnerSpeed: 2.95, runnerSense: 10.0,
+    alley: 9, runners: 3, inCvs: 2, inLnd: 2, inPantry: 0,
     noiseK: 0.8,
-    ammo: { pistol: 24, shotgun: 4 },
-    items: { herb: 1, firstaid: 0, ammo9: 2, ammoSG: 2, sgCvs: true, sgLnd: false },
+    ammo: { pistol: 30, shotgun: 6 },
+    items: { herb: 1, firstaid: 0, ammo9: 3, ammoSG: 3, sgLnd: true },
+    events: { pistol: [2, 0], breaker: [1, 2], code: [1, 1], key: [1, 1] },
     compass: 'dist', canOpenDoors: true, doorNoise: 6.5
   },
   hard: {
     label: '하드', hp: 85, zmDmg: 18, zmSpeed: 1.22, zmHp: 1.2, sense: 9.5,
-    alley: 6, runners: 2, runnersFast: true, inCvs: 1, inLnd: 1,
+    runnerSpeed: 3.55, runnerSense: 11.0,
+    alley: 12, runners: 5, inCvs: 2, inLnd: 2, inPantry: 1,
     noiseK: 1.15,
-    ammo: { pistol: 14, shotgun: 0 },
-    items: { herb: 0, firstaid: 0, ammo9: 2, ammoSG: 2, sgCvs: false, sgLnd: true },
+    ammo: { pistol: 20, shotgun: 4 },
+    items: { herb: 0, firstaid: 0, ammo9: 3, ammoSG: 3, sgLnd: true },
+    events: { pistol: [2, 1], breaker: [2, 3], code: [2, 1], key: [1, 2] },
     compass: 'none', canOpenDoors: true, doorNoise: 13
   }
 };
@@ -1280,12 +1310,15 @@ function drawZombieFrame(cv, variant, mode){
   const zm = !human;
   const early = mode === 'conv' || mode === 'conv2';            // 변이 직전
   const hide = !human && !early;                                 // 90% 좀비
+  const run = mode === 'run0' || mode === 'run1';                // 달려오는 좀비(runner) 전용 달리기 자세
   const skin = human ? '#c9a88e' : (early ? '#a9a88e' : cf.skin);
   const skinD = human ? '#a07d62' : (early ? '#7a7a64' : cf.skinD);
 
   let lean = 0, hTilt = 0, legL = 0, legR = 0, armMode = 'reach', jaw = 0, headY = 0;
   if(mode === 'walk0'){ lean = -0.055; legL = -5; legR = 5; hTilt = 0.2; jaw = 1.0; armMode = 'reach'; }
   if(mode === 'walk1'){ lean = 0.055; legL = 5; legR = -5; hTilt = 0.3; jaw = 1.15; armMode = 'reach2'; }
+  if(mode === 'run0'){ lean = 0.30; legL = -17; legR = 15; hTilt = 0.10; jaw = 1.5; armMode = 'sprintA'; headY = 5; }
+  if(mode === 'run1'){ lean = 0.24; legL = 15; legR = -17; hTilt = 0.16; jaw = 1.3; armMode = 'sprintB'; headY = 5; }
   if(mode === 'attack'){ lean = 0.16; hTilt = 0.08; jaw = 1.55; armMode = 'attack'; legL = -3; legR = 4; }
   if(mode === 'stun'){ lean = -0.22; hTilt = -0.44; jaw = 1.25; armMode = 'flail'; }
   if(mode === 'conv'){ lean = -0.02; hTilt = 0.16; headY = 1; }
@@ -1344,6 +1377,13 @@ function drawZombieFrame(cv, variant, mode){
     // 주머니
     c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(33, 86); c.lineTo(40, 92); c.lineTo(57, 92); c.lineTo(64, 86); c.stroke();
   }
+  // 달려오는 좀비: 찢어진 형광 주황 안전조끼 끈 — 멀리서도 한눈에 구분
+  if(run){
+    c.fillStyle = '#c9701c'; c.fillRect(22, 55, 52, 8); c.fillRect(22, 70, 52, 4);
+    c.fillStyle = '#e8dcae'; c.fillRect(22, 58, 52, 2);
+    c.fillStyle = '#1a120a'; c.beginPath(); c.moveTo(47, 55); c.lineTo(40, 96); c.lineTo(57, 90); c.lineTo(55, 55); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(22, 62, 52, 7);
+  }
   // 좀비: 갈비뼈 드러난 찢김 + 핏물
   if(zm && !early){
     for(const [tx, ty, tw, th] of [[34, 62, 9, 5], [53, 70, 8, 6], [42, 82, 10, 4]]){
@@ -1387,6 +1427,17 @@ function drawZombieFrame(cv, variant, mode){
     limb(c, 65, 54, 80, 62, 8.4, sl); limb(c, 80, 62, 90, 50, 6.4, skin);
     clawHand(c, 6, 50, 2.2, 0.95, skin, skinD, '#7e1212');
     clawHand(c, 92, 46, 0.9, 0.95, skin, skinD, '#7e1212');
+  } else if(armMode === 'sprintA'){
+    // 달려오는 좀비: 오른팔을 앞으로 굽혀 휘두르고 왼팔은 뒤로 젖힘
+    limb(c, 65, 54, 84, 62, 8.4, sl); limb(c, 84, 62, 76, 42, 6.4, skin);
+    clawHand(c, 74, 38, -1.35, 1.1, skin, skinD, '#7e1212');
+    limb(c, 31, 54, 13, 50, 8.4, sl); limb(c, 13, 50, 6, 68, 6.4, skin);
+    clawHand(c, 5, 72, 2.35, 1.0, skin, skinD, '#7e1212');
+  } else if(armMode === 'sprintB'){
+    limb(c, 31, 54, 12, 62, 8.4, sl); limb(c, 12, 62, 20, 42, 6.4, skin);
+    clawHand(c, 22, 38, 2.0, 1.1, skin, skinD, '#7e1212');
+    limb(c, 65, 54, 83, 50, 8.4, sl); limb(c, 83, 50, 90, 68, 6.4, skin);
+    clawHand(c, 91, 72, 0.8, 1.0, skin, skinD, '#7e1212');
   } else if(armMode === 'reach2'){
     // 한 팔은 앞으로, 한 팔은 축 처진 좀비 특유의 어깨 꺾임
     limb(c, 31, 54, 20, 70, 8.4, sl); limb(c, 20, 70, 18, 88, 6.4, skin);
@@ -1471,10 +1522,17 @@ function drawZombieFrame(cv, variant, mode){
     // 좀비 얼굴: 움푹 팬 검은 눈구멍 + 희미한 흰 핀포인트 동공
     for(const s of [-1, 1]){
       c.fillStyle = '#050404'; c.beginPath(); c.ellipse(s * 5.6, -1.4, 5.0, 4.6, s * -0.18, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(32,16,16,.9)'; c.beginPath(); c.ellipse(s * 5.6, -1.2, 3.6, 3.2, 0, 0, TAU); c.fill();
-      // 핀포인트 동공
-      c.fillStyle = '#e8ecd2'; c.beginPath(); c.arc(s * 5.2, -1.2, 1.05, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(230,240,200,.28)'; c.beginPath(); c.arc(s * 5.2, -1.2, 2.6, 0, TAU); c.fill();
+      if(run){
+        // 달려오는 좀비: 어둠 속에서도 번쩍이는 호박빛/붉은 눈
+        c.fillStyle = '#2a0c04'; c.beginPath(); c.ellipse(s * 5.6, -1.5, 3.9, 3.6, 0, 0, TAU); c.fill();
+        c.shadowColor = '#ff7a10'; c.shadowBlur = 10; c.fillStyle = '#ffb02a'; c.beginPath(); c.arc(s * 5.4, -1.6, 2.5, 0, TAU); c.fill();
+        c.shadowBlur = 0; c.fillStyle = '#fff2c0'; c.beginPath(); c.arc(s * 5.4, -1.6, 1.1, 0, TAU); c.fill();
+      } else {
+        c.fillStyle = 'rgba(32,16,16,.9)'; c.beginPath(); c.ellipse(s * 5.6, -1.2, 3.6, 3.2, 0, 0, TAU); c.fill();
+        // 핀포인트 동공
+        c.fillStyle = '#e8ecd2'; c.beginPath(); c.arc(s * 5.2, -1.2, 1.05, 0, TAU); c.fill();
+        c.fillStyle = 'rgba(230,240,200,.28)'; c.beginPath(); c.arc(s * 5.2, -1.2, 2.6, 0, TAU); c.fill();
+      }
       // 꺼진 눈두덩 주름
       c.strokeStyle = 'rgba(20,24,18,.8)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(s * 9.6, -5.6); c.lineTo(s * 2.6, -4.2); c.stroke();
     }
@@ -1533,7 +1591,7 @@ function drawZombieCorpse(cv, variant){
 
 function zombieTexSet(variant){
   const out = {};
-  for(const m of ['human', 'human2', 'conv', 'conv2', 'walk0', 'walk1', 'attack', 'stun']){
+  for(const m of ['human', 'human2', 'conv', 'conv2', 'walk0', 'walk1', 'run0', 'run1', 'attack', 'stun']){
     const cv = mkCanvas(ZW, ZH); drawZombieFrame(cv, variant, m);
     out[m] = texSprite(cv);
   }
@@ -1786,6 +1844,38 @@ function makePickups(){
     glow(c, sz, 'rgba(220,170,90,.9)', 'rgba(170,90,30,.4)'); ring(c, sz, 'rgba(210,170,100,.85)');
     c.save(); c.translate(sz * 0.06, sz * 0.2); drawWeaponArt(c, 'shotgun', sz * 1.12); c.restore();
     S.weaponPick.shotgun = texSprite(cv); }
+  // 9mm 권총 픽업 (별빛 편의점 계산대)
+  { const cv = mkCanvas(sz, sz), c = cv.getContext('2d');
+    glow(c, sz, 'rgba(225,195,115,.95)', 'rgba(175,115,40,.42)'); ring(c, sz, 'rgba(232,204,124,.9)');
+    c.save(); c.translate(sz * 0.02, sz * 0.16); drawWeaponArt(c, 'pistol', sz * 1.14); c.restore();
+    S.weaponPick.pistol = texSprite(cv); }
+  // 보조 차단기 (뽀송 무인빨래방) — 올리기 전 / 올린 뒤
+  const drawBreaker = (on, withGlow) => {
+    const cv = mkCanvas(96, 128), c = cv.getContext('2d');
+    if(withGlow) glow(c, 96, 'rgba(150,200,255,.82)', 'rgba(40,90,170,.34)');
+    fillRR(c, 18, 10, 60, 112, 4, '#050606'); fillRR(c, 21, 13, 54, 106, 3, on ? '#4a5560' : '#3a4148');
+    c.fillStyle = '#c9a338'; c.fillRect(21, 13, 54, 10);
+    c.fillStyle = '#1a1508'; for(let k = 0; k < 6; k++){ c.beginPath(); c.moveTo(24 + k * 10, 23); c.lineTo(30 + k * 10, 13); c.lineTo(35 + k * 10, 13); c.lineTo(29 + k * 10, 23); c.closePath(); c.fill(); }
+    plainText(c, '보조 전원', 48, 38, '900 9px ' + FONT_B, '#e8e2c8');
+    fillRR(c, 38, 44, 20, 48, 4, '#050606'); c.fillStyle = '#15191c'; c.fillRect(41, 47, 14, 42);
+    const ly = on ? 50 : 70;
+    fillRR(c, 27, ly, 42, 15, 5, '#050606'); fillRR(c, 29, ly + 2, 38, 11, 4, on ? '#4fd46a' : '#c8382a');
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(33, ly + 4, 28, 2);
+    c.fillStyle = '#050606'; c.beginPath(); c.arc(48, 105, 8, 0, TAU); c.fill();
+    if(on){ c.shadowColor = '#4fd46a'; c.shadowBlur = 10; c.fillStyle = '#6effa6'; } else { c.fillStyle = '#7a1c14'; }
+    c.beginPath(); c.arc(48, 105, 5, 0, TAU); c.fill(); c.shadowBlur = 0;
+    return cv;
+  };
+  S.breakerPick = texSprite(drawBreaker(false, true));
+  S.breakerOn = texSprite(drawBreaker(true, false));
+  // 골목 경비함 (비상 열쇠 보관함) — 고정 소품
+  { const cv = mkCanvas(96, 128), c = cv.getContext('2d');
+    fillRR(c, 16, 20, 64, 96, 5, '#050606'); fillRR(c, 19, 23, 58, 90, 4, '#4a5258');
+    fillRR(c, 23, 27, 50, 16, 2, '#1c2226'); plainText(c, '경비함', 48, 37, '900 11px ' + FONT_B, '#d8c774');
+    fillRR(c, 34, 54, 28, 34, 3, '#2a3036'); c.fillStyle = '#c9a64a'; c.beginPath(); c.arc(48, 66, 5, 0, TAU); c.fill();
+    c.fillStyle = '#c9a64a'; c.fillRect(46.5, 68, 3, 12);
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(19, 100, 58, 6);
+    S.keyBox = texSprite(cv); }
   // 9mm 권총탄 상자
   { const cv = mkCanvas(sz, sz), c = cv.getContext('2d');
     glow(c, sz, 'rgba(220,190,110,.85)', 'rgba(150,110,40,.36)'); ring(c, sz, 'rgba(205,180,110,.8)');
@@ -2159,6 +2249,8 @@ function placeProps(){
   // 대피소 앞 구조 차량
   spr(47.55, 14.62, S.van, 2.9, 1.78, 0, 0.92); prop(47.55, 14.62, 0.84, [[46, 13], [46, 14], [46, 15], [47, 13], [47, 14], [47, 15], [48, 13], [48, 14], [48, 15]]);
   spr(49.15, 16.45, S.signboard, 0.56, 1.04, 0, 0.4);
+  // 골목 경비함 (비상 열쇠 보관함) — 남쪽 벽 앞
+  spr(44.55, 16.74, S.keyBox, 0.74, 0.98, 0, 1.3);
 }
 
 /* ------------------------------------------------------------ 충돌 판정 */
@@ -3004,6 +3096,33 @@ const audio = (() => {
     winSnd(){ [392, 494, 587, 784].forEach((f, i) => { tone('triangle', f, f, 0.55, 0.2, i * 0.15); tone('sine', f * 2, f * 2, 0.35, 0.04, i * 0.15); }); },
     heartbeat(){ tone('sine', 64, 44, 0.12, 0.5); tone('sine', 58, 38, 0.1, 0.36, 0.17); },
     growl,
+    /* ---- 달려오는 좀비(runner): 짧고 날카로운 돌진 비명 ---- */
+    runnerScreech(vol){
+      if(!ctx) return; const v = clamp(vol || 0.6, 0.08, 0.9);
+      tone('sawtooth', 760, 300, 0.34, v * 0.55);
+      tone('square', 1180, 520, 0.2, v * 0.24, 0.02);
+      noiseHit('bandpass', 2500, 900, 1.8, 0.34, v * 0.5, 0.01);
+      noiseHit('lowpass', 200, 90, 1, 0.3, v * 0.4, 0.12);
+      tone('sine', 180, 70, 0.28, v * 0.4, 0.16);
+    },
+    /* ---- 미션 경보: 낮게 깔리는 2음 사이렌 ---- */
+    spawnAlarm(){
+      if(!ctx) return;
+      for(let i = 0; i < 3; i++){
+        tone('sawtooth', 392, 466, 0.2, 0.12, i * 0.42);
+        tone('sawtooth', 466, 392, 0.2, 0.12, i * 0.42 + 0.2);
+      }
+      noiseHit('lowpass', 420, 180, 1, 0.9, 0.28, 0, 0.1);
+    },
+    /* ---- 보조 차단기 ON: 철컥 — 전원 웅웅 + 확인음 ---- */
+    powerOn(){
+      noiseHit('lowpass', 260, 70, 1, 0.32, 0.6);
+      tone('square', 96, 52, 0.2, 0.34);
+      noiseHit('bandpass', 1900, 900, 2.4, 0.06, 0.3, 0.05);
+      tone('sine', 118, 118, 1.3, 0.12, 0.12);
+      tone('triangle', 523, 523, 0.16, 0.2, 0.28);
+      tone('triangle', 784, 784, 0.3, 0.22, 0.42);
+    },
     zWhisper(){ noiseHit('bandpass', 420, 240, 1.4, 0.7, 0.06, 0, 0.25); }
   };
 })();
@@ -3018,15 +3137,18 @@ let flowT = 0, flowDist = new Int16Array(MW * MH);
 const NB4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 let curInteract = null;
 
-const WSPOTS = [[3.3, 13.5], [5.0, 15.9], [8.8, 15.2], [10.5, 13.6], [13.2, 15.7], [15.6, 14.2], [19.0, 14.8], [22.4, 15.5], [24.9, 14.2], [28.4, 15.7], [30.5, 13.5], [33.6, 13.4], [36.4, 15.5], [39.2, 14.3], [42.0, 15.6], [44.8, 13.6], [45.0, 16.4], [49.0, 13.6]];
-const ZSPOTS = [[15.6, 15.6], [19.6, 13.9], [23.4, 15.8], [28.6, 14.3], [30.4, 16.1], [34.2, 14.6], [36.4, 16.1], [39.8, 15.2], [42.6, 14.1], [44.2, 16.3], [46.7, 16.7], [49.0, 15.9], [17.0, 14.4], [25.2, 15.9], [33.4, 13.7], [40.9, 14.7]];
+const WSPOTS = [[3.3, 13.5], [5.0, 15.9], [8.8, 15.2], [10.5, 13.6], [13.2, 15.7], [15.6, 14.2], [19.0, 14.8], [22.4, 15.5], [24.9, 14.2], [28.4, 15.7], [30.5, 13.5], [33.6, 13.4], [36.4, 15.5], [39.2, 14.3], [42.0, 15.6], [44.8, 13.6], [49.0, 13.6]];
+/* 골목 좀비 스폰 자리 (기존 16 + 추가 13 = 29개, 소품·차량 칸 회피) */
+const ZSPOTS = [[15.6, 15.6], [19.6, 13.9], [23.4, 15.8], [28.6, 14.3], [30.4, 16.1], [34.2, 14.6], [36.4, 16.1], [39.8, 15.2], [42.6, 14.1], [44.2, 16.3], [46.7, 16.7], [49.0, 15.9], [17.0, 14.4], [25.2, 15.9], [33.4, 13.7], [40.9, 14.7], [18.2, 15.2], [20.8, 13.4], [22.0, 16.2], [26.8, 14.2], [29.8, 15.0], [31.4, 14.0], [32.4, 15.6], [35.2, 13.6], [37.8, 14.0], [39.0, 15.8], [43.4, 15.4], [45.6, 13.5], [47.2, 16.2]];
+const CVS_SPOTS = [[16.6, 8.4], [17.2, 6.2], [20.8, 6.3], [21.4, 8.8], [24.4, 6.4], [24.8, 8.4], [20.5, 9.5], [17.4, 9.8]];
+const LND_SPOTS = [[30.5, 19.5], [32.5, 19.8], [35.2, 19.6], [37.2, 19.6], [32.0, 21.0], [34.2, 20.6], [36.8, 21.0], [33.2, 21.4], [30.6, 22.2], [32.4, 23.3], [33.6, 23.4], [37.0, 23.0]];
 
 function makeZombie(x, y, variant, fast){
   const D = DIFF[diffKey];
-  const hp = Math.round((fast ? 48 : 68) * D.zmHp);
+  const hp = Math.round((fast ? 44 : 68) * D.zmHp);
   const z = {
     x, y, a: rnd(0, TAU), variant, fast: !!fast, hp, maxHp: hp,
-    speed: (fast ? 2.4 : 1.02) * D.zmSpeed, dmg: fast ? Math.round(D.zmDmg * 0.8) : D.zmDmg,
+    speed: fast ? D.runnerSpeed : 1.02 * D.zmSpeed, dmg: fast ? Math.round(D.zmDmg * 0.8) : D.zmDmg,
     state: 'idle', t: 0, cd: rnd(0, 0.5), stunT: 0, anim: rnd(0, 9), kx: 0, ky: 0, hitT: 0,
     alerted: false, alive: true, scripted: false, scriptPhase: 'idle', growlT: rnd(1, 4), bangCx: 0, bangCy: 0
   };
@@ -3040,8 +3162,8 @@ function buildRun(key, forTitle){
   diffKey = key; const D = DIFF[key];
   buildMap(); buildLights(); placeProps();
   G.diff = key; G.maxHp = D.hp; G.hp = D.hp; G.st = 1; G.exhausted = false;
-  G.cur = 'pistol'; G.hasShotgun = false;
-  G.ammo = { pistol: { mag: 10, res: D.ammo.pistol }, shotgun: { mag: 0, res: D.ammo.shotgun } };
+  G.cur = 'knife'; G.hasPistol = false; G.hasShotgun = false; G.breakerOn = false;
+  G.ammo = { pistol: { mag: 0, res: 0 }, shotgun: { mag: 0, res: 0 } };
   G.cd = 0; G.fireLock = 0; G.reload = null; G.swapT = 0; G.dryT = 0; G.swingT = -1; G.swingHit = false; G.swingDef = null;
   G.hasKey = false; G.hasCode = false; G.pickedGun = false;
   G.kills = 0; G.headshots = 0; G.shots = 0; G.elapsed = 0; G.dmgTaken = 0; G.inv = 0; G.steps = 0; G.escapedShop = false; G.moveK = 0;
@@ -3058,13 +3180,14 @@ function buildRun(key, forTitle){
   if(forTitle) return;
 
   /* ---- 아이템 ---- */
-  const aAmt = key === 'easy' ? 18 : (key === 'normal' ? 12 : 8);
+  const aAmt = key === 'easy' ? 18 : (key === 'normal' ? 14 : 10);
   const sgAmt = key === 'easy' ? 8 : 6;
-  // 야식집 · 창고
-  if(D.items.firstaid) addPickup({ kind: 'firstaid', x: 4.6, y: 2.45, z: 0.36, name: '구급약', tex: S.pickFirstaid });
-  addPickup({ kind: 'ammo9', x: 5.6, y: 2.45, z: 0.34, name: '9mm 권총탄', tex: S.pickAmmo9, amt: aAmt });
+  // 야식집 · 창고 (창고 문은 전원이 들어와야 열린다 — 구급약·탄약·게이트 코드)
+  if(D.items.firstaid) addPickup({ kind: 'firstaid', x: 4.35, y: 2.45, z: 0.36, name: '구급약', tex: S.pickFirstaid });
+  addPickup({ kind: 'ammo9', x: 6.3, y: 2.4, z: 0.34, name: '9mm 권총탄', tex: S.pickAmmo9, amt: aAmt });
+  addPickup({ kind: 'code', x: 6.3, y: 3.5, z: 0.52, name: '게이트 코드', tex: S.pickCode, big: true });
   if(D.items.herb >= 1) addPickup({ kind: 'herb', x: 9.95, y: 5.75, z: 0.36, name: '허브', tex: S.pickHerb, amt: 35 });
-  if(D.items.herb >= 2) addPickup({ kind: 'herb', x: 4.45, y: 6.2, z: 0.36, name: '허브', tex: S.pickHerb, amt: 35 });
+  if(D.items.herb >= 2) addPickup({ kind: 'herb', x: 4.5, y: 10.0, z: 0.36, name: '허브', tex: S.pickHerb, amt: 35 });
 
   // 골목 — 탄약 상자 랜덤 배치
   const west = shuffle(WSPOTS.filter(s => s[0] <= 13.5));
@@ -3075,32 +3198,39 @@ function buildRun(key, forTitle){
   for(let i = 0; i < 1 && pi < pool.length; i++, pi++){ const s = pool[pi]; addPickup({ kind: 'ammoSG', x: s[0], y: s[1], z: 0.34, name: '샷건탄', tex: S.pickAmmoSG, amt: sgAmt }); }
   if(key === 'easy' && pi < pool.length){ const s = pool[pi]; pi++; addPickup({ kind: 'herb', x: s[0], y: s[1], z: 0.36, name: '허브', tex: S.pickHerb, amt: 35 }); }
 
-  // 편의점
-  addPickup({ kind: 'key', x: 24.9, y: 9.98, z: 0.5, name: '비상 열쇠', tex: S.pickKey, big: true });
-  addPickup({ kind: 'ammo9', x: 24.55, y: 5.9, z: 0.34, name: '9mm 권총탄', tex: S.pickAmmo9, amt: aAmt });
-  if(key !== 'hard') addPickup({ kind: 'ammoSG', x: 16.8, y: 5.9, z: 0.34, name: '샷건탄', tex: S.pickAmmoSG, amt: sgAmt });
+  // 별빛 편의점 — 계산대 위 9mm 권총 + 바로 옆 시작 탄약
+  addPickup({ kind: 'weapon', wtype: 'pistol', x: 25.05, y: 10.26, z: 1.08, name: '9mm 권총', tex: S.weaponPick.pistol, big: true });
+  addPickup({ kind: 'ammo9', x: 23.35, y: 10.0, z: 0.34, name: '9mm 권총탄', tex: S.pickAmmo9, amt: aAmt });
+  addPickup({ kind: 'ammo9', x: 16.8, y: 9.6, z: 0.34, name: '9mm 권총탄', tex: S.pickAmmo9, amt: aAmt });
+  if(key !== 'hard') addPickup({ kind: 'ammoSG', x: 24.55, y: 5.9, z: 0.34, name: '샷건탄', tex: S.pickAmmoSG, amt: sgAmt });
   if(key === 'normal') addPickup({ kind: 'herb', x: 20.55, y: 9.35, z: 0.36, name: '허브', tex: S.pickHerb, amt: 35 });
-  if(D.items.sgCvs) addPickup({ kind: 'weapon', wtype: 'shotgun', x: 22.4, y: 5.62, z: 0.34, name: '펌프 샷건', tex: S.weaponPick.shotgun, big: true });
 
-  // 빨래방
-  addPickup({ kind: 'code', x: 34.5, y: 22.16, z: 0.76, name: '게이트 코드', tex: S.pickCode, big: true });
+  // 뽀송 무인빨래방 — 안쪽 보조 차단기 + 보관함의 펌프 샷건
+  addPickup({ kind: 'breaker', x: 31.4, y: 23.45, z: 0.3, name: '보조 차단기', tex: S.breakerPick, big: true });
+  addPickup({ kind: 'weapon', wtype: 'shotgun', x: 36.35, y: 23.35, z: 0.5, name: '펌프 샷건', tex: S.weaponPick.shotgun, big: true });
   addPickup({ kind: 'ammo9', x: 30.6, y: 19.55, z: 0.34, name: '9mm 권총탄', tex: S.pickAmmo9, amt: aAmt });
   if(key !== 'normal') addPickup({ kind: 'ammoSG', x: 37.2, y: 19.55, z: 0.34, name: '샷건탄', tex: S.pickAmmoSG, amt: sgAmt });
-  if(key === 'easy') addPickup({ kind: 'herb', x: 31.4, y: 23.2, z: 0.36, name: '허브', tex: S.pickHerb, amt: 35 });
-  if(D.items.sgLnd) addPickup({ kind: 'weapon', wtype: 'shotgun', x: 36.6, y: 20.35, z: 0.34, name: '펌프 샷건', tex: S.weaponPick.shotgun, big: true });
+  if(key === 'easy') addPickup({ kind: 'herb', x: 33.8, y: 20.2, z: 0.36, name: '허브', tex: S.pickHerb, amt: 35 });
 
-  /* ---- 좀비 배치 ---- */
+  // 골목 경비함 — 비상 열쇠
+  addPickup({ kind: 'key', x: 44.55, y: 16.5, z: 0.42, name: '비상 열쇠', tex: S.pickKey, big: true });
+
+  /* ---- 좀비 배치 (미션 진행에 따라 추가로 몰려온다) ---- */
   const zs = shuffle(ZSPOTS.slice());
-  const zQuick = (n, xmin) => { const used = []; let c = 0; for(const s of zs){ if(used.includes(s)) continue; if(s[0] < xmin) continue; used.push(s); c++; if(c >= n) break; } return used; };
-  if(key === 'easy'){
-    for(const s of zQuick(2, 28)) makeZombie(s[0], s[1], Math.random() < 0.5 ? 'guest' : 'rider', false);
-  } else {
-    for(const s of zQuick(D.alley, 14)) makeZombie(s[0], s[1], Math.random() < 0.5 ? 'guest' : 'rider', false);
-    for(const s of zQuick(D.runners, 30)) makeZombie(s[0] + 0.3, s[1] - 0.3, 'rider', true);
-    if(D.inCvs) makeZombie(21.0, 8.3, 'clerk', false);
-    if(D.inLnd) makeZombie(34.2, 20.55, 'guest', false);
-    if(key === 'hard') makeZombie(19.6, 13.9, 'rider', true);
+  const used = new Set();
+  const zQuick = (n, xmin) => { const out = []; for(const s of zs){ if(used.has(s)) continue; if(s[0] < xmin) continue; used.add(s); out.push(s); if(out.length >= n) break; } return out; };
+  const pv = () => Math.random() < 0.5 ? 'guest' : 'rider';
+  const aSpots = zQuick(D.alley + D.runners, 15.4);
+  for(let i = 0; i < aSpots.length; i++){
+    const s = aSpots[i];
+    if(i < D.alley) makeZombie(s[0], s[1], pv(), false);
+    else makeZombie(s[0], s[1], pv(), true);          // 달려오는 좀비(runner)
   }
+  const cvsSpots = shuffle(CVS_SPOTS.slice());
+  for(let i = 0; i < D.inCvs && i < cvsSpots.length; i++) makeZombie(cvsSpots[i][0], cvsSpots[i][1], i === 0 ? 'clerk' : pv(), false);
+  const lndSpots = shuffle(LND_SPOTS.slice());
+  for(let i = 0; i < D.inLnd && i < lndSpots.length; i++) makeZombie(lndSpots[i][0], lndSpots[i][1], pv(), false);
+  for(let i = 0; i < D.inPantry; i++) makeZombie(4.2 + i * 1.5, 2.9, 'guest', false);
   rebuildFlow();
 }
 
@@ -3179,7 +3309,7 @@ function updateIntro(dt){
   }
   if(introStep === 4 && T > 5.0){
     introStep = 5; flashWhite = 0; el.white.style.opacity = '0';
-    showBanner('생존', '총을 든 채로 — 밖으로 나가\n새벽 대피소까지 탈출하라!', 3.2);
+    showBanner('생존', '비상 나이프 하나뿐이다 —\n별빛 편의점에서 총을 찾아라!', 3.2);
   }
   if(introStep === 5 && T > 5.65) finishIntro();
   if(flashWhite > 0){ flashWhite = Math.max(0, flashWhite - dt * 1.6); el.white.style.opacity = Math.min(1, flashWhite).toFixed(2); }
@@ -3198,7 +3328,7 @@ function finishIntro(){
 function skipIntro(){
   if(state !== 'intro') return;
   customer.scriptPhase = 'done'; customer.state = 'chase'; customer.alerted = true; customer.cd = 1.8; customer.t = 0;
-  showBanner('생존', '총을 든 채로 — 밖으로 나가\n새벽 대피소까지 탈출하라!', 3.0);
+  showBanner('생존', '비상 나이프 하나뿐이다 —\n별빛 편의점에서 총을 찾아라!', 3.0);
   finishIntro();
   el.dark.style.opacity = '0';
 }
@@ -3266,6 +3396,7 @@ function updatePlayer(dt){
 /* ------------------------------------------------------------- 문 · 상호작용 */
 function openDoor(d, byZombie, soft){
   if(d.open) return;
+  if(d.kind === 'pantry' && !G.breakerOn) return;      // 전자 잠금 — 빨래방 차단기를 먼저 올려야 열린다
   d.open = true; d.timer = 0; d.closeT = 0; d.chimeT = d.chime ? 0.32 : 0;
   WT[idxOf(d.cx, d.cy)] = 0;
   audio.door(d.kind);
@@ -3287,16 +3418,28 @@ function updateDoors(dt){
     else d.closeT = 0;
   }
 }
+/* 벽 너머로 아이템을 줍지 못하게: 두 점 사이에 벽·닫힌 문이 없어야 한다 (소품 칸은 무시) */
+function wallLOS(x0, y0, x1, y1){
+  const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if(d < 0.01) return true;
+  const n = Math.ceil(d / 0.15), sx = dx / n, sy = dy / n; let x = x0, y = y0;
+  for(let i = 1; i < n; i++){
+    x += sx; y += sy; const cx = x | 0, cy = y | 0;
+    if(cx < 0 || cy < 0 || cx >= MW || cy >= MH) return false;
+    if(WT[cy * MW + cx] !== 0) return false;
+  }
+  return true;
+}
 function getInteract(){
   let best = null, bd = 1e9;
   for(let i = 0; i < PICKUPS.length; i++){
     const p = PICKUPS[i]; if(p.taken) continue;
     const d = Math.hypot(p.x - CAM.x, p.y - CAM.y);
     const lim = p.big ? 1.95 : 1.5;
-    if(d < lim && d < bd){
+    if(d < lim && d < bd && wallLOS(CAM.x, CAM.y, p.x, p.y)){
       bd = d;
       let label, short;
       if(p.kind === 'weapon'){ label = '줍기: ' + p.name + ' (' + WEAPONS[p.wtype].desc + ')'; short = '줍기'; }
+      else if(p.kind === 'breaker'){ label = '올리기: 보조 차단기 — 뽀송 무인빨래방 전원 복구'; short = '올리기'; }
       else if(p.kind === 'key'){ label = '챙기기: 비상 열쇠'; short = '챙기기'; }
       else if(p.kind === 'code'){ label = '챙기기: 게이트 코드'; short = '챙기기'; }
       else if(p.kind === 'ammo9'){ label = '줍기: 9mm 권총탄 +' + p.amt; short = '줍기'; }
@@ -3311,7 +3454,10 @@ function getInteract(){
   for(let i = 0; i < DOORS.length; i++){
     const d = DOORS[i]; if(d.open) continue;
     const dd = Math.hypot(d.cx + 0.5 - CAM.x, d.cy + 0.5 - CAM.y);
-    if(dd < 1.82) return { kind: 'door', d, label: d.name + ' 열기', short: '열기', hot: true };
+    if(dd < 1.82){
+      if(d.kind === 'pantry' && !G.breakerOn) return { kind: 'doorLocked', d, label: d.name + ' — 전자 잠금 (빨래방 차단기 필요)', short: '잠김', hot: false };
+      return { kind: 'door', d, label: d.name + ' 열기', short: '열기', hot: true };
+    }
   }
   if(CAM.x > 48.45 && CAM.y > 13.0 && CAM.y < 17.0){
     if(G.hasKey && G.hasCode) return { kind: 'gate', label: '새벽 대피소 문 열고 탈출!', short: '탈출', hot: true };
@@ -3325,8 +3471,9 @@ function doUse(){
   if(!it){ audio.denied(); return; }
   if(it.kind === 'pickup') applyPickup(it.p);
   else if(it.kind === 'door') openDoor(it.d, false);
+  else if(it.kind === 'doorLocked'){ audio.denied(); toast('전자 잠금 — 뽀송 무인빨래방의 보조 차단기를 먼저 올려야 열려!', 2.4); }
   else if(it.kind === 'gate') tryEscape();
-  else if(it.kind === 'gateLocked'){ audio.denied(); toast('비상 열쇠와 게이트 코드를 모두 모아야 열려!', 2.0); }
+  else if(it.kind === 'gateLocked'){ audio.denied(); toast('게이트 코드와 비상 열쇠를 모두 모아야 열려!', 2.0); }
 }
 function heal(v){
   const before = G.hp; G.hp = Math.min(G.maxHp, G.hp + v);
@@ -3335,13 +3482,24 @@ function heal(v){
 function applyPickup(p){
   if(p.taken) return;
   p.taken = true;
-  const def = WEAPONS[G.cur];
   if(p.kind === 'weapon'){
-    G.hasShotgun = true; G.pickedGun = true;
-    const d = WEAPONS.shotgun;
-    G.ammo.shotgun.mag = d.mag; G.ammo.shotgun.res = Math.max(G.ammo.shotgun.res, DIFF[diffKey].ammo.shotgun);
-    audio.pickupKey(); toast('펌프 샷건 획득! 8발 근거리 산탄', 2.6);
-    setWeapon('shotgun', true);
+    const wt = p.wtype, d = WEAPONS[wt];
+    if(wt === 'pistol'){
+      G.hasPistol = true;
+      G.ammo.pistol.mag = d.mag;
+      G.ammo.pistol.res = Math.max(G.ammo.pistol.res, DIFF[diffKey].ammo.pistol);
+      setWeapon('pistol', true);
+      audio.pickupKey();
+      onMissionPistol();
+    } else {
+      G.hasShotgun = true; G.pickedGun = true;
+      G.ammo.shotgun.mag = d.mag; G.ammo.shotgun.res = Math.max(G.ammo.shotgun.res, DIFF[diffKey].ammo.shotgun);
+      setWeapon('shotgun', true);
+      audio.pickupKey(); toast('펌프 샷건 획득! 8발 근거리 산탄', 2.6);
+      updateObjective(true);
+    }
+  } else if(p.kind === 'breaker'){
+    flipBreaker();
   } else if(p.kind === 'ammo9'){
     const am = G.ammo.pistol, before = am.res;
     am.res = Math.min(WEAPONS.pistol.resMax, am.res + p.amt);
@@ -3351,15 +3509,70 @@ function applyPickup(p){
     am.res = Math.min(WEAPONS.shotgun.resMax, am.res + p.amt);
     audio.pickup(); toast('샷건탄 +' + (am.res - before) + '  (' + am.res + ')', 1.8);
   } else if(p.kind === 'key'){
-    G.hasKey = true; audio.pickupKey(); toast('비상 열쇠 획득! 대피소 문을 열 수 있어', 2.6); updateObjective(true);
+    G.hasKey = true; audio.pickupKey(); onMissionKey();
   } else if(p.kind === 'code'){
-    G.hasCode = true; audio.pickupKey(); toast('게이트 코드 획득! 0 4 2 7', 2.6); updateObjective(true);
+    G.hasCode = true; audio.pickupKey(); onMissionCode();
   } else if(p.kind === 'herb'){
     heal(p.amt || 35); audio.drink(); toast('허브 사용 — 체력 +' + (p.amt || 35), 1.8);
   } else if(p.kind === 'firstaid'){
     heal(75); audio.pickup(); toast('구급약 사용 — 체력 +75', 1.9);
   }
   updateAmmoHUD(); updateWeaponHUD();
+}
+
+/* ------------------------------------------------ 미션 이벤트 · 좀비 증원 */
+/* 골목의 빈 자리(플레이어 반경 6.5m 밖)에 [일반 w마리, 달려오는 r마리]를 바로 몰려오게 한다 */
+function spawnWave(w, r, xr){
+  const pool = shuffle(ZSPOTS.filter(s => s[0] >= xr[0] && s[0] <= xr[1]));
+  let made = 0, wi = 0, ri = 0;
+  for(const s of pool){
+    if(wi >= w && ri >= r) break;
+    if(Math.hypot(s[0] - CAM.x, s[1] - CAM.y) < 6.5) continue;
+    if(blockedAt(s[0], s[1], ZR, true)) continue;
+    let z;
+    if(wi < w){ z = makeZombie(s[0], s[1], Math.random() < 0.5 ? 'guest' : 'rider', false); wi++; }
+    else { z = makeZombie(s[0], s[1], Math.random() < 0.5 ? 'rider' : 'guest', true); ri++; }
+    z.state = 'chase'; z.alerted = true; z.t = 0; z.cd = rnd(0.4, 1.0);
+    made++;
+  }
+  rebuildFlow();
+  return made;
+}
+function onMissionPistol(){
+  const ev = DIFF[diffKey].events.pistol;
+  const n = spawnWave(ev[0], ev[1], [24, 44]);
+  toast('9mm 권총 획득! 탄약 ' + G.ammo.pistol.mag + '/' + G.ammo.pistol.res + ' — 총기함 경보에 좀비들이 몰려든다!', 2.8);
+  if(n > 0) audio.spawnAlarm();
+  updateObjective(true);
+}
+function flipBreaker(){
+  if(G.breakerOn) return;
+  G.breakerOn = true;
+  STATIC_SPR.push({ x: 31.4, y: 23.62, tex: S.breakerOn, w: 0.92, h: 1.22, z: 0, bright: 1.38 });
+  audio.powerOn();
+  showBanner('전원 복구', '보조 차단기 ON!\n야식집 창고 전자 잠금이 풀렸다', 2.9);
+  toast('전원 복구! 야식집 창고가 열린다 — 달려오는 좀비들이 몰려온다!', 2.8);
+  const ev = DIFF[diffKey].events.breaker;
+  const n = spawnWave(ev[0], ev[1], [8, 46]);
+  if(n > 0) audio.spawnAlarm();
+  makeNoise(CAM.x, CAM.y, 12 * DIFF[diffKey].noiseK);
+  updateObjective(true);
+}
+function onMissionCode(){
+  const ev = DIFF[diffKey].events.code;
+  const n = spawnWave(ev[0], ev[1], [12, 32]);
+  toast('게이트 코드 획득! 0 4 2 7 — 경보음에 좀비들이 몰려든다!', 2.7);
+  if(n > 0) audio.spawnAlarm();
+  makeNoise(CAM.x, CAM.y, 8 * DIFF[diffKey].noiseK);
+  updateObjective(true);
+}
+function onMissionKey(){
+  const ev = DIFF[diffKey].events.key;
+  const n = spawnWave(ev[0], ev[1], [24, 43]);
+  toast('비상 열쇠 획득! 경비함 경보 — 달려오는 좀비들이 뒤따른다!', 2.7);
+  if(n > 0) audio.spawnAlarm();
+  makeNoise(CAM.x, CAM.y, 8 * DIFF[diffKey].noiseK);
+  updateObjective(true);
 }
 
 /* ------------------------------------------------------------------ 전투 */
@@ -3595,9 +3808,10 @@ function finishReload(){
   G.reload = null; audio.reloadEnd();
   updateAmmoHUD();
 }
-function ownedWeapons(){ return G.hasShotgun ? ['pistol', 'shotgun', 'knife'] : ['pistol', 'knife']; }
+function ownedWeapons(){ const l = ['knife']; if(G.hasPistol) l.push('pistol'); if(G.hasShotgun) l.push('shotgun'); return l; }
 function setWeapon(type, silent){
   if(type === G.cur) return;
+  if(type === 'pistol' && !G.hasPistol) return;
   if(type === 'shotgun' && !G.hasShotgun) return;
   if(type !== 'pistol' && type !== 'shotgun' && type !== 'knife') return;
   if(G.reload) cancelReload();
@@ -3654,8 +3868,15 @@ function makeNoise(x, y, rad){
 function alertZombie(z){
   if(z.state !== 'idle') return;
   z.state = 'chase'; z.alerted = true; z.t = 0;
-  floatText('!!', z.x, z.y, 1.95, '#e2483a');
-  audio.growl(0.5, z.variant === 'rider' ? 0.86 : 1.0);
+  const d = Math.hypot(CAM.x - z.x, CAM.y - z.y);
+  if(z.fast){
+    // 달려오는 좀비: 날카로운 돌진 비명 + '달려온다!' 경고
+    floatText('달려온다!', z.x, z.y, 2.05, '#ff9a2a');
+    audio.runnerScreech(clamp(1 - d / 16, 0.18, 0.85));
+  } else {
+    floatText('!!', z.x, z.y, 1.95, '#e2483a');
+    audio.growl(0.5, z.variant === 'rider' ? 0.86 : 1.0);
+  }
 }
 function zombieCurrentTex(z){
   const set = ZT[z.variant];
@@ -3665,6 +3886,7 @@ function zombieCurrentTex(z){
   }
   if(z.stunT > 0) return set.stun;
   if(z.state === 'windup' || z.state === 'bang') return set.attack;
+  if(z.fast) return (Math.floor(z.anim * 1.5) % 2) ? set.run1 : set.run0;      // 달려오는 좀비: 빠른 달리기 자세
   if(z.state === 'idle') return (Math.floor(z.anim * 0.5) % 2) ? set.walk1 : set.walk0;
   return (Math.floor(z.anim * 2.4) % 2) ? set.walk1 : set.walk0;
 }
@@ -3682,13 +3904,14 @@ function updateZombie(z, dt){
   if(z.state === 'idle'){
     z.anim += dt * 1.5;
     const D = DIFF[diffKey];
-    if((dist < D.sense && losClear(z.x, z.y, CAM.x, CAM.y)) || dist < 1.3) alertZombie(z);
+    const sr = z.fast ? D.runnerSense : D.sense;      // 달려오는 좀비는 더 멀리서부터 알아챈다
+    if((dist < sr && losClear(z.x, z.y, CAM.x, CAM.y)) || dist < 1.3) alertZombie(z);
     return;
   }
   if(z.state === 'windup'){
     z.t -= dt;
     if(z.t <= 0){
-      z.state = 'chase'; z.cd = 0.95;
+      z.state = 'chase'; z.cd = z.fast ? 0.78 : 0.95;
       if(dist < 1.22) hurtPlayer(z.dmg);
     }
     return;
@@ -3706,7 +3929,7 @@ function updateZombie(z, dt){
   // chase
   if(z.cd > 0) z.cd -= dt;
   if(dist < 1.0){
-    if(z.cd <= 0){ z.state = 'windup'; z.t = 0.5; audio.growl(clamp(1 - dist / 8, 0.3, 0.9), z.fast ? 1.28 : 1.0); }
+    if(z.cd <= 0){ z.state = 'windup'; z.t = z.fast ? 0.34 : 0.5; audio.growl(clamp(1 - dist / 8, 0.3, 0.9), z.fast ? 1.28 : 1.0); }
     return;
   }
   const cx = z.x | 0, cy = z.y | 0;
@@ -3721,6 +3944,11 @@ function updateZombie(z, dt){
   const bx = best % MW, by = (best / MW) | 0;
   const dcell = doorAtCell(bx, by);
   if(dcell && !dcell.open){
+    if(dcell.kind === 'pantry' && !G.breakerOn){
+      // 전자 잠금 문 — 좀비가 두드려도 전원 전까지는 열리지 않는다
+      if(Math.random() < dt * 1.4) audio.bang(dist);
+      return;
+    }
     if(DIFF[diffKey].canOpenDoors){ z.state = 'bang'; z.t = diffKey === 'hard' ? 0.42 : 0.8; z.bangCx = bx; z.bangCy = by; audio.bang(dist); }
     else if(Math.random() < dt * 1.1) audio.bang(dist);
     return;
@@ -3751,25 +3979,41 @@ function updateZombie(z, dt){
 /* --------------------------------------------------------- 목표 · HUD · 나침반 */
 function objStep(){
   if(state !== 'play') return null;
-  if(!G.escapedShop) return { key: 'out', text: '야식집 문을 열고 골목으로 나가라', tx: 7.5, ty: 13.5, name: '골목 출구' };
-  if(!G.hasKey || !G.hasCode){
-    const wantKey = !G.hasKey;
-    const tgt = PICKUPS.find(p => !p.taken && p.kind === (wantKey ? 'key' : 'code'));
-    let tx = tgt ? tgt.x : 25, ty = tgt ? tgt.y : 15;
-    const inCvs = CAM.x > 15 && CAM.x < 26 && CAM.y > 4.5 && CAM.y < 13;
-    const inLnd = CAM.x > 29 && CAM.x < 38 && CAM.y > 17 && CAM.y < 25;
-    if(wantKey && !inCvs){ tx = 20.5; ty = 13.6; }
-    if(!wantKey && !inLnd){ tx = 33.5; ty = 16.4; }
-    const n = (G.hasKey ? 1 : 0) + (G.hasCode ? 1 : 0);
-    return { key: 'keys', text: wantKey ? '24시 별빛 편의점에서 비상 열쇠를 찾아라' : '24시 뽀송 무인빨래방에서 게이트 코드를 찾아라', count: n + '/2', tx, ty, name: wantKey ? '편의점' : '빨래방' };
+  if(!G.escapedShop && !G.hasPistol) return { key: 'out', step: 1, text: '야식집 문을 열고 골목으로 나가라', tx: 7.5, ty: 13.5, name: '골목 출구' };
+  if(!G.hasPistol){
+    const tgt = PICKUPS.find(p => !p.taken && p.kind === 'weapon' && p.wtype === 'pistol');
+    const inCvs = CAM.x > 15 && CAM.x < 26 && CAM.y > 4.5 && CAM.y < 12.6;
+    return { key: 'm1', step: 1, text: '24시 별빛 편의점 계산대에서 9mm 권총을 찾아라', tx: inCvs && tgt ? tgt.x : 20.5, ty: inCvs && tgt ? tgt.y : 13.3, name: '별빛 편의점' };
   }
-  return { key: 'gate', text: '골목 끝 새벽 대피소로 탈출하라!', tx: 49.4, ty: 15.0, name: '대피소' };
+  if(!G.breakerOn){
+    const tgt = PICKUPS.find(p => !p.taken && p.kind === 'breaker');
+    const inLnd = CAM.x > 29 && CAM.x < 38 && CAM.y > 17.2 && CAM.y < 25;
+    return { key: 'm2', step: 2, text: '뽀송 무인빨래방 보조 차단기를 올려라', tx: inLnd && tgt ? tgt.x : 33.5, ty: inLnd && tgt ? tgt.y : 16.4, name: '빨래방' };
+  }
+  if(!G.hasCode){
+    const tgt = PICKUPS.find(p => !p.taken && p.kind === 'code');
+    const inPantry = CAM.x > 3 && CAM.x < 7.4 && CAM.y > 1.5 && CAM.y < 4.2;
+    const inDiner = CAM.x > 3 && CAM.x < 12.5 && CAM.y > 4.2 && CAM.y < 12.6;
+    let tx, ty;
+    if(inPantry && tgt){ tx = tgt.x; ty = tgt.y; }
+    else if(inDiner){ tx = 5.5; ty = 4.7; }
+    else { tx = 7.5; ty = 12.8; }
+    return { key: 'm3', step: 3, text: '야식집 창고에서 게이트 코드를 확보하라', tx, ty, name: inPantry ? '창고 선반' : '야식집 창고' };
+  }
+  if(!G.hasKey){
+    const tgt = PICKUPS.find(p => !p.taken && p.kind === 'key');
+    return { key: 'm4', step: 4, text: '골목 경비함에서 비상 열쇠를 회수하라', tx: tgt ? tgt.x : 44.55, ty: tgt ? tgt.y : 16.5, name: '골목 경비함' };
+  }
+  return { key: 'gate', step: 5, text: '골목 끝 새벽 대피소로 탈출하라!', tx: 49.4, ty: 15.0, name: '대피소' };
 }
 function updateObjective(silent){
   const o = objStep(); if(!o) return;
-  el.objText.innerHTML = o.text + (o.count ? ' <span id="objCount">' + o.count + '</span>' : '');
+  el.objKicker.textContent = '임무 ' + o.step + '/5 · 야간 탈출 작전';
+  el.objText.innerHTML = o.text;
+  const st = el.objSteps.children;
+  for(let i = 0; i < st.length; i++) st[i].className = i < o.step - 1 ? 'done' : (i === o.step - 1 ? 'now' : '');
   if(o.key !== lastObjKey){
-    if(!silent && lastObjKey){ toast('다음 목표 · ' + o.text, 2.3); if(o.key === 'gate') showBanner('목표', '열쇠와 코드를 모두 모았다!\n대피소로 탈출하라!', 2.6); }
+    if(!silent && lastObjKey){ toast('다음 임무 · ' + o.text, 2.6); if(o.key === 'gate') showBanner('최종 임무', '코드와 열쇠를 모두 모았다!\n대피소 게이트로 탈출하라!', 2.8); }
     lastObjKey = o.key;
   }
 }
@@ -3796,7 +4040,9 @@ function updateWeaponHUD(){
   const c = el.wpIco.getContext('2d'); c.clearRect(0, 0, 40, 40); c.save(); c.translate(2, 2); drawWeaponArt(c, G.cur, 36); c.restore();
   const list = ownedWeapons(); const i = list.indexOf(G.cur);
   const nxt = list[(i + 1) % list.length];
-  el.swapName.textContent = '→' + WSHORT[nxt];
+  el.swapName.textContent = list.length <= 1 ? '1개' : '→' + WSHORT[nxt];
+  el.slotPistol.classList.toggle('got', G.hasPistol); el.slotPistol.classList.toggle('cur', G.cur === 'pistol');
+  el.slotShotgun.classList.toggle('got', G.hasShotgun); el.slotShotgun.classList.toggle('cur', G.cur === 'shotgun');
 }
 function updateAmmoHUD(){
   const def = WEAPONS[G.cur];
@@ -3862,7 +4108,7 @@ function showEnd(win){
   if(win){
     el.endText.textContent = (lastWinBest ? '🏆 새 최고 기록! ' : '') + DIFF[diffKey].label + ' 클리어 ' + (rec ? rec.n : 1) + '회 · 최고 기록 ' + fmtTime(rec ? rec.t : G.elapsed) + ' · 헤드샷 ' + G.headshots + '회' + (lastWinBest ? '' : '\n내 기록 ' + fmtTime(G.elapsed));
   } else {
-    el.endText.textContent = '팁: 머리(십자선 정중앙)를 노리면 헤드샷 한 방! 탄이 아끼면 무기 버튼으로 나이프·샷건을 바꿔 쓰고, 탄약 상자와 허브를 찾아요.' + (diffKey !== 'easy' ? '\n이지 모드에선 초록 화살표가 다음 목표를 가리켜요.' : '\n문을 닫으면 이지 모드 좀비는 들어오지 못해요.');
+    el.endText.textContent = '팁: 머리(십자선 정중앙)를 노리면 헤드샷 한 방! 달려오는 좀비는 호박빛 눈에 앞으로 기운 자세로 달려와요 — 먼저 머리를 노려 멈추게 하고, 무기 버튼으로 나이프·권총·샷건을 바꿔 쓰세요.' + (diffKey !== 'easy' ? '\n이지 모드에선 초록 화살표가 다음 목표를 가리켜요.' : '\n문을 닫으면 이지 모드 좀비는 들어오지 못해요.');
   }
 }
 function setDiffSel(key){
@@ -4135,10 +4381,12 @@ window.__zz = {
   startGame, skipIntro, doUse, tryFire, startReload, cycleWeapon, setWeapon, tryEscape, togglePause, toTitle, setDiffSel,
   teleport(x, y, a){ CAM.x = x; CAM.y = y; if(a !== undefined) CAM.a = a; },
   giveShotgun(){ G.hasShotgun = true; G.ammo.shotgun.mag = 4; G.ammo.shotgun.res = DIFF[diffKey].ammo.shotgun; G.pickedGun = true; setWeapon('shotgun', true); },
+  givePistol(){ G.hasPistol = true; G.ammo.pistol.mag = 10; G.ammo.pistol.res = DIFF[diffKey].ammo.pistol; setWeapon('pistol', true); },
+  spawnWave, flipBreaker, wallRayDist, tracePellet,
   aimAt(z){ CAM.a = Math.atan2(z.y - CAM.y, z.x - CAM.x); },
   hurt(n){ hurtPlayer(n); },
   setTimeScale(v){ timeScale = v; },
-  stateInfo(){ return { hp: G.hp, kills: G.kills, headshots: G.headshots, shots: G.shots, ammo: JSON.parse(JSON.stringify(G.ammo)), cur: G.cur, hasKey: G.hasKey, hasCode: G.hasCode, hasShotgun: G.hasShotgun, hp2: G.hp }; },
+  stateInfo(){ return { hp: G.hp, kills: G.kills, headshots: G.headshots, shots: G.shots, ammo: JSON.parse(JSON.stringify(G.ammo)), cur: G.cur, hasPistol: G.hasPistol, hasShotgun: G.hasShotgun, breakerOn: G.breakerOn, hasKey: G.hasKey, hasCode: G.hasCode, step: objStep() ? objStep().step : 0 }; },
   obj: objStep, wep: WEAPONS
 };
 init();
