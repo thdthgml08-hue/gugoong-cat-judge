@@ -38,7 +38,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .claw.go{animation:cl .7s ease-out}
 @keyframes cl{0%,60%{opacity:1}100%{opacity:0}}
 .walk{position:absolute;inset:0;pointer-events:none}
-.walk .top{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;display:flex;gap:8px;pointer-events:auto}
+.walk .top{left:12px;justify-content:space-between;position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;display:flex;gap:8px;pointer-events:auto}
 .walk .top button,#run{min-height:44px;font-size:14px;padding:4px 14px;background:#2b211dd9}
 #run{position:absolute;right:14px;bottom:calc(20px + env(safe-area-inset-bottom,0px));min-width:84px;min-height:56px;pointer-events:auto}
 #run[aria-pressed=true]{background:var(--cheese);color:#2a1606;border-color:#a65c17}
@@ -82,7 +82,7 @@ footer a{color:inherit;padding:4px 0}
     <canvas id="cv" role="img" aria-label="가로등이 켜진 밤 골목"></canvas>
     <div class="red" id="red"></div>
     <div class="walk" id="walk" hidden>
-      <div class="top"><button id="note" type="button">수첩</button></div>
+      <div class="top"><button id="seek" type="button" aria-label="찾는 고양이 바꾸기"></button><button id="note" type="button">수첩</button></div>
       <div id="meow">야옹</div>
       <p id="line" aria-live="polite"></p>
       <div id="stick" hidden><i></i></div>

@@ -108,7 +108,7 @@ const POSE = {
     const sn = f => Math.sin(t * f); o.tail = sn(1.6) * 5 * q; o.item = 1; o.ir = sn(1.4) * .03 * q;
     switch (k) {
       case 'hidden': o.x = -600; o.y = 14; o.item = 0; break;
-      case 'spy': o.x = t % 5 < 2.2 ? -330 : -600; o.item = 0; break;
+      case 'spy': o.x = t % 5 < 3.8 ? -230 + sn(2) * 40 * q : -560; o.hr = sn(1.3) * .12; o.item = 0; break;
       case 'peek': o.x = -260 + sn(2.2) * 90 * q; o.hr = .08; o.tail = 20; o.iy = 60; break;
       case 'tilt': o.hr = sn(2.6) * .3; o.pup = .35; break;
       case 'paw': o.tail = -46 + sn(9) * 14 * q; o.eye = -.15; o.pup = .3; break;
@@ -175,14 +175,21 @@ function place(id, minD = 6) {
   const d = walkMap(cellOf(me.x), cellOf(me.z)), other = cats[id === 'tux' ? 'cheese' : 'tux'];
   const free = SPOTS.filter(([x, y]) => !(other && other.spot && Math.abs(other.spot[0] - x) + Math.abs(other.spot[1] - y) < 4) && !(cats[id].spot && cats[id].spot[0] === x && cats[id].spot[1] === y));
   let far = free.filter(([x, y]) => d[x + ',' + y].n >= minD); if (!far.length) far = free.sort((a, b) => d[b[0] + ',' + b[1]].n - d[a[0] + ',' + a[1]].n).slice(0, 2);
-  const s = pick(far), path = []; let k = s[0] + ',' + s[1]; while (k && path.length < 6) { path.unshift(k); k = d[k].from; }
-  cats[id].move(s); cats[id].pose(id === 'tux' ? 'spy' : 'idle'); world.trail(id, path);
+  cats[id].move(pick(far)); cats[id].pose(id === 'tux' ? 'spy' : 'idle'); if (id === target) track(true);
 }
+/* 발자국은 지금 찾는 고양이 것만, 내 발밑에서 고양이까지 이어진다. 길을 벗어나면 다시 찍힌다. */
+let target = found.tux.length < found.cheese.length ? 'tux' : 'cheese', trailOf = [];
+function track(force) {
+  const at = cellOf(me.x) + ',' + cellOf(me.z); if (!force && trailOf.includes(at)) return;
+  const c = cats[target], d = walkMap(cellOf(me.x), cellOf(me.z)); trailOf = []; let k = c.spot.join(); while (k) { trailOf.unshift(k); k = d[k].from; }
+  world.trail(trailOf, target === 'tux' ? 0xffffff : 0xffa04a);
+}
+function seek(id) { target = id; track(true); $('seek').textContent = id === 'tux' ? '점박이 찾는 중 · 하얀 발자국' : '치즈 찾는 중 · 주황 발자국'; }
 function ui(m) {
   mode = m; $('walk').hidden = m !== 'walk'; $('menu').hidden = $('cover').hidden = m !== 'menu' && m !== 'end'; $('play').hidden = $('hud').hidden = m !== 'meet';
   if (m !== 'walk') dropKeys();
 }
-function goWalk(t) { ui('walk'); who = null; S = null; grace = now + 1.5; meowAt = now + 1.8; line(t); }
+function goWalk(t, id = target) { ui('walk'); seek(id); who = null; S = null; grace = now + 1.5; meowAt = now + 1.8; line(t); }
 
 /* ---------- 마주침 ---------- */
 function meet(id, resume) {
@@ -230,7 +237,7 @@ function act(x, slow) {
   later(() => {
     if (r.end) return end(r.end);
     if (S.w >= 100) return end('hiss'); if (S.a >= 100) return end(D.finish(S));
-    if (r.flee) { if (S.turn >= TURNS) return end(D.finish(S)); const c = who; c.saved = S; place(c.id, 5); return goWalk('점박이가 다른 화분 뒤로 순간이동했다. 다시 찾아보자.'); }
+    if (r.flee) { if (S.turn >= TURNS) return end(D.finish(S)); const c = who; c.saved = S; place(c.id, 5); return goWalk('점박이가 다른 화분 뒤로 순간이동했다. 하얀 발자국을 따라가자.', 'tux'); }
     next();
   });
 }
@@ -245,8 +252,8 @@ function end(k) {
 $('acts').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) act(b.dataset.a); };
 $('start').onclick = () => {
   wake();
-  if (mode === 'end') { const id = who.id; place(id); me.yaw += Math.PI; me.pitch = 0; goWalk(pick(['또 다른 밤. 오늘도 고양이를 찾는다…', '다음 날 밤, 다시 골목이다.', '발자국이 새로 찍혀 있다.'])); }
-  else goWalk('오늘도 고양이를 찾는다…');
+  if (mode === 'end') { const id = who.id; place(id); me.yaw += Math.PI; me.pitch = 0; const o = id === 'tux' ? 'cheese' : 'tux'; goWalk(o === 'tux' ? '이번엔 하얀 발자국이다. 화분 뒤를 잘 보자.' : '주황 발자국이 새로 찍혀 있다. 치즈다.', o); }
+  else goWalk('오늘도 고양이를 찾는다… 발자국을 따라가 보자.');
 };
 
 /* ---------- 수첩 ---------- */
@@ -255,6 +262,7 @@ function openGuide() {
   $('gBody').innerHTML = `<p>${total()}. 열두 번 안에 호감도 100을 채우면 완전 승리, 경계심 100이면 끝. 10초 안에 못 고르면 가만히 있는 걸로 친다.</p>` + ids.map(id => { const D = CATS[id]; return `<section><h3>${D.name} ${D.star}</h3><p>${D.about}</p><table><tbody>${Object.values(D.moves).filter(m => m.sign).map(m => `<tr><td>${m.sign}</td><td>${D.acts[m.ok]}</td></tr>`).join('')}</tbody></table><ul>${D.tips.map(t => `<li>${t}</li>`).join('')}</ul><div class="ends">${Object.entries(D.ends).map(([k, e]) => found[id].includes(k) ? `<span class="got">${e[0]}</span>` : '<span>아직 못 본 엔딩</span>').join('')}</div></section>`; }).join('');
   dropKeys(); $('guide').showModal(); $('guide').scrollTop = 0;
 }
+$('seek').onclick = () => { seek(target === 'tux' ? 'cheese' : 'tux'); line(target === 'tux' ? '점박이를 찾자. 화분 뒤에 숨어 있다.' : '치즈를 찾자. 길 한가운데 앉아 있을 거다.'); };
 $('g1').onclick = $('g2').onclick = $('note').onclick = openGuide; $('gX').onclick = () => $('guide').close();
 $('snd').onclick = () => { sound = !sound; wake(); if (!sound) hush(); try { localStorage.setItem('alleycat.snd', sound ? '1' : '0'); } catch (e) {} showMenu(); };
 
@@ -296,13 +304,14 @@ function walk(dt) {
     if (!see || now < grace) continue;
     if (d < 7 && !c.seen) { c.seen = true; line(id === 'tux' ? '저 화분… 방금 귀가 움직였다. 살금살금 가 보자.' : '찾았다! 천천히 다가가자.'); }
     if (running && d < 6) {
-      if (id === 'tux') { c.pose('flee'); c.seen = false; place('tux', 5); line('발소리에 놀란 점박이가 다른 화분 뒤로 순간이동했다!'); continue; }
-      if (!c.spook) { c.spook = 1; line('치즈가 뛰어오는 소리에 미간을 찌푸렸다.'); }
+      if (id === 'tux' && !c.ran) { c.ran = true; c.pose('flee'); c.seen = false; place('tux', 5); seek('tux'); line('발소리에 놀란 점박이가 다른 화분 뒤로 순간이동했다! 이번엔 걸어가자.'); continue; }
+      if (id === 'cheese' && !c.spook) { c.spook = 1; line('치즈가 뛰어오는 소리에 미간을 찌푸렸다.'); }
     }
-    if (d < 2.3) { c.seen = false; return meet(id); }
+    if (d < 2.3) { c.seen = c.ran = false; return meet(id); }
   }
+  track();
   if (now > meowAt) {
-    const c = Math.random() < .7 ? near : cats[pick(Object.keys(cats))], d = Math.hypot(c.x - me.x, c.z - me.z);
+    const c = Math.random() < .85 ? cats[target] : near, d = Math.hypot(c.x - me.x, c.z - me.z);
     let a = Math.atan2(-(c.x - me.x), -(c.z - me.z)) - me.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));   // +왼쪽 / -오른쪽
     play('meow', Math.max(.06, .75 - d / 34), Math.max(-1, Math.min(1, -Math.sin(a))));
     const m = $('meow'), side = Math.abs(a) > .5; m.textContent = (side && a > 0 ? '← ' : '') + (d < 8 ? '야옹!' : d < 18 ? '야옹' : '야옹…') + (side && a < 0 ? ' →' : '');

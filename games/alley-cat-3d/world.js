@@ -145,14 +145,14 @@ function buildWorld(scene, im) {
 
   // 고양이 발자국
   const pawT = tex(paint(64, 64, g => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(32, 42, 13, 11, 0, 0, 7); g.fill(); for (const [a, b] of [[14, 27], [25, 15], [39, 15], [50, 27]]) { g.beginPath(); g.ellipse(a, b, 5.5, 7.5, 0, 0, 7); g.fill(); } }));
-  const paws = {};
-  const trail = (id, path) => {
-    if (paws[id]) { scene.remove(paws[id]); paws[id].dispose(); }
+  let paws = null;
+  const trail = (path, color) => {
+    if (paws) { scene.remove(paws); paws.geometry.dispose(); paws.material.dispose(); paws.dispose(); }
     const P = path.map(k => k.split(',').map(v => mid(+v))), list = [];
     for (let i = 0; i < P.length - 1; i++) for (let s = 0; s < 7; s++) { const t = s / 7, a = P[i], b = P[i + 1], yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), o = (s % 2 ? .09 : -.09); list.push([a[0] + (b[0] - a[0]) * t + Math.cos(yaw) * o, a[1] + (b[1] - a[1]) * t - Math.sin(yaw) * o, yaw]); }
     const g = new THREE.PlaneGeometry(.17, .17); g.rotateX(-Math.PI / 2);
-    const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ map: pawT, transparent: true, depthWrite: false, opacity: .62, color: 0xffe9c8 }), Math.max(1, list.length)), o = new THREE.Object3D();
-    list.forEach(([x, z, r], i) => { o.position.set(x, .015, z); o.rotation.y = r; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.count = list.length; m.frustumCulled = false; scene.add(m); paws[id] = m;
+    const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ map: pawT, transparent: true, depthWrite: false, opacity: .8, color }), Math.max(1, list.length)), o = new THREE.Object3D();
+    list.forEach(([x, z, r], i) => { o.position.set(x, .015, z); o.rotation.y = r; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.count = list.length; m.frustumCulled = false; scene.add(m); paws = m;
   };
   return {
     shadow, trail, lamps, pots, fill,
