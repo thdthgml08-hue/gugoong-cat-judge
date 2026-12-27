@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>골목의 냥아치</title>
+<meta name="claude:search" content="골목의 냥아치: 밤 골목에서 만난 치즈 길고양이와 밀당하는 심리전 게임. 귀, 눈, 꼬리 움직임을 읽고 여섯 가지 행동 중 하나를 골라 호감도 100을 채운다. 고양이 눈치 게임, 츄르 게임. 실사풍 치즈냥이와 가로등 켜진 골목 화면, 엔딩 7종.">
+<meta name="description" content="매일 밤 골목에 나타나는 수상한 길고양이. 집사가 되려면 녀석의 심리전을 통과해야 한다.">
+<link rel="icon" href="../../assets/favicon.png" type="image/png">
+<style>
+@font-face{font-family:'Galmuri11';src:url('../../assets/fonts/Galmuri11.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Galmuri11';src:url('../../assets/fonts/Galmuri11-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{color-scheme:dark;--night:#17161f;--wall:#2b211d;--ink:#fff3df;--soft:#d3bfa6;--cheese:#f29a3f;--red:#e8503a;--line:#5b4335}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--ink);font:16px/1.55 'Galmuri11','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;overflow:hidden;word-break:keep-all}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+button{font:inherit;color:var(--ink);background:#45332a;border:0;border-bottom:4px solid #241a16;border-radius:10px;min-height:52px;padding:6px 8px;cursor:pointer;touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(2px);border-bottom-width:2px}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #ffd99c;outline-offset:2px}
+button.main{background:var(--cheese);color:#2a1606;border-color:#a65c17;font-weight:700}
+.app{height:100%;max-width:760px;margin:auto;display:flex;flex-direction:column;background:var(--wall)}
+.stage{position:relative;flex:1 1 0;min-height:200px;overflow:hidden;background:#241d1c}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 26px;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:14px;background:linear-gradient(#17161fe0,#17161f00)}
+.hud b{float:right}
+.bar{height:10px;border-radius:5px;background:#0009;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;width:0;transition:width .4s;background:var(--cheese)}
+#wBar{background:var(--red)}
+.info{grid-column:1/-1;display:flex;justify-content:space-between}
+.pop{position:absolute;left:0;right:0;top:34%;text-align:center;font-weight:700;font-size:30px;text-shadow:0 2px 0 #000,0 0 12px #000;pointer-events:none;opacity:0}
+.pop.go{animation:up 1.5s ease-out}
+@keyframes up{0%{opacity:0;transform:translateY(20px)}15%,70%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+.claw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+.claw.go{animation:cl .7s ease-out}
+@keyframes cl{0%,60%{opacity:1}100%{opacity:0}}
+.panel{padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.time{height:6px;border-radius:3px;background:#0006;overflow:hidden}
+.time i{display:block;height:100%;background:#ffd99c;transform-origin:left}
+#say{min-height:3.1em;font-size:17px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acts button{font-size:15px;line-height:1.3}
+.row{display:flex;gap:8px}.row button{flex:1}
+.cover{position:absolute;inset:auto 0 0;padding:90px 18px 14px;background:linear-gradient(#2b211d00,#2b211de8 45%,#2b211d)}
+.cover h1,.cover h2{font-size:clamp(30px,9vw,46px);line-height:1.1;margin-bottom:8px}
+.cover p{max-width:34em}
+.cover .sub{color:var(--soft);font-size:14px;margin-top:6px}
+dialog{border:0;border-radius:14px;background:#fff3df;color:#2b211d;width:min(94vw,560px);max-height:88%;padding:18px;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:22px;line-height:1.2}
+dialog h3{font-size:16px;margin:16px 0 4px}
+dialog table{width:100%;border-collapse:collapse;font-size:15px}
+dialog td{padding:7px 4px;border-bottom:1px solid #d9c3a3}
+dialog td+td{font-weight:700;text-align:right}
+dialog ul{margin:0;padding-left:1.2em}
+dialog button{width:100%;margin-top:16px}
+footer{font-size:13px;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
+footer a{color:inherit;padding:4px 0}
+@media(max-height:620px){#say{font-size:15px}button{min-height:44px}.panel{gap:7px;padding-top:8px}}
+@media(prefers-reduced-motion:reduce){.pop.go{animation-timing-function:step-end}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <canvas id="cv" role="img" aria-label="밤 골목에 앉아 있는 치즈 고양이"></canvas>
+    <div class="hud" id="hud" hidden>
+      <div>호감도 <b id="aNum">0</b><div class="bar"><i id="aBar"></i></div></div>
+      <div>경계심 <b id="wNum">70</b><div class="bar"><i id="wBar"></i></div></div>
+      <div class="info"><span id="clock"></span><span id="churu"></span></div>
+    </div>
+    <svg class="claw" id="claw" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g fill="#e8503a"><path d="M22 8Q42 45 38 88Q34 48 22 8"/><path d="M42 5Q62 45 56 94Q53 48 42 5"/><path d="M62 8Q80 45 74 86Q72 46 62 8"/></g></svg>
+    <div class="pop" id="pop"></div>
+    <div class="cover" id="cover">
+      <h1 id="cTitle">골목의 냥아치</h1>
+      <p id="cText">매일 밤 골목에 나타나는 수상한 길고양이. 집사가 되려면 녀석의 심리전을 통과해야 한다.</p>
+      <p class="sub" id="cSub">STAGE 1. 골목대장 치즈 · 난이도 ★★☆☆☆</p>
+    </div>
+  </div>
+  <div class="panel" id="menu">
+    <button class="main" id="start" type="button">골목으로 들어가기</button>
+    <div class="row"><button id="g1" type="button">공략집</button><button id="snd" type="button">소리 켬</button></div>
+    <footer><span>기획·이미지 러브선 · <span id="found"></span></span><a href="../../shelter/#play">AI 쉼터로</a></footer>
+  </div>
+  <div class="panel" id="play" hidden>
+    <div class="time"><i id="time"></i></div>
+    <p id="say" aria-live="polite"></p>
+    <div class="acts" id="acts"></div>
+    <button id="g2" type="button">공략집 보기 (시간 멈춤)</button>
+  </div>
+</div>
+<dialog id="guide" aria-labelledby="gT">
+  <h2 id="gT">골목대장 치즈 공략집</h2>
+  <p>거만하고 의심 많지만 은근한 관심쟁이. 약점은 참치맛 츄르와 무관심.</p>
+  <h3>이럴 땐 이렇게</h3>
+  <table><tbody>
+    <tr><td>눈을 가늘게 뜬다</td><td>천천히 눈 깜빡이기</td></tr>
+    <tr><td>꼬리를 세차게 흔든다</td><td>가만히 기다리기</td></tr>
+    <tr><td>고개를 돌리고 외면한다</td><td>휴대폰 보기</td></tr>
+    <tr><td>코를 벌름거린다</td><td>츄르 꺼내기</td></tr>
+    <tr><td>배를 보여준다 (함정)</td><td>가만히 기다리기</td></tr>
+    <tr><td>슬쩍 다가온다</td><td>손등 내밀기</td></tr>
+    <tr><td>다리에 몸을 비빈다</td><td>가만히 기다리기</td></tr>
+  </tbody></table>
+  <h3>냥아치 특수 패턴</h3>
+  <ul>
+    <li>가짜 애교: 귀엽게 울 때 쓰다듬으면 솜방망이. 호감도 -20</li>
+    <li>먹튀: 호감도 40 미만에 츄르를 꺼내면 물고 튄다.</li>
+    <li>역밀당: 휴대폰을 연속 두 번 보면 직접 다가온다. 세 번이면 삐져서 떠난다.</li>
+    <li>쓰다듬기는 호감도 80부터, 몸을 비빌 때만 허락한다.</li>
+    <li>망설이다 시간이 다 되면 가만히 기다린 것으로 친다.</li>
+  </ul>
+  <h3>승부</h3>
+  <p>열두 번 안에 호감도 100을 채우면 완전 승리. 경계심이 100이 되면 바로 끝난다. 츄르를 아끼면 좋은 일이 있을지도.</p>
+  <button class="main" id="gX" type="button">알겠어, 닫기</button>
+</dialog>
+<script src="art.js"></script>
+<script>
+const $ = i => document.getElementById(i);
+const TURNS = 12, LIMIT = 10;
+const SND = { meow: '../../assets/sounds/cat-meow.mp3', purr: '../../assets/sounds/cat-purr.mp3' };
+
+/* ---------- 게임 내용 ---------- */
+const ACT = { blink: '천천히 눈 깜빡이기', wait: '가만히 기다리기', phone: '휴대폰 보기', churu: '츄르 꺼내기', hand: '손등 내밀기', pet: '쓰다듬기' };
+// ok: 정답 행동, a: 호감도 [최소, 최대], w: 나올 확률의 무게, good: 맞혔을 때 반응
+const MOVE = {
+  squint: { ok: 'blink', a: [0, 101], w: 3, say: ['치즈가 눈을 가늘게 뜨고 바라본다.', '눈이 스르르 가늘어진다. 시비인가, 인사인가.'], good: '치즈도 천천히 눈을 감았다 뜬다. 방금 인사한 거다.' },
+  tail:   { ok: 'wait',  a: [0, 101], w: 3, say: ['꼬리를 세차게 흔든다. 강아지랑은 뜻이 다르다.', '꼬리가 바닥을 탁, 탁 친다.'], good: '가만히 있었더니 꼬리가 멈췄다. 눈치는 있네, 하는 표정.' },
+  away:   { ok: 'phone', a: [0, 101], w: 3, say: ['고개를 홱 돌리고 외면한다.', '너 같은 건 모른다는 듯 딴 데를 본다.'], good: '휴대폰을 봤더니 이쪽을 힐끔거린다. 왜 안 봐?' },
+  belly:  { ok: 'wait',  a: [15, 101], w: 2, say: ['벌러덩. 말랑한 배를 보여준다.', '배를 까고 누웠다. 만져도 된다고는 안 했다.'], good: '함정을 간파했다. 치즈가 머쓱하게 일어난다.' },
+  fake:   { ok: 'wait',  a: [0, 75], w: 2, say: ['"냐아앙~♡" 갑자기 목소리가 귀여워졌다.', '고개를 갸웃하며 세상 귀엽게 운다. 수상하다.'], good: '애교에 안 넘어갔다. 치즈가 정색한다. "쳇."' },
+  beg:    { ok: 'wait',  a: [0, 40], w: 1.5, say: ['코를 벌름거리며 주머니를 노린다. 눈빛이 먹고 튈 상이다.'], good: '주머니를 지켰다. 치즈가 입맛만 다신다.' },
+  nose:   { ok: 'churu', a: [40, 101], w: 5, say: ['코를 벌름거린다. 참치 냄새를 맡은 듯하다.', '코가 벌름벌름. 주머니에서 눈을 못 뗀다.'], good: '챱챱챱. 참치맛 츄르에 눈이 풀렸다.' },
+  near:   { ok: 'hand',  a: [25, 101], w: 2.5, say: ['슬쩍 다가온다. 우연인 척한다.', '한 걸음, 두 걸음. 어느새 코앞이다.'], good: '손등 냄새를 킁킁. 일단 합격이라고 한다.' },
+  rub:    { ok: 'wait',  a: [55, 101], w: 3, say: ['다리에 몸을 비빈다. 바지가 털바지가 됐다.', '이마로 정강이를 꾹 민다.'], good: '기다려 줬더니 한 번 더 비빈다. 골골골.' }
+};
+const BAD = {
+  blink: '정성껏 깜빡였지만 치즈는 "눈에 뭐 들어갔냐"는 표정이다.',
+  wait: '가만히 있었더니 정말 아무 일도 없었다. 치즈가 하품한다.',
+  phone: '휴대폰을 봤다. 무시당한 치즈의 미간이 좁아진다.',
+  hand: '불쑥 내민 손에 치즈가 움찔 물러난다.',
+  pet: '손대는 순간 솜방망이가 날아왔다. 퍽!'
+};
+const END = {
+  hidden: ['부양가족이 6명 늘었습니다', '다음 날 골목 입구. 치즈가 새끼 고양이 다섯 마리와 함께 기다리고 있다. 축하합니다.', '히든 엔딩 · 츄르 없이 호감도 100'],
+  lap: ['무릎 위에서 잠들다', '치즈가 무릎에 올라와 골골거리다 잠들었다. 이제 다리에 쥐가 나도 일어날 수 없다.', '호감도 100 달성'],
+  butler: ['집사로 인정받다', '치즈가 앞장서 걷다 뒤를 돌아본다. "뭐 해, 집사. 집에 가야지."', '호감도 80 이상'],
+  diner: ['단골 급식소로 인정받다', '"내일도 이 시간." 치즈는 예약만 남기고 사라졌다. 집사는 아니고 식당이다.', '호감도 50 이상'],
+  steal: ['먹튀당하다', '치즈는 챙길 것만 챙겨 골목 끝으로 사라졌다. 남은 건 바지에 붙은 털 세 가닥.', '호감도 50 미만'],
+  hiss: ['하악! GAME OVER', '경계심이 폭발했다. 오늘 밤 이 골목은 출입 금지다.', '경계심 100'],
+  sulk: ['치즈가 삐졌다', '세 번이나 무시하다니. 치즈는 뒤도 안 돌아보고 떠났다. 사실 두 번 돌아봤다.', '휴대폰 연속 세 번']
+};
+
+/* ---------- 상태 ---------- */
+let S = null, left = LIMIT, live = false, sound = true, timer = 0, found = [];
+try { found = JSON.parse(localStorage.getItem('alleycat.ends') || '[]').filter(k => END[k]); sound = localStorage.getItem('alleycat.snd') !== '0'; } catch (e) { found = []; }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = v => Math.max(0, Math.min(100, v));
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+
+const audio = {};
+for (const k in SND) { audio[k] = new Audio(SND[k]); audio[k].preload = 'auto'; audio[k].volume = .5; }
+function play(k) { if (sound) { audio[k].currentTime = 0; audio[k].play().catch(() => {}); } }
+
+function showMenu() { $('found').textContent = `엔딩 ${found.length}/${Object.keys(END).length}`; $('snd').textContent = sound ? '소리 켬' : '소리 끔'; }
+function hud() {
+  $('aNum').textContent = S.a; $('wNum').textContent = S.w;
+  $('aBar').style.width = S.a + '%'; $('wBar').style.width = S.w + '%';
+  $('clock').textContent = `${Math.min(S.turn, TURNS)}/${TURNS}번째 눈치`;
+  $('churu').textContent = `츄르 ${S.churu}개`;
+}
+function pop(t) { const p = $('pop'); p.textContent = t; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
+function lock(v) { for (const b of $('acts').children) b.disabled = v || (b.dataset.a === 'churu' && S.churu < 1); }
+
+function begin() {
+  S = { a: 0, w: 70, churu: 3, used: 0, turn: 0, phone: 0, streak: 0, last: '' };
+  enter(); next();
+}
+function enter() { $('cover').hidden = $('menu').hidden = true; $('play').hidden = $('hud').hidden = false; }
+function next() {
+  S.turn++;
+  if (S.turn > TURNS) return end(S.a >= 80 ? 'butler' : S.a >= 50 ? 'diner' : 'steal');
+  let k;
+  if (S.phone === 2) k = 'near';                       // 역밀당: 두 번 무시하면 직접 온다
+  else {
+    const c = Object.keys(MOVE).filter(m => m !== S.last && S.a >= MOVE[m].a[0] && S.a < MOVE[m].a[1]);
+    let r = Math.random() * c.reduce((s, m) => s + MOVE[m].w, 0);
+    k = c.find(m => (r -= MOVE[m].w) < 0) || c[0];
+  }
+  show(k);
+}
+function show(k) {
+  S.last = k; pose(k); hud();
+  $('say').textContent = S.phone === 2 ? '두 번 무시했더니 치즈가 직접 다가온다. 역밀당 성공?' : pick(MOVE[k].say);
+  if (k === 'fake') play('meow');
+  if (k === 'rub') play('purr');
+  left = LIMIT; live = true; lock(false);
+}
+function act(x, slow) {
+  if (!live) return;
+  live = false; lock(true);
+  const m = MOVE[S.last], k = S.last;
+  let da = 0, dw = 0, t = '', p = '';
+  S.phone = x === 'phone' ? S.phone + 1 : 0;
+  if (S.phone >= 3) { pose('leave'); $('say').textContent = '또 휴대폰을 봤다. 치즈가 벌떡 일어난다.'; return later(() => end('sulk')); }
+  if (x === 'churu') {
+    S.churu--; S.used++;
+    if (S.a < 40) { t = '먹튀! 츄르를 낚아채더니 저만치 튀었다가 빈 입으로 돌아왔다.'; p = 'steal'; S.streak = 0; }
+    else if (k === 'nose') { da = 15; dw = -10; t = m.good; p = 'eat'; S.streak++; }
+    else { da = 5; dw = -5; t = '지금 달라곤 안 했지만 주면 먹는다. 챱챱.'; p = 'eat'; S.streak = 0; }
+  } else if (x === 'pet' && k === 'rub' && S.a >= 80) {
+    da = 12; dw = -8; t = '드디어 쓰다듬기 허락! 이마가 따끈따끈하다.'; p = 'happy'; play('purr'); S.streak++;
+  } else if (x === 'pet') {
+    da = k === 'fake' ? -20 : -8; dw = k === 'fake' ? 15 : 12;
+    t = k === 'fake' ? '애교는 미끼였다. 솜방망이 작렬!' : k === 'belly' ? '배는 함정이다. 네 발이 동시에 날아왔다!' : BAD.pet;
+    p = 'swat'; S.streak = 0; claw();
+  } else if (x === m.ok) {
+    da = 10; dw = -6; S.streak++; t = m.good; p = k === 'fake' || k === 'beg' ? 'idle' : 'happy';
+    if (S.streak >= 3) { da += 3; t += ` (연속 ${S.streak}번, 호감도 +3)`; }
+  } else if (k === 'nose' && x === 'wait') {
+    da = 3; t = '츄르를 아꼈다. 치즈가 실망했지만 옆에 있어 주긴 한다.'; p = 'idle';
+  } else {
+    da = x === 'phone' ? 0 : -5; dw = x === 'phone' ? 5 : 10; t = BAD[x]; p = 'annoy'; S.streak = 0;
+  }
+  S.a = clamp(S.a + da); S.w = clamp(S.w + dw);
+  pose(p); hud();
+  $('say').textContent = (slow ? '망설이는 사이 시간이 지났다. ' : '') + t;
+  pop(p === 'steal' ? '츄르 -1' : da ? `호감도 ${da > 0 ? '+' : ''}${da}` : dw > 0 ? `경계심 +${dw}` : '');
+  later(() => S.w >= 100 ? end('hiss') : S.a >= 100 ? end(S.used ? 'lap' : 'hidden') : next());
+}
+function later(f) { clearTimeout(timer); timer = setTimeout(f, 2300); }
+function claw() { const c = $('claw'); c.classList.remove('go'); void c.getBoundingClientRect(); c.classList.add('go'); play('meow'); }
+function end(k) {
+  live = false; pose('end_' + k); S = null;
+  const fresh = !found.includes(k);
+  if (fresh) { found.push(k); try { localStorage.setItem('alleycat.ends', JSON.stringify(found)); } catch (e) {} }
+  $('cTitle').textContent = END[k][0]; $('cText').textContent = END[k][1];
+  $('cSub').textContent = END[k][2] + (fresh ? ' · 새 엔딩 발견!' : '');
+  $('cover').hidden = $('menu').hidden = false; $('play').hidden = $('hud').hidden = true;
+  $('start').textContent = '다시 도전하기'; showMenu(); $('start').focus({ preventScroll: true });
+  if (k === 'lap' || k === 'hidden' || k === 'butler') play('purr'); else if (k === 'hiss') play('meow');
+}
+
+$('acts').innerHTML = Object.entries(ACT).map(([k, v]) => `<button type="button" id="act-${k}" data-a="${k}">${v}</button>`).join('');
+$('acts').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) act(b.dataset.a); };
+$('start').onclick = begin;
+$('g1').onclick = $('g2').onclick = () => $('guide').showModal();
+$('gX').onclick = () => $('guide').close();
+$('snd').onclick = () => { sound = !sound; if (!sound) for (const k in audio) audio[k].pause(); try { localStorage.setItem('alleycat.snd', sound ? '1' : '0'); } catch (e) {} showMenu(); };
+
+/* ---------- 치즈 움직이기: 사진 한 장을 부분부분 휘어서 표정을 만든다 ---------- */
+// x,y,s,r: 위치·크기·회전 / eye: 감기(+)·크게(-) / tail: 꼬리 / fx,fy: 얼굴 방향 / hr: 고개 / ear: 귀 / nose: 코 / hand: 츄르 손
+const BASE = { x: 0, y: 0, s: 1, r: 0, eye: 0, tail: 0, fx: 0, fy: 0, hr: 0, ear: 0, nose: 0, hand: 0, red: 0 };
+const cur = { ...BASE }; let mood = 'idle', since = 0;
+function pose(k) { mood = k; since = performance.now() / 1000; }
+function target(t, d) {
+  const o = { ...BASE }, sn = f => Math.sin(t * f), q = calm.matches ? .25 : 1;
+  o.tail = sn(1.3) * 8 * q;
+  if (t % 5 < .18) o.eye = 3.5;
+  switch (mood) {
+    case 'squint': o.eye = 1.6 + sn(1.5) * .9; o.hr = .03; break;
+    case 'tail': o.tail = sn(13) * 42 * q; o.ear = .25; break;
+    case 'away': o.fx = 75; o.fy = -22; o.hr = .3; o.x = 45; o.eye = 3; o.ear = .1; break;
+    case 'nose': case 'beg': o.nose = sn(22) * 7; o.s = 1.06; o.y = 18; o.fy = 10; if (mood === 'beg') { o.fx = sn(2.2) * 30; o.eye = .8; } break;
+    case 'belly': o.r = 2.25; o.s = .8; o.x = -45; o.y = 50 + sn(3) * 5 * q; o.hr = sn(3) * .12; o.eye = -.3; break;
+    case 'fake': o.eye = -.48; o.hr = sn(3.2) * .2; o.s = 1.05; o.tail = sn(5) * 22 * q; break;
+    case 'near': o.s = 1.24; o.y = 95 + Math.abs(sn(5)) * -10 * q; o.eye = -.15; break;
+    case 'rub': o.s = 1.36; o.y = 170; o.x = sn(2.4) * 85 * q; o.r = sn(2.4) * .09; o.hr = sn(2.4) * .16; o.eye = 3.2; break;
+    case 'happy': o.eye = 3.4; o.s = 1.04; o.hr = sn(2) * .06; break;
+    case 'eat': o.hand = 1; o.eye = 3; o.nose = sn(16) * 9; o.s = 1.08; o.x = 40; o.hr = .12; o.fx = 20; break;
+    case 'annoy': o.eye = 1.1; o.ear = .5; o.tail = sn(11) * 30 * q; o.x = -20; break;
+    case 'swat': o.s = 1.3; o.y = 110; o.x = d < .5 ? sn(60) * 16 * q : 0; o.ear = .8; o.eye = -.35; o.red = d < .5 ? .35 : 0; break;
+    case 'steal': o.hand = d < .5 ? 1 : 0; o.x = d < .5 ? 60 : d < 1.5 ? -1300 : 0; break;
+    case 'leave': case 'end_sulk': case 'end_steal': case 'end_diner': o.x = -1500; break;
+    case 'end_hiss': o.s = 1.45; o.y = 200; o.ear = .9; o.eye = -.45; o.x = sn(45) * 5 * q; o.red = .4; break;
+    case 'end_lap': o.s = 1.5; o.y = 130; o.eye = 3.8; o.hr = .12 + sn(1.2) * .02; break;
+    case 'end_butler': o.s = 1.15; o.y = 20; o.eye = 1.6 + sn(1.2); break;
+    case 'end_hidden': o.s = .82; o.y = -85; break;
+  }
+  return o;
+}
+const VS = `attribute vec2 p;uniform vec2 view,cam,pos,size,piv;uniform vec3 tr;uniform float zoom;varying vec2 v;
+void main(){v=p*size;vec2 q=(v-piv)*tr.x;float c=cos(tr.y),s=sin(tr.y);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)+pos+piv;
+q=(q-cam)*zoom/view*2.;gl_Position=vec4(q.x,-q.y,0,1);}`;
+const FS = `precision highp float;varying vec2 v;uniform sampler2D tx;uniform vec2 size,face;uniform float kind,eye,tail,hr,ear,nose,breath,red;
+float g(vec2 d,float r){return exp(-dot(d,d)/(r*r));}
+vec2 rot(vec2 d,float a){float c=cos(a),s=sin(a);return vec2(d.x*c-d.y*s,d.x*s+d.y*c);}
+vec2 lid(vec2 q,vec2 e,float a){vec2 d=rot(q-e,a);d.y*=1.+min(eye,0.)*exp(-d.x*d.x/1400.-d.y*d.y/500.);return e+rot(d,-a);}
+vec4 shut(vec4 c,vec2 q,vec2 e,float a){                 // 눈꺼풀: 눈 위쪽 털을 끌어내려 덮는다
+ float k=clamp(eye/3.,0.,1.);vec2 d=rot(q-e,a);float x=d.x/33.,edge=mix(-19.,9.,k)*(1.-x*x)+2.;
+ float in_=(1.-smoothstep(.72,1.,length(vec2(x,d.y/21.))))*(1.-smoothstep(edge-2.,edge+1.,d.y))*smoothstep(0.,.12,k);
+ c=mix(c,texture2D(tx,(e+rot(d-vec2(0,24),-a))/size),in_);
+ float ln=(1.-smoothstep(1.,3.2,abs(d.y-edge)))*(1.-smoothstep(.6,.85,abs(x)))*smoothstep(.1,.4,k);
+ c.rgb*=1.-.75*ln;return c;}
+void main(){
+ if(kind>1.5){vec2 d=(v/size-.5)*2.;gl_FragColor=vec4(0,0,0,.5*smoothstep(1.,.2,length(d)));return;}
+ vec2 q=v;
+ if(kind>.5){
+  q.x-=(q.x-380.)*breath*g(q-vec2(380,560),230.);
+  q.y-=tail*(1.-smoothstep(40.,150.,distance(q,vec2(120,745))));
+  float h=1.-smoothstep(230.,390.,q.y);q=vec2(390,330)+rot(q-vec2(390,330),-hr*h);
+  q-=face*g(q-vec2(400,205),105.);
+  vec2 a=vec2(290,170),b=vec2(432,112);
+  q=mix(q,a+rot(q-a,ear*.7),g(q-vec2(245,140),62.));
+  q=mix(q,b+rot(q-b,-ear*.7),g(q-vec2(436,62),55.));
+  q=lid(q,vec2(353,204),.12);q=lid(q,vec2(446,171),.5);
+  q-=vec2(0,nose)*g(q-vec2(420,218),30.);
+ }
+ vec2 u=q/size;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)discard;
+ vec4 c=texture2D(tx,u);if(kind>.5&&eye>0.){c=shut(c,q,vec2(353,204),.12);c=shut(c,q,vec2(446,171),.5);}c.rgb=mix(c.rgb,vec3(.75,.08,.04)*c.a,red);gl_FragColor=c;}`;
+const cv = $('cv'), gl = cv.getContext('webgl', { alpha: false, antialias: true });
+const U = {}, T = {}; let draw = () => {};
+const load = k => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = ART[k]; });
+function flat(imgs) {                                   // WebGL이 없는 기기: 휘기 없이 위치·크기만 그린다
+  const c = cv.getContext('2d'); if (!c) return;
+  draw = (z, cx, cy) => {
+    c.setTransform(1, 0, 0, 1, cv.width / 2, cv.height / 2); c.scale(z, z); c.translate(-cx, -cy); c.drawImage(imgs.bg, 0, 0);
+    herd().forEach(([x, y, s]) => { c.save(); c.translate(820 + x, 560 + y); c.rotate(cur.r); c.scale(s, s); c.drawImage(imgs.cat, -380, -560); c.restore(); });
+    if (cur.hand > .02) c.drawImage(imgs.hand, 1060 + (1 - cur.hand) * 700, 440);
+  };
+}
+function herd() {
+  const l = [[cur.x, cur.y + 28, cur.s * .9]];
+  if (mood === 'end_hidden') [[-275, 40, .3], [-165, 105, .27], [-10, 135, .32], [140, 108, .28], [235, 45, .3]].forEach(k => l.push(k));
+  return l;
+}
+function setup(imgs) {
+  const pr = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); gl.attachShader(pr, o); }
+  gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); gl.useProgram(pr); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  for (const n of 'view cam pos size piv tr zoom face kind eye tail hr ear nose breath red'.split(' ')) U[n] = gl.getUniformLocation(pr, n);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  for (const k in imgs) {
+    T[k] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imgs[k]);
+    for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+  }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const quad = (kind, tex, x, y, w, h, px, py, s, r) => {
+    gl.uniform1f(U.kind, kind); gl.bindTexture(gl.TEXTURE_2D, T[tex]); gl.uniform2f(U.pos, x, y); gl.uniform2f(U.size, w, h);
+    gl.uniform2f(U.piv, px, py); gl.uniform3f(U.tr, s, r, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  draw = (z, cx, cy, t) => {
+    gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.view, cv.width, cv.height); gl.uniform2f(U.cam, cx, cy); gl.uniform1f(U.zoom, z);
+    gl.uniform1f(U.red, cur.red); quad(0, 'bg', 0, 0, 1672, 941, 0, 0, 1, 0);
+    gl.uniform1f(U.red, 0); gl.uniform2f(U.face, cur.fx, cur.fy);
+    for (const n of ['eye', 'tail', 'hr', 'ear', 'nose']) gl.uniform1f(U[n], cur[n]);
+    herd().forEach(([x, y, s], i) => {
+      gl.uniform1f(U.breath, Math.sin(t * 2 + i) * .018);
+      const foot = Math.abs(cur.r) > 1 ? 790 : 560 + y + 265 * s;
+      quad(2, 'cat', 820 + x - 290 * s, foot - 45 * s, 580 * s, 90 * s, 0, 0, 1, 0);
+      quad(1, 'cat', 440 + x, y, 685, 941, 380, 560, s, cur.r);
+    });
+    if (cur.hand > .02) quad(0, 'hand', 1060 + (1 - cur.hand) * 700, 440, 572, 491, 0, 0, 1, 0);
+  };
+}
+let before = 0;
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const t = ms / 1000, dt = Math.min(.1, t - before); before = t;
+  if (live && !$('guide').open) { left -= dt; $('time').style.transform = `scaleX(${Math.max(0, left / LIMIT)})`; if (left <= 0) act('wait', true); }
+  const g = target(t, t - since), k = 1 - Math.exp(-dt * 11);
+  for (const n in cur) cur[n] += (g[n] - cur[n]) * k;
+  const d = Math.min(2, devicePixelRatio || 1), W = Math.round(cv.clientWidth * d), H = Math.round(cv.clientHeight * d);
+  if (!W || !H) return;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  // 치즈가 항상 다 보이도록 맞춘다. 손이 나오면 화면이 오른쪽으로 살짝 간다.
+  const z = Math.max(H / 941, W / 1100), menu = !$('cover').hidden;
+  const hw = W / 2 / z, hh = H / 2 / z, cx = Math.max(hw, Math.min(1672 - hw, 785 + cur.hand * 170));
+  draw(z, cx, Math.max(hh, Math.min(941 - hh, menu ? 400 : 450)), t);
+}
+Promise.all(['bg', 'cat', 'hand'].map(load)).then(([bg, cat, hand]) => {
+  const imgs = { bg, cat, hand };
+  if (gl) setup(imgs); else flat(imgs);
+  requestAnimationFrame(frame);
+});
+showMenu();
+// 페이지가 새 버전으로 바뀌어도 하던 판을 이어서 한다
+const hot = window.claude && window.claude.hot;
+if (hot) { hot.snapshot(() => ({ S })); hot.ready(d => { if (d && d.S && MOVE[d.S.last]) { S = d.S; enter(); if (S.w >= 100) end('hiss'); else if (S.a >= 100) end(S.used ? 'lap' : 'hidden'); else show(S.last); } }); }
+</script>
+</body>
+</html>
