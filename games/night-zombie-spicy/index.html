@@ -42,6 +42,8 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
   background:radial-gradient(ellipse 86% 74% at 50% 50%, rgba(120,0,0,0) 38%, rgba(150,8,6,.34) 78%, rgba(90,0,0,.62) 100%);}
 #fxFlash{position:absolute; inset:0; pointer-events:none; opacity:0;
   background:radial-gradient(ellipse 60% 46% at 56% 58%, rgba(255,214,140,.55) 0%, rgba(255,170,70,.22) 38%, rgba(255,140,40,0) 72%);}
+#fxZap{position:absolute; inset:0; pointer-events:none; opacity:0;
+  background:radial-gradient(ellipse 74% 62% at 60% 62%, rgba(200,245,255,.55) 0%, rgba(90,185,255,.26) 38%, rgba(40,110,255,0) 74%);}
 #fxDark{position:absolute; inset:0; pointer-events:none; opacity:0; background:#020403; transition:opacity .4s;}
 #fxWhite{position:absolute; inset:0; pointer-events:none; opacity:0; background:#e8f0e2; transition:opacity .45s;}
 #fxGrain{position:absolute; inset:-40px; pointer-events:none; opacity:.11; mix-blend-mode:overlay; background-repeat:repeat; background-size:128px 128px;}
@@ -282,6 +284,7 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
   <div id="fxLow"></div>
   <div id="fxHurt"></div>
   <div id="fxFlash"></div>
+  <div id="fxZap"></div>
   <canvas id="fx"></canvas>
   <div id="fxGrain"></div>
   <div id="fxDark"></div>
@@ -328,6 +331,7 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
         <span class="wslot" id="slotShotgun" data-w="shotgun"><b>샷건</b><em>빨래방 안쪽</em></span>
         <span class="wslot hide" id="slotExt" data-w="extinguisher"><b>소화기</b><i class="cnt"></i></span>
         <span class="wslot hide" id="slotBoom" data-w="boomerang"><b>부메랑</b><i class="cnt"></i></span>
+        <span class="wslot" id="slotTaser" data-w="taser"><b>전기충격기</b><i class="cnt"></i><em>야식집</em></span>
         <span class="wslot hide" id="slotGren" data-w="grenade"><b>수류탄</b><i class="cnt"></i></span>
       </div>
       <div id="keyChips">
@@ -351,7 +355,7 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
     <div class="tInner" id="tTop">
       <div id="tTime">AM 02:00 · 밤골목</div>
       <h1 id="tTitle">새벽 2시<br><em>야간 좀비 탈출</em></h1>
-      <div id="tSub">24시 야식집, 마지막 <b>손님</b>의 얼굴이 무너져 내린다.<br>이지·노멀은 비상 나이프로, <b>하드·익스</b>는 9mm 권총으로 시작 — <b>소화기·부메랑·수류탄</b>과 <b>갇힌 강아지</b>, 대피소를 막아선 <b>보스</b>까지!</div>
+      <div id="tSub">24시 야식집, 마지막 <b>손님</b>의 얼굴이 무너져 내린다.<br>이지·노멀은 비상 나이프로, <b>하드·익스</b>는 9mm 권총으로 시작 — <b>소화기·부메랑·전기충격기·수류탄</b>과 <b>갇힌 강아지</b>, 대피소를 막아선 <b>보스</b>까지!</div>
     </div>
     <div class="tInner" id="tMid">
       <div id="diffWrap">
@@ -377,7 +381,7 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
         </button>
       </div>
       <button id="btnStart">탈출 시작</button>
-      <div id="tHelp"><b>왼쪽 조이스틱</b> 이동(끝까지 밀면 달리기) · <b>오른쪽 드래그</b> 조준<br><b>발사</b> 사격·분사 · <b>재장전</b> · <b>무기</b> 교체(왼쪽 무기 칸을 탭해도 전환) · <b>사용</b> 줍기·문·구조<br>식칼·쇠파이프(근접) · 소화기(분사 밀치기) · 부메랑(맞히고 회수) · 수류탄(범위 폭발) — 갇힌 강아지를 구조하면 <b>보너스</b>!<br>PC: WASD·방향키 · 마우스 클릭/Space 발사 · R 재장전 · 1~8·Q/Tab 무기 · F 부메랑 · G 수류탄 · E 사용 · Shift 달리기 · Esc 일시정지</div>
+      <div id="tHelp"><b>왼쪽 조이스틱</b> 이동(끝까지 밀면 달리기) · <b>오른쪽 드래그</b> 조준<br><b>발사</b> 사격·분사 · <b>재장전</b> · <b>무기</b> 교체(왼쪽 무기 칸을 탭해도 전환) · <b>사용</b> 줍기·문·구조<br>식칼·쇠파이프(근접) · 전기충격기(찌릿! 감전 스턴 2.3초·자동 충전) · 소화기(분사 밀치기) · 부메랑(맞히고 회수) · 수류탄(범위 폭발) — 갇힌 강아지를 구조하면 <b>보너스</b>!<br>PC: WASD·방향키 · 마우스 클릭/Space 발사 · R 재장전 · 1~9·Q/Tab 무기 · F 부메랑 · G 수류탄 · E 사용 · Shift 달리기 · Esc 일시정지</div>
       <div id="tFoot">
         <button class="tMini" id="tSound"><i></i>소리 켜짐</button>
       </div>
@@ -437,7 +441,7 @@ function fmtTime(s){ s = Math.max(0, s | 0); const m = (s / 60) | 0, r = s % 60;
 const el = {
   stage: $('stage'), view: $('view'), fx: $('fx'),
   vig: $('fxVig'), hurt: $('fxHurt'), low: $('fxLow'), dark: $('fxDark'), white: $('fxWhite'),
-  flash: $('fxFlash'), red: $('fxRed'), grain: $('fxGrain'),
+  flash: $('fxFlash'), zap: $('fxZap'), red: $('fxRed'), grain: $('fxGrain'),
   subtitle: $('subtitle'), banner: $('banner'), banK: $('banK'), banT: $('banT'), toast: $('toast'),
   introSkip: $('introSkip'), hud: $('hud'),
   hpNum: $('hpNum'), hpFill: $('hpFill'), stFill: $('stFill'),
@@ -446,7 +450,7 @@ const el = {
   btnSound: $('btnSound'), btnPause: $('btnPause'),
   wpNameT: $('wpNameT'), wpIco: $('wpIco'), ammoNow: $('ammoNow'), ammoRes: $('ammoRes'), ammoTag: $('ammoTag'), wpSubFill: $('wpSubFill'),
   chipKey: $('chipKey'), chipCode: $('chipCode'), chipDog: $('chipDog'), chipDogT: $('chipDogT'),
-  slotKnife: $('slotKnife'), slotCleaver: $('slotCleaver'), slotPipe: $('slotPipe'), slotExt: $('slotExt'), slotBoom: $('slotBoom'), slotGren: $('slotGren'),
+  slotKnife: $('slotKnife'), slotCleaver: $('slotCleaver'), slotPipe: $('slotPipe'), slotExt: $('slotExt'), slotBoom: $('slotBoom'), slotTaser: $('slotTaser'), slotGren: $('slotGren'),
   bossBar: $('bossBar'), bossName: $('bossName'), bossHpFill: $('bossHpFill'), endBadge: $('endBadge'),
   joy: $('joy'), joyKnob: $('joyKnob'), xhair: $('xhair'),
   btnUse: $('btnUse'), btnFire: $('btnFire'), btnReload: $('btnReload'), btnSwap: $('btnSwap'), useTip: $('useTip'),
@@ -489,7 +493,7 @@ let lastTs = 0, gameNow = 0, dtGlobal = 0.016;
 let diffKey = 'easy';
 let introT = 0, introStep = 0, endT = 0, titleT = 0;
 let shake = 0, hurtT = 0, hitstop = 0;
-let flashDark = 0, flashWhite = 0, muzzlePulse = 0, flashScreen = 0, crossBloom = 0, crossHeadT = 0, redPulse = 0;
+let flashDark = 0, flashWhite = 0, muzzlePulse = 0, flashScreen = 0, crossBloom = 0, crossHeadT = 0, redPulse = 0, zapFlash = 0;
 let camSway = 0, camRecoil = 0;
 
 const CAM = { x: PLAYER_START.x, y: PLAYER_START.y, a: PLAYER_START.a, eye: EYE0, bob: 0, bobT: 0, shakeX: 0, shakeY: 0, fov: 58 };
@@ -498,6 +502,7 @@ const G = {
   diff: 'easy', maxHp: 100, hp: 100, st: 1, exhausted: false,
   cur: 'knife', hasPistol: false, hasShotgun: false, breakerOn: false,
   hasCleaver: false, hasPipe: false, hasExt: false, hasBoomerang: false,
+  hasTaser: false, taserCharge: 0, taserT: 0, taserRechargeDelay: 0,
   grenades: 0, extPressure: 0, extMax: 100, startPistol: false, startGrenade: 0,
   ammo: { pistol: { mag: 0, res: 0 }, shotgun: { mag: 0, res: 0 } },
   cd: 0, fireLock: 0, reload: null, swapT: 0, dryT: 0,
@@ -1658,12 +1663,91 @@ function drawZombieCorpse(cv, variant){
   c.fillStyle = '#6c0e0e'; c.fillRect(119, 46, 2, 9); c.fillRect(126, 45, 2, 7);
 }
 
+/* 전기충격기 감전 순간 — 만화식 '뼈 번쩍(X-ray)' 프레임 */
+function zapBone(c, pathFn, w){
+  c.beginPath(); pathFn(c);
+  c.strokeStyle = '#06283c'; c.lineWidth = w + 2.6; c.lineCap = 'round'; c.lineJoin = 'round'; c.shadowBlur = 0; c.stroke();
+  c.strokeStyle = '#eafcff'; c.lineWidth = w; c.shadowColor = '#5fd8ff'; c.shadowBlur = 8; c.stroke();
+  c.shadowBlur = 0;
+}
+function zapZig(c, x, y, s, col){
+  c.strokeStyle = col || '#fff27a'; c.lineWidth = 1.7; c.lineJoin = 'round'; c.shadowColor = col || '#fff27a'; c.shadowBlur = 5;
+  c.beginPath(); c.moveTo(x, y); c.lineTo(x + 5 * s, y + 5); c.lineTo(x - 1 * s, y + 7); c.lineTo(x + 4 * s, y + 13); c.stroke();
+  c.shadowBlur = 0;
+}
+function drawZombieZap(cv, variant){
+  drawZombieFrame(cv, variant, 'stun');
+  const c = cv.getContext('2d');
+  c.save();
+  c.translate(48, 158); c.rotate(-0.22); c.translate(-48, -158);
+  // 몸 전체를 푸른 감전빛으로 물들여 X-ray 느낌
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = 'rgba(96,214,255,.52)'; c.fillRect(-60, -80, 220, 320);
+  c.globalCompositeOperation = 'source-over';
+  // 뼈대
+  zapBone(c, g => { g.moveTo(48, 40); g.lineTo(48, 100); }, 3.4);                          // 척추
+  zapBone(c, g => { g.moveTo(33, 54); g.lineTo(63, 54); }, 3.0);                          // 어깨뼈
+  for(const y of [60, 68, 76, 84]){
+    zapBone(c, g => { g.moveTo(48, y); g.quadraticCurveTo(64, y - 2, 61, y + 5); }, 2.4);
+    zapBone(c, g => { g.moveTo(48, y); g.quadraticCurveTo(32, y - 2, 35, y + 5); }, 2.4);
+  }
+  zapBone(c, g => { g.moveTo(33, 54); g.lineTo(18, 66); g.lineTo(9, 55); }, 2.8);        // 왼팔
+  zapBone(c, g => { g.moveTo(63, 54); g.lineTo(79, 62); g.lineTo(89, 51); }, 2.8);        // 오른팔
+  zapBone(c, g => { g.moveTo(48, 100); g.lineTo(39, 104); g.lineTo(39, 148); g.lineTo(33, 152); }, 3.2);   // 왼다리
+  zapBone(c, g => { g.moveTo(48, 100); g.lineTo(57, 104); g.lineTo(58, 148); g.lineTo(65, 152); }, 3.2);   // 오른다리
+  zapBone(c, g => { g.moveTo(37, 100); g.quadraticCurveTo(48, 110, 59, 100); }, 2.6);     // 골반
+  // 두개골 (머리와 같은 기울기)
+  c.save(); c.translate(48, 27); c.rotate(-0.44);
+  c.fillStyle = '#eafcff'; c.shadowColor = '#5fd8ff'; c.shadowBlur = 9;
+  c.beginPath(); c.ellipse(0, -2, 11.6, 12.6, 0, 0, TAU); c.fill(); c.shadowBlur = 0;
+  c.fillStyle = '#06283c';
+  c.beginPath(); c.ellipse(-4.6, -3, 3.1, 3.6, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(4.6, -3, 3.1, 3.6, 0, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(0, 2); c.lineTo(-1.9, 5); c.lineTo(1.9, 5); c.closePath(); c.fill();
+  c.fillRect(-5.2, 7.4, 1.5, 3.0); c.fillRect(-0.8, 7.4, 1.5, 3.0); c.fillRect(3.6, 7.4, 1.5, 3.0);
+  c.restore();
+  zapZig(c, 72, 16, 1); zapZig(c, 18, 62, -1); zapZig(c, 78, 98, 1);
+  c.restore();
+}
+function drawBossZap(cv){
+  const c = cv.getContext('2d');
+  c.save();
+  c.translate(64, 196); c.rotate(-0.24); c.translate(-64, -196);
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = 'rgba(96,214,255,.48)'; c.fillRect(-40, -40, 240, 300);
+  c.globalCompositeOperation = 'source-over';
+  zapBone(c, g => { g.moveTo(64, 58); g.lineTo(64, 124); }, 4.6);
+  zapBone(c, g => { g.moveTo(26, 72); g.lineTo(102, 72); }, 4.0);
+  for(const y of [82, 94, 106]){
+    zapBone(c, g => { g.moveTo(64, y); g.quadraticCurveTo(90, y - 3, 86, y + 7); }, 3.2);
+    zapBone(c, g => { g.moveTo(64, y); g.quadraticCurveTo(38, y - 3, 42, y + 7); }, 3.2);
+  }
+  zapBone(c, g => { g.moveTo(26, 76); g.lineTo(8, 46); }, 3.6);
+  zapBone(c, g => { g.moveTo(102, 76); g.lineTo(122, 46); }, 3.6);
+  zapBone(c, g => { g.moveTo(64, 124); g.lineTo(48, 132); g.lineTo(46, 188); }, 4.2);
+  zapBone(c, g => { g.moveTo(64, 124); g.lineTo(80, 132); g.lineTo(82, 188); }, 4.2);
+  zapBone(c, g => { g.moveTo(46, 124); g.quadraticCurveTo(64, 138, 82, 124); }, 3.2);
+  c.save(); c.translate(64, 42); c.rotate(-0.3);
+  c.fillStyle = '#eafcff'; c.shadowColor = '#5fd8ff'; c.shadowBlur = 10;
+  c.beginPath(); c.ellipse(0, -2, 15.5, 16.5, 0, 0, TAU); c.fill(); c.shadowBlur = 0;
+  c.fillStyle = '#06283c';
+  c.beginPath(); c.ellipse(-6.2, -4, 4.2, 4.8, 0, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(6.2, -4, 4.2, 4.8, 0, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(0, 2.5); c.lineTo(-2.6, 6.4); c.lineTo(2.6, 6.4); c.closePath(); c.fill();
+  c.fillRect(-6.8, 9.4, 2, 4); c.fillRect(-1, 9.4, 2, 4); c.fillRect(4.8, 9.4, 2, 4);
+  c.restore();
+  zapZig(c, 14, 24, 1.4); zapZig(c, 104, 112, 1.4); zapZig(c, 22, 140, 1.2);
+  c.restore();
+}
+
 function zombieTexSet(variant){
   const out = {};
   for(const m of ['human', 'human2', 'conv', 'conv2', 'walk0', 'walk1', 'run0', 'run1', 'attack', 'stun']){
     const cv = mkCanvas(ZW, ZH); drawZombieFrame(cv, variant, m);
     out[m] = texSprite(cv);
   }
+  const zc = mkCanvas(ZW, ZH); drawZombieZap(zc, variant);
+  out.zap = texSprite(zc);
   const cc = mkCanvas(168, 76); drawZombieCorpse(cc, variant);
   out.corpse = texSprite(cc);
   return out;
@@ -1819,6 +1903,36 @@ function drawWeaponArt(ctx, type, s){
       fillRR(ctx, 40, 26, 20, 12, 3, '#3c4440'); rr(ctx, 40, 26, 20, 12, 3); out(3);
       fillRR(ctx, 22, 20, 46, 8, 4, '#a6a9a0'); rr(ctx, 22, 20, 46, 8, 4); out(3);
       ctx.strokeStyle = '#c9a63a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(74, 20, 9, 0, TAU); ctx.stroke();
+      break;
+    }
+    case 'taser': {
+      // 전기충격기 (노란 몸통 + 손잡이 + 두 갈래 전극 스파크)
+      // 손잡이
+      ctx.beginPath(); ctx.moveTo(30, 50); ctx.lineTo(52, 50); ctx.lineTo(46, 88); ctx.lineTo(21, 86); ctx.closePath();
+      let tg = ctx.createLinearGradient(21, 50, 50, 88); tg.addColorStop(0, '#2e3335'); tg.addColorStop(1, '#111314');
+      ctx.fillStyle = tg; ctx.fill(); out(4);
+      ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1.4;
+      for(let i = 0; i < 4; i++){ ctx.beginPath(); ctx.moveTo(28 + i * 4, 58 + i * 7); ctx.lineTo(44 + i * 3, 56 + i * 7); ctx.stroke(); }
+      // 몸통 (노란 고무 케이스)
+      const bg = ctx.createLinearGradient(0, 24, 0, 54); bg.addColorStop(0, '#ffe066'); bg.addColorStop(0.5, '#e7b42a'); bg.addColorStop(1, '#9c7414');
+      fillRR(ctx, 14, 24, 62, 30, 8, bg); rr(ctx, 14, 24, 62, 30, 8); out(4);
+      ctx.fillStyle = 'rgba(24,26,26,.78)'; ctx.fillRect(16, 35, 58, 7);
+      // 번개 배지
+      ctx.fillStyle = '#15191a'; ctx.beginPath(); ctx.arc(32, 38.5, 11, 0, TAU); ctx.fill(); ctx.strokeStyle = OL; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(34, 29.5); ctx.lineTo(26.5, 39.5); ctx.lineTo(32.5, 39.5); ctx.lineTo(29.5, 47.5); ctx.lineTo(38.5, 36.5); ctx.lineTo(32.5, 36.5); ctx.lineTo(36.5, 29.5); ctx.closePath();
+      ctx.fillStyle = '#ffe45c'; ctx.fill();
+      // 배터리 게이지
+      fillRR(ctx, 50, 31, 22, 12, 2, '#101314');
+      ctx.fillStyle = '#7fe9ff'; ctx.fillRect(52.5, 33.5, 4.5, 7); ctx.fillRect(58.5, 33.5, 4.5, 7); ctx.fillStyle = 'rgba(127,233,255,.35)'; ctx.fillRect(64.5, 33.5, 4.5, 7);
+      // 전극 두 갈래
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(75, 31); ctx.lineTo(94, 24); ctx.strokeStyle = OL; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = '#c8d6d8'; ctx.lineWidth = 2.8; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(75, 47); ctx.lineTo(94, 54); ctx.strokeStyle = OL; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = '#c8d6d8'; ctx.lineWidth = 2.8; ctx.stroke();
+      ctx.fillStyle = '#eafcff'; ctx.beginPath(); ctx.arc(94, 24, 2.6, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(94, 54, 2.6, 0, TAU); ctx.fill();
+      // 전극 사이 스파크
+      ctx.strokeStyle = '#8beeff'; ctx.lineWidth = 2; ctx.shadowColor = '#5fd8ff'; ctx.shadowBlur = 6;
+      ctx.beginPath(); ctx.moveTo(88, 27); ctx.lineTo(94, 34); ctx.lineTo(87, 37); ctx.lineTo(95, 44); ctx.lineTo(88, 51); ctx.stroke();
+      ctx.shadowBlur = 0;
       break;
     }
   }
@@ -1991,6 +2105,11 @@ function makePickups(){
     c.save(); c.translate(sz * 0.04, sz * 0.06); drawWeaponArt(c, wt, sz * 0.92); c.restore();
     S.weaponPick[wt] = texSprite(cv);
   }
+  // 전기충격기 픽업 (푸른 전광 글로우)
+  { const cv = mkCanvas(sz, sz), c = cv.getContext('2d');
+    glow(c, sz, 'rgba(150,235,255,.95)', 'rgba(50,130,210,.42)'); ring(c, sz, 'rgba(155,235,255,.9)');
+    c.save(); c.translate(sz * 0.07, sz * 0.13); drawWeaponArt(c, 'taser', sz * 0.86); c.restore();
+    S.weaponPick.taser = texSprite(cv); }
   // 보조 차단기 (뽀송 무인빨래방) — 올리기 전 / 올린 뒤
   const drawBreaker = (on, withGlow) => {
     const cv = mkCanvas(96, 128), c = cv.getContext('2d');
@@ -2256,6 +2375,7 @@ function makeV3Sprites(){
   for(const m of ['walk0', 'walk1', 'attack', 'stun', 'charge']){
     const cv = mkCanvas(128, 200); drawBossFrameSpicy(cv, m); BOSS_TEX[m] = texSprite(cv);
   }
+  { const cv = mkCanvas(128, 200); drawBossFrameSpicy(cv, 'stun'); drawBossZap(cv); BOSS_TEX.zap = texSprite(cv); }
 }
 
 /* ============================================================================
@@ -2690,8 +2810,10 @@ function collectSprites(){
     const z = ZOMBIES[i]; if(!z.alive) continue;
     const tex = zombieCurrentTex(z);
     let em = 0; if(z.hitT > 0) em = 0.42;
+    let jx = 0, jy = 0;
+    if(z.zapT > 0){ em = Math.max(em, 0.55); jx = Math.sin(gameNow * 95 + i * 3.1) * 0.045; jy = Math.cos(gameNow * 83 + i * 1.7) * 0.045; }
     const bw = z.boss ? 1.7 : 1.04, bh = z.boss ? 2.86 : 1.74;
-    SPR_Q.push({ x: z.x, y: z.y, tex, w: bw, h: bh, z: 0, em, depth: 0, zm: z });
+    SPR_Q.push({ x: z.x + jx, y: z.y + jy, tex, w: bw, h: bh, z: 0, em, depth: 0, zm: z });
   }
   if(DOG){
     let dtex;
@@ -3238,6 +3360,96 @@ function vmDrawGrenade(s, bobX, bobY, rk, swapOff){
   FXCTX.translate(-150, -215); drawWeaponArt(FXCTX, 'grenade', 300);
   FXCTX.restore();
 }
+/* ---------------- 전기충격기 (뷰모델 + 찌릿 전기 아크) ---------------- */
+function vmDrawTaser(s, bobX, bobY, rk, swapOff){
+  const zap = G.taserT > 0;
+  const jx = zap ? (Math.random() - 0.5) * 5 : 0, jy = zap ? (Math.random() - 0.5) * 5 : 0;
+  FXCTX.save();
+  FXCTX.translate(cssW * 0.64 + bobX + VM.swayX + jx - VM.kick * 5, cssH * 0.92 + bobY + VM.swayY + jy + rk * 80 + swapOff + VM.kick * 20);
+  FXCTX.rotate(-0.34 - VM.kick * 0.06 + rk * 0.3);
+  FXCTX.scale(s * 0.85, s * 0.85);
+  vmDrawGloveRight(FXCTX, 14, 38, 0.1, 0.92, VM.kick);
+  FXCTX.translate(-150, -268);
+  drawWeaponArt(FXCTX, 'taser', 300);
+  const m = FXCTX.getTransform().transformPoint(new DOMPoint(92, 39));
+  VM.mzX = m.x / DPR; VM.mzY = m.y / DPR;
+  FXCTX.restore();
+}
+function drawBolt(x0, y0, x1, y1, k){
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  const segs = Math.max(4, Math.min(12, Math.round(len / 26)));
+  const jag = Math.min(44, 12 + len * 0.11) * (0.55 + 0.45 * k);
+  const pts = [[x0, y0]];
+  for(let i = 1; i < segs; i++){
+    const t = i / segs;
+    const off = (Math.random() - 0.5) * 2 * jag * Math.sin(t * Math.PI);
+    pts.push([x0 + dx * t + nx * off, y0 + dy * t + ny * off]);
+  }
+  pts.push([x1, y1]);
+  const line = (w, col, a) => {
+    FXCTX.globalAlpha = a; FXCTX.strokeStyle = col; FXCTX.lineWidth = w;
+    FXCTX.beginPath(); FXCTX.moveTo(pts[0][0], pts[0][1]);
+    for(let i = 1; i < pts.length; i++) FXCTX.lineTo(pts[i][0], pts[i][1]);
+    FXCTX.stroke();
+  };
+  line(15, 'rgba(70,175,255,.6)', 0.55 * k);
+  line(6.5, 'rgba(150,235,255,.92)', 0.9 * k);
+  line(2.4, '#f6feff', k);
+  // 갈라지는 가지 전기
+  for(let b = 0; b < 2; b++){
+    const i0 = 1 + ((Math.random() * Math.max(1, pts.length - 2)) | 0);
+    if(i0 >= pts.length - 1) continue;
+    const bx = pts[i0][0], by = pts[i0][1];
+    const ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.6;
+    const bl = (20 + Math.random() * 34) * (0.6 + 0.4 * k);
+    const ex = bx + Math.cos(ang) * bl, ey = by + Math.sin(ang) * bl;
+    FXCTX.globalAlpha = 0.75 * k; FXCTX.strokeStyle = 'rgba(170,238,255,.85)'; FXCTX.lineWidth = 1.6;
+    FXCTX.beginPath(); FXCTX.moveTo(bx, by);
+    FXCTX.lineTo((bx + ex) / 2 + (Math.random() - 0.5) * 12, (by + ey) / 2 + (Math.random() - 0.5) * 12);
+    FXCTX.lineTo(ex, ey); FXCTX.stroke();
+  }
+  FXCTX.globalAlpha = 1;
+  // 대상 지점 스파크 글로우
+  const R = 26 + 30 * k;
+  const g = FXCTX.createRadialGradient(x1, y1, 0, x1, y1, R);
+  g.addColorStop(0, 'rgba(235,252,255,' + (0.95 * k).toFixed(3) + ')');
+  g.addColorStop(0.3, 'rgba(130,225,255,' + (0.6 * k).toFixed(3) + ')');
+  g.addColorStop(1, 'rgba(40,130,255,0)');
+  FXCTX.fillStyle = g; FXCTX.beginPath(); FXCTX.arc(x1, y1, R, 0, TAU); FXCTX.fill();
+}
+function drawTaserFx(){
+  if(!FXCTX) return;
+  if(G.cur === 'taser' && G.taserT > 0){
+    // 손에 든 전기충격기 전극 쪽 파란 불꽃
+    const mx = VM.mzX || cssW * 0.85, my = VM.mzY || cssH * 0.8;
+    const k = clamp(G.taserT / 0.24, 0, 1);
+    FXCTX.save(); FXCTX.globalCompositeOperation = 'lighter';
+    const g = FXCTX.createRadialGradient(mx, my, 0, mx, my, 46);
+    g.addColorStop(0, 'rgba(220,250,255,' + (0.9 * k).toFixed(3) + ')');
+    g.addColorStop(0.35, 'rgba(110,210,255,' + (0.5 * k).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(40,120,255,0)');
+    FXCTX.fillStyle = g; FXCTX.beginPath(); FXCTX.arc(mx, my, 46, 0, TAU); FXCTX.fill();
+    FXCTX.restore();
+  }
+  if(!ARCS.length) return;
+  FXCTX.save();
+  FXCTX.globalCompositeOperation = 'lighter';
+  FXCTX.lineJoin = 'round'; FXCTX.lineCap = 'round';
+  const sx0 = clamp(VM.mzX || cssW * 0.8, cssW * 0.5, cssW * 0.95);
+  const sy0 = clamp(VM.mzY || cssH * 0.8, cssH * 0.45, cssH * 0.95);
+  for(let i = 0; i < ARCS.length; i++){
+    const a = ARCS[i];
+    const k = clamp(1 - a.t / a.max, 0, 1);
+    const pr = projectToFx(a.wx, a.wy, a.wz);
+    let ex, ey;
+    if(pr && pr.depth > 0.22){ ex = pr.x; ey = pr.y; }
+    else { ex = cssW * 0.5; ey = cssH * 0.42; }
+    ex = clamp(ex, -30, cssW + 30); ey = clamp(ey, -30, cssH + 30);
+    drawBolt(sx0, sy0, ex, ey, k);
+  }
+  FXCTX.restore();
+}
 function drawSprayMist(){
   if(G.sprayT <= 0 || G.cur !== 'extinguisher' || !FXCTX) return;
   FXCTX.save();
@@ -3312,6 +3524,7 @@ function drawViewModel(){
   else if(G.cur === 'extinguisher') vmDrawExtinguisher(s, bobX, bobY, rk, swapOff);
   else if(G.cur === 'boomerang') vmDrawBoomerang(s, bobX, bobY, rk, swapOff);
   else if(G.cur === 'grenade') vmDrawGrenade(s, bobX, bobY, rk, swapOff);
+  else if(G.cur === 'taser') vmDrawTaser(s, bobX, bobY, rk, swapOff);
   else vmDrawKnife(s, bobX, bobY, rk, swapOff);
   drawSprayMist();
   // 머즐 플래시는 변환 초기화 후 화면 좌표로
@@ -3340,9 +3553,10 @@ const WEAPONS = {
   pipe:    { name: '쇠파이프', kind: 'melee', dmg: 30, reach: 2.05, cone: 0.46, cd: 0.52, knock: 3.8, stun: 0.42, noise: 4, desc: '긴 리치', kick: 0.6 },
   extinguisher: { name: '소화기', kind: 'spray', dmg: 14, range: 4.8, cone: 0.52, push: 46, stun: 0.5, noise: 4, desc: '분사 밀치기', kick: 0.2, drain: 11, pressureMax: 100 },
   boomerang: { name: '부메랑', kind: 'throw', dmg: 42, cd: 0.55, speed: 13.5, range: 9.2, knock: 3.6, stun: 0.42, noise: 2, desc: '맞히고 되돌아옴', kick: 0.5 },
-  grenade: { name: '수류탄', kind: 'nade', dmg: 170, radius: 4.2, fuse: 1.15, cd: 0.7, noise: 17, desc: '범위 폭발', kick: 0.6 }
+  grenade: { name: '수류탄', kind: 'nade', dmg: 170, radius: 4.2, fuse: 1.15, cd: 0.7, noise: 17, desc: '범위 폭발', kick: 0.6 },
+  taser:   { name: '전기충격기', kind: 'taser', dmg: 14, range: 5.8, cone: 0.42, stun: 2.3, cd: 0.7, cost: 30, chargeMax: 100, recharge: 12, rechargeDelay: 0.9, noise: 5, desc: '찌릿! 감전 스턴', kick: 0.7 }
 };
-const WEAPON_ORDER = ['pistol', 'shotgun', 'knife', 'cleaver', 'pipe', 'extinguisher', 'boomerang', 'grenade'];
+const WEAPON_ORDER = ['pistol', 'shotgun', 'knife', 'cleaver', 'pipe', 'extinguisher', 'boomerang', 'grenade', 'taser'];
 
 /* ---------------------------------------------------------------- 사운드 */
 const audio = (() => {
@@ -3530,6 +3744,18 @@ const audio = (() => {
       tone('sine', 92, 24, 0.7, 1.0); tone('square', 54, 26, 0.3, 0.5);
       noiseHit('lowpass', 300, 80, 1, 1.4, 0.3, 0.08, 0.08);
     },
+    /* ---- 전기충격기: 지지직— 쨍! 고압 스파크 ---- */
+    taser(){
+      noiseHit('highpass', 4800, 2200, 0.9, 0.28, 0.30, 0, 0.004);
+      tone('sawtooth', 108, 92, 0.26, 0.28);
+      tone('square', 54, 50, 0.24, 0.24);
+      for(let i = 0; i < 4; i++){
+        const t = 0.02 + i * 0.055;
+        tone('square', 1400 + (i % 2) * 620, 180 + i * 40, 0.035, 0.20, t);
+        noiseHit('bandpass', 3600 - i * 300, 1200, 2.6, 0.04, 0.24, t);
+      }
+      noiseHit('highpass', 6200, 3800, 1.2, 0.12, 0.14, 0.24);
+    },
     dogBark(){ tone('square', 620, 420, 0.07, 0.2); tone('square', 560, 380, 0.08, 0.18, 0.13); noiseHit('bandpass', 1300, 800, 1.6, 0.08, 0.12, 0.01); },
     dogHappy(){ tone('triangle', 660, 880, 0.12, 0.18); tone('square', 700, 520, 0.06, 0.14, 0.14); tone('square', 680, 500, 0.06, 0.14, 0.26); },
     bossStomp(vol){ const v = clamp(vol, 0.1, 1); noiseHit('lowpass', 180, 50, 1, 0.3, 0.6 * v); tone('sine', 64, 28, 0.26, 0.7 * v); },
@@ -3544,7 +3770,7 @@ const audio = (() => {
 const input = { mx: 0, my: 0, joyId: -1, joyOx: 0, joyOy: 0, lookId: -1, lastLX: 0, fireHeld: false };
 const keys = {};
 let PICKUPS = [], ZOMBIES = [], PARTS = [], FLOATERS = [], CORPSES = [];
-let PROJ = [], DOG = null, bossRef = null;
+let PROJ = [], DOG = null, bossRef = null, ARCS = [];
 const DOG_START = { x: 27.6, y: 15.66 };
 let customer = null;
 let bannerT = 0, toastT = 0, hitMarkT = 0, hitMarkHead = false, subT = 0;
@@ -3564,7 +3790,7 @@ function makeZombie(x, y, variant, fast){
   const z = {
     x, y, a: rnd(0, TAU), variant, fast: !!fast, hp, maxHp: hp,
     speed: fast ? D.runnerSpeed : 1.02 * D.zmSpeed, dmg: fast ? Math.round(D.zmDmg * 0.8) : D.zmDmg,
-    state: 'idle', t: 0, cd: rnd(0, 0.5), stunT: 0, anim: rnd(0, 9), kx: 0, ky: 0, hitT: 0,
+    state: 'idle', t: 0, cd: rnd(0, 0.5), stunT: 0, zapT: 0, anim: rnd(0, 9), kx: 0, ky: 0, hitT: 0,
     alerted: false, alive: true, scripted: false, scriptPhase: 'idle', growlT: rnd(1, 4), bangCx: 0, bangCy: 0
   };
   ZOMBIES.push(z);
@@ -3579,6 +3805,7 @@ function buildRun(key, forTitle){
   G.diff = key; G.maxHp = D.hp; G.hp = D.hp; G.st = 1; G.exhausted = false;
   G.cur = 'knife'; G.hasPistol = false; G.hasShotgun = false; G.breakerOn = false;
   G.hasCleaver = false; G.hasPipe = false; G.hasExt = false; G.hasBoomerang = false;
+  G.hasTaser = false; G.taserCharge = 0; G.taserT = 0; G.taserRechargeDelay = 0;
   G.grenades = 0; G.extPressure = 0; G.extMax = 100; G.startPistol = !!D.startPistol; G.startGrenade = D.startGrenade || 0;
   G.ammo = { pistol: { mag: 0, res: 0 }, shotgun: { mag: 0, res: 0 } };
   G.cd = 0; G.fireLock = 0; G.reload = null; G.swapT = 0; G.dryT = 0; G.swingT = -1; G.swingHit = false; G.swingDef = null;
@@ -3586,10 +3813,10 @@ function buildRun(key, forTitle){
   G.hasKey = false; G.hasCode = false; G.pickedGun = false;
   G.rescuedDog = false; G.bossSpawned = false; G.bossDead = false;
   G.kills = 0; G.headshots = 0; G.shots = 0; G.elapsed = 0; G.dmgTaken = 0; G.inv = 0; G.steps = 0; G.escapedShop = false; G.moveK = 0;
-  PICKUPS = []; ZOMBIES = []; PARTS = []; FLOATERS = []; CORPSES = []; PROJ = []; pickupSeq = 0; bossRef = null; initDog();
+  PICKUPS = []; ZOMBIES = []; PARTS = []; FLOATERS = []; CORPSES = []; PROJ = []; ARCS = []; pickupSeq = 0; bossRef = null; initDog();
   CAM.x = PLAYER_START.x; CAM.y = PLAYER_START.y; CAM.a = PLAYER_START.a; CAM.bob = 0; CAM.bobT = 0; CAM.shakeX = 0; CAM.shakeY = 0; CAM.eye = EYE0;
   shake = 0; hurtT = 0; hitstop = 0; flashDark = 0; flashWhite = 0; bannerT = 0; toastT = 0; hitMarkT = 0; hitMarkHead = false;
-  muzzlePulse = 0; flashScreen = 0; crossBloom = 0; crossHeadT = 0; camRecoil = 0;
+  muzzlePulse = 0; flashScreen = 0; zapFlash = 0; crossBloom = 0; crossHeadT = 0; camRecoil = 0;
   VM.kick = 0; VM.slide = 0; VM.pumpT = -1; VM.flashT = 0; VM.flashK = 0;
   flowT = 0; flowDist.fill(-1); input.mx = 0; input.my = 0; input.fireHeld = false;
 
@@ -3654,6 +3881,9 @@ function buildRun(key, forTitle){
   addPickup({ kind: 'weapon', wtype: 'boomerang', x: 30.0, y: 15.75, z: 0.36, name: '부메랑', tex: S.weaponPick.boomerang, big: true });
   addPickup({ kind: 'grenade', x: 25.0, y: 14.5, z: 0.36, name: '수류탄', tex: S.pickGrenade, amt: 1, big: true });
   addPickup({ kind: 'grenade', x: 36.6, y: 16.35, z: 0.36, name: '수류탄', tex: S.pickGrenade, amt: 1, big: true });
+  /* ---- 전기충격기: 24시 야식집 안쪽 · 별빛 편의점 진열대 옆 (전 난이도 배치) ---- */
+  addPickup({ kind: 'weapon', wtype: 'taser', x: 10.8, y: 8.4, z: 0.36, name: '전기충격기', tex: S.weaponPick.taser, big: true });
+  addPickup({ kind: 'weapon', wtype: 'taser', x: 20.55, y: 7.45, z: 0.36, name: '전기충격기', tex: S.weaponPick.taser, big: true });
 
   /* ---- 좀비 배치 (미션 진행에 따라 추가로 몰려온다) ---- */
   const zs = shuffle(ZSPOTS.slice());
@@ -3689,6 +3919,15 @@ function spawnBurst(x, y, z, n, cols, spd, size, life){
   }
   if(PARTS.length > 260) PARTS.splice(0, PARTS.length - 260);
 }
+/* 전기충격기 감전 스파크 — 가볍게 튀는 푸른 전기 입자 */
+function spawnSparks(x, y, z, n, spd){
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * TAU, sp = (spd || 3) * rnd(0.35, 1);
+    const col = Math.random() < 0.5 ? [150, 235, 255] : (Math.random() < 0.6 ? [230, 250, 255] : [255, 240, 140]);
+    PARTS.push({ x, y, z: z + rnd(-0.15, 0.2), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: rnd(0.5, 2.4), life: rnd(0.25, 0.5), max: 0.5, r: col[0], g: col[1], b: col[2], size: rnd(0.05, 0.1), grav: 1.6, drag: 2.4 });
+  }
+  if(PARTS.length > 260) PARTS.splice(0, PARTS.length - 260);
+}
 function updateParticles(dt){
   for(let i = PARTS.length - 1; i >= 0; i--){
     const p = PARTS[i]; p.life -= dt;
@@ -3717,7 +3956,7 @@ function startGame(key){
   el.title.classList.add('hide'); el.end.classList.add('hide'); el.pause.classList.add('hide');
   el.hud.classList.add('hide'); el.introSkip.classList.remove('hide');
   el.hurt.classList.remove('on'); el.low.style.opacity = '0'; el.dark.style.opacity = '0'; el.white.style.opacity = '0';
-  el.flash.style.opacity = '0';
+  el.flash.style.opacity = '0'; el.zap.style.opacity = '0';
   el.banner.classList.remove('on'); el.toast.classList.remove('on'); el.subtitle.classList.remove('on');
   CAM.x = PLAYER_START.x; CAM.y = PLAYER_START.y; CAM.a = PLAYER_START.a; CAM.eye = EYE0; CAM.bob = 0;
   audio.setIndoor(true);
@@ -3801,6 +4040,11 @@ function updatePlayer(dt){
   if(G.nadeCd > 0) G.nadeCd -= dt;
   if(G.sprayT > 0) G.sprayT -= dt;
   if(G.spraySndT > 0) G.spraySndT -= dt;
+  if(G.taserT > 0) G.taserT -= dt;
+  if(G.taserRechargeDelay > 0) G.taserRechargeDelay -= dt;
+  if(G.hasTaser && G.taserCharge < WEAPONS.taser.chargeMax && G.taserRechargeDelay <= 0){
+    G.taserCharge = Math.min(WEAPONS.taser.chargeMax, G.taserCharge + WEAPONS.taser.recharge * dt);
+  }
   updateReload(dt);
 
   let mx = input.mx, my = input.my;
@@ -3964,6 +4208,9 @@ function applyPickup(p){
     } else if(wt === 'boomerang'){
       G.hasBoomerang = true; setWeapon('boomerang', true); audio.pickupKey();
       toast('부메랑 획득! 던지면 맞히고 되돌아온다 (F 단축키)', 2.5);
+    } else if(wt === 'taser'){
+      G.hasTaser = true; G.taserCharge = d.chargeMax; G.taserRechargeDelay = 0; setWeapon('taser', true); audio.pickupKey();
+      toast('전기충격기 획득! 발사하면 근처 좀비를 2.3초간 감전 스턴 — 배터리는 자동 충전 (9번 키)', 2.9);
     }
   } else if(p.kind === 'grenade'){
     G.grenades = Math.min(5, G.grenades + (p.amt || 1));
@@ -4126,6 +4373,15 @@ function tryFire(){
     if(throwGrenade()) G.cd = def.cd;
     return;
   }
+  if(def.kind === 'taser'){
+    if(G.taserCharge < def.cost){
+      audio.dry(); G.cd = 0.25; crossBloom = Math.max(crossBloom, 0.4);
+      toast('전기충격기 배터리 충전 중… (' + Math.round(G.taserCharge) + '%)', 1.1);
+      return;
+    }
+    fireTaser(def);
+    return;
+  }
   const am = G.ammo[G.cur];
   if(G.reload){
     // 재장전 중 발사 → 장전 취소 (샷건은 이미 넣은 탄은 유지)
@@ -4182,6 +4438,53 @@ function tryFire(){
     else audio.hitBody();
   }
   makeNoise(CAM.x, CAM.y, def.noise * DIFF[diffKey].noiseK);
+  updateAmmoHUD();
+}
+/* ------------------------------------------------------ 전기충격기 (찌릿! 감전 스턴) */
+function fireTaser(def){
+  G.taserCharge = Math.max(0, G.taserCharge - def.cost);
+  G.taserRechargeDelay = def.rechargeDelay;
+  G.cd = def.cd; G.fireLock = 0.05; G.taserT = 0.24; G.shots++;
+  VM.kick = Math.max(VM.kick, def.kick);
+  flashScreen = Math.max(flashScreen, 0.22); zapFlash = Math.max(zapFlash, 0.6);
+  crossBloom = 1; shake = Math.max(shake, 3);
+  audio.taser();
+  // 전방 콘 안에서 가장 맞히기 쉬운 좀비 한 마리 (짧은 자동 보정)
+  let best = null, bestScore = 1e9;
+  for(let i = 0; i < ZOMBIES.length; i++){
+    const z = ZOMBIES[i]; if(!z.alive || z.state === 'script') continue;
+    const dx = z.x - CAM.x, dy = z.y - CAM.y, d = Math.hypot(dx, dy);
+    if(d < 0.01 || d > def.range + (z.boss ? 0.6 : 0)) continue;
+    const ang = Math.abs(angDiff(Math.atan2(dy, dx), CAM.a));
+    if(ang > def.cone + Math.atan(0.4 / d)) continue;
+    if(!wallLOS(CAM.x, CAM.y, z.x, z.y)) continue;
+    const score = d * 0.55 + ang * 6;
+    if(score < bestScore){ bestScore = score; best = z; }
+  }
+  if(best){
+    const z = best;
+    const stunDur = z.boss ? def.stun * 0.4 : def.stun;     // 일반 2.3초 · 보스는 40%
+    z.stunT = Math.max(z.stunT, stunDur);
+    z.zapT = Math.max(z.zapT, z.boss ? 0.6 : 0.8);
+    z.hitT = Math.max(z.hitT, 0.2); z.alerted = true;
+    if(z.state === 'idle') z.state = 'chase';
+    if(z.state === 'windup' || z.state === 'bang'){ z.state = 'chase'; z.cd = Math.max(z.cd, 0.9); }
+    if(z.state === 'charge'){ z.state = 'chase'; z.chargeCd = Math.max(z.chargeCd || 0, 3.2); }
+    const dmg = Math.max(1, Math.round(def.dmg * (z.boss ? 0.5 : rnd(0.9, 1.1))));
+    z.hp -= dmg;
+    floatText('찌릿!', z.x, z.y, 2.0, '#8beeff');
+    spawnSparks(z.x, z.y, 1.15, 18, 3.4);
+    makeNoise(CAM.x, CAM.y, def.noise * DIFF[diffKey].noiseK);
+    hitMarkT = 0.26; hitMarkHead = false;
+    ARCS.push({ t: 0, max: 0.34, wx: z.x, wy: z.y, wz: 1.12 });
+    if(z.hp <= 0) killZombie(z, false);
+  } else {
+    // 허공·벽에 찌릿 — 사거리 끝까지 전기 아크가 뻗는다
+    const dx = Math.cos(CAM.a), dy = Math.sin(CAM.a);
+    const wd = Math.min(def.range, wallRayDist(CAM.x, CAM.y, dx, dy, def.range));
+    ARCS.push({ t: 0, max: 0.2, wx: CAM.x + dx * wd * 0.9, wy: CAM.y + dy * wd * 0.9, wz: 1.25 });
+    makeNoise(CAM.x, CAM.y, def.noise * DIFF[diffKey].noiseK * 0.6);
+  }
   updateAmmoHUD();
 }
 function updateSwing(dt){
@@ -4304,6 +4607,7 @@ function hasWeapon(type){
     case 'shotgun': return G.hasShotgun;
     case 'extinguisher': return G.hasExt;
     case 'boomerang': return G.hasBoomerang;
+    case 'taser': return G.hasTaser;
     case 'grenade': return G.grenades > 0;
   }
   return false;
@@ -4317,6 +4621,7 @@ function ownedWeapons(){
   if(G.hasExt) l.push('extinguisher');
   if(G.hasBoomerang) l.push('boomerang');
   if(G.grenades > 0) l.push('grenade');
+  if(G.hasTaser) l.push('taser');
   return l;
 }
 function setWeapon(type, silent){
@@ -4668,6 +4973,7 @@ function alertZombie(z){
 }
 function zombieCurrentTex(z){
   if(z.boss){
+    if(z.zapT > 0) return (Math.floor(gameNow * 15) % 3 === 0) ? BOSS_TEX.stun : BOSS_TEX.zap;
     if(z.stunT > 0) return BOSS_TEX.stun;
     if(z.state === 'windup') return BOSS_TEX.attack;
     if(z.state === 'charge') return (Math.floor(z.anim * 3) % 2) ? BOSS_TEX.charge : BOSS_TEX.walk1;
@@ -4678,6 +4984,7 @@ function zombieCurrentTex(z){
     if(z.scriptPhase === 'conv') return (Math.floor(gameNow * 16) % 2) ? set.conv : set.conv2;
     return (Math.floor(gameNow * 1.3) % 2) ? set.human : set.human2;
   }
+  if(z.zapT > 0) return (Math.floor(gameNow * 15) % 3 === 0) ? set.stun : set.zap;
   if(z.stunT > 0) return set.stun;
   if(z.state === 'windup' || z.state === 'bang') return set.attack;
   if(z.fast) return (Math.floor(z.anim * 1.5) % 2) ? set.run1 : set.run0;      // 달려오는 좀비: 빠른 달리기 자세
@@ -4687,6 +4994,7 @@ function zombieCurrentTex(z){
 function updateZombie(z, dt){
   if(!z.alive || z.state === 'script') return;
   if(z.hitT > 0) z.hitT -= dt;
+  if(z.zapT > 0){ z.zapT -= dt; if(z.zapT < 0) z.zapT = 0; }
   if(z.kx !== 0 || z.ky !== 0){
     const nx = z.x + z.kx * dt, ny = z.y + z.ky * dt;
     if(!blockedAt(nx, ny, ZR, true)){ z.x = nx; z.y = ny; } else { z.kx *= 0.4; z.ky *= 0.4; }
@@ -4831,8 +5139,8 @@ function updateCompass(){
     el.cmpTxt.textContent = o.name + '까지 ' + Math.max(0, Math.round(dist)) + 'm';
   }
 }
-const WSHORT = { pistol: '권총', shotgun: '샷건', knife: '나이프', cleaver: '식칼', pipe: '파이프', extinguisher: '소화기', boomerang: '부메랑', grenade: '수류탄' };
-const WSLOTS = [['slotKnife', 'knife'], ['slotCleaver', 'cleaver'], ['slotPipe', 'pipe'], ['slotPistol', 'pistol'], ['slotShotgun', 'shotgun'], ['slotExt', 'extinguisher'], ['slotBoom', 'boomerang'], ['slotGren', 'grenade']];
+const WSHORT = { pistol: '권총', shotgun: '샷건', knife: '나이프', cleaver: '식칼', pipe: '파이프', extinguisher: '소화기', boomerang: '부메랑', grenade: '수류탄', taser: '전기충격기' };
+const WSLOTS = [['slotKnife', 'knife'], ['slotCleaver', 'cleaver'], ['slotPipe', 'pipe'], ['slotPistol', 'pistol'], ['slotShotgun', 'shotgun'], ['slotExt', 'extinguisher'], ['slotBoom', 'boomerang'], ['slotTaser', 'taser'], ['slotGren', 'grenade']];
 function updateWeaponHUD(){
   el.wpNameT.textContent = WEAPONS[G.cur].name;
   const c = el.wpIco.getContext('2d'); c.clearRect(0, 0, 40, 40); c.save(); c.translate(2, 2); drawWeaponArt(c, G.cur, 36); c.restore();
@@ -4842,7 +5150,7 @@ function updateWeaponHUD(){
   for(const [id, type] of WSLOTS){
     const sl = el[id]; if(!sl) continue;
     const got = hasWeapon(type);
-    const isHint = (type === 'pistol' || type === 'shotgun');
+    const isHint = (type === 'pistol' || type === 'shotgun' || type === 'taser');
     sl.classList.toggle('hide', !got && !isHint);
     sl.classList.toggle('got', got);
     sl.classList.toggle('cur', G.cur === type);
@@ -4851,6 +5159,7 @@ function updateWeaponHUD(){
       if(type === 'grenade') cnt.textContent = got ? '×' + G.grenades : '';
       else if(type === 'extinguisher') cnt.textContent = got ? Math.round(G.extPressure) + '%' : '';
       else if(type === 'boomerang') cnt.textContent = got ? '∞' : '';
+      else if(type === 'taser') cnt.textContent = got ? Math.round(G.taserCharge) + '%' : '';
     }
   }
 }
@@ -4878,6 +5187,14 @@ function updateAmmoHUD(){
       el.ammoTag.textContent = '부메랑';
       el.ammoNow.classList.remove('low');
       el.wpSubFill.style.width = '100%'; el.wpSubFill.classList.remove('low');
+    } else if(def.kind === 'taser'){
+      const p = Math.round(G.taserCharge);
+      el.ammoNow.textContent = p;
+      el.ammoRes.textContent = '%';
+      el.ammoTag.textContent = '배터리';
+      el.ammoNow.classList.toggle('low', p < def.cost);
+      el.wpSubFill.style.width = clamp(G.taserCharge / def.chargeMax * 100, 0, 100) + '%';
+      el.wpSubFill.classList.toggle('low', p < def.cost);
     } else {
       el.ammoNow.textContent = '∞';
       el.ammoRes.textContent = '근접';
@@ -4888,6 +5205,7 @@ function updateAmmoHUD(){
     el.rldAmmo.textContent = '—';
     el.btnReload.classList.add('dim'); el.btnReload.classList.remove('hot');
     el.btnFire.classList.remove('empty');
+    if(def.kind === 'taser') el.btnFire.classList.toggle('empty', G.taserCharge < def.cost);
     return;
   }
   const am = G.ammo[G.cur];
@@ -4967,7 +5285,7 @@ function toTitle(){
   paused = false; state = 'title'; titleT = 0;
   el.pause.classList.add('hide'); el.end.classList.add('hide'); el.hud.classList.add('hide'); el.introSkip.classList.add('hide');
   el.title.classList.remove('hide'); el.banner.classList.remove('on'); el.toast.classList.remove('on');
-  el.hurt.classList.remove('on'); el.low.style.opacity = '0'; el.dark.style.opacity = '0'; el.white.style.opacity = '0'; el.subtitle.classList.remove('on'); el.flash.style.opacity = '0';
+  el.hurt.classList.remove('on'); el.low.style.opacity = '0'; el.dark.style.opacity = '0'; el.white.style.opacity = '0'; el.subtitle.classList.remove('on'); el.flash.style.opacity = '0'; el.zap.style.opacity = '0';
   buildRun(diffKey, true); refreshTitle(); audio.setIndoor(true);
   input.mx = 0; input.my = 0; input.fireHeld = false;
 }
@@ -5032,6 +5350,7 @@ function drawOverlay(){
   if(state === 'play'){
     drawPickupLabels();
     drawViewModel();
+    drawTaserFx();
     if(hitMarkT > 0){
       FXCTX.save(); FXCTX.globalAlpha = clamp(hitMarkT / 0.3, 0, 1);
       FXCTX.strokeStyle = hitMarkHead ? '#ff3a2c' : '#e8dca8'; FXCTX.lineWidth = hitMarkHead ? 3.4 : 2.6; FXCTX.lineCap = 'round';
@@ -5066,6 +5385,9 @@ function update(dt){
   flashScreen *= Math.exp(-11 * dt); if(flashScreen < 0.01) flashScreen = 0;
   crossBloom *= Math.exp(-8 * dt); if(crossBloom < 0.01) crossBloom = 0;
   camRecoil *= Math.exp(-10 * dt); if(camRecoil < 0.3) camRecoil = 0;
+  zapFlash *= Math.exp(-7 * dt); if(zapFlash < 0.01) zapFlash = 0;
+  el.zap.style.opacity = clamp(zapFlash, 0, 1).toFixed(3);
+  for(let i = ARCS.length - 1; i >= 0; i--){ ARCS[i].t += dt; if(ARCS[i].t >= ARCS[i].max) ARCS.splice(i, 1); }
   vmTick(dt);
   el.flash.style.opacity = clamp(flashScreen, 0, 1).toFixed(3);
 
@@ -5077,6 +5399,10 @@ function update(dt){
     updateDog(dt);
     flowT -= dt; if(flowT <= 0){ flowT = 0.26; rebuildFlow(); }
     for(let i = 0; i < ZOMBIES.length; i++) updateZombie(ZOMBIES[i], dt);
+    for(let i = 0; i < ZOMBIES.length; i++){
+      const z = ZOMBIES[i];
+      if(z.alive && z.zapT > 0 && Math.random() < dt * 24) spawnSparks(z.x + rnd(-0.22, 0.22), z.y + rnd(-0.22, 0.22), rnd(0.45, 1.5), 1, 2.4);
+    }
     updateDoors(dt);
     const ccx = clamp(CAM.x | 0, 0, MW - 1), ccy = clamp(CAM.y | 0, 0, MH - 1);
     audio.setIndoor(CEIL[idxOf(ccx, ccy)] !== 0);
@@ -5205,6 +5531,7 @@ function bindUI(){
     if(e.code === 'Digit6'){ if(state === 'play') setWeapon('extinguisher'); }
     if(e.code === 'Digit7'){ if(state === 'play') setWeapon('boomerang'); }
     if(e.code === 'Digit8'){ if(state === 'play') setWeapon('grenade'); }
+    if(e.code === 'Digit9'){ if(state === 'play') setWeapon('taser'); }
     if(e.code === 'KeyF'){ if(state === 'play') throwBoomerang(); }
     if(e.code === 'KeyG'){ if(state === 'play') throwGrenade(); }
     if(e.code === 'Escape' || e.code === 'KeyP') togglePause();
@@ -5240,11 +5567,13 @@ window.__zz = {
   teleport(x, y, a){ CAM.x = x; CAM.y = y; if(a !== undefined) CAM.a = a; },
   giveShotgun(){ G.hasShotgun = true; G.ammo.shotgun.mag = 4; G.ammo.shotgun.res = DIFF[diffKey].ammo.shotgun; G.pickedGun = true; setWeapon('shotgun', true); },
   givePistol(){ G.hasPistol = true; G.ammo.pistol.mag = 10; G.ammo.pistol.res = DIFF[diffKey].ammo.pistol; setWeapon('pistol', true); },
+  giveTaser(){ G.hasTaser = true; G.taserCharge = WEAPONS.taser.chargeMax; G.taserRechargeDelay = 0; setWeapon('taser', true); },
+  get ARCS(){ return ARCS; },
   spawnWave, flipBreaker, wallRayDist, tracePellet, spawnBoss, throwBoomerang, throwGrenade, rescueDog, sprayExt, applyPickup,
   aimAt(z){ CAM.a = Math.atan2(z.y - CAM.y, z.x - CAM.x); },
   hurt(n){ hurtPlayer(n); },
   setTimeScale(v){ timeScale = v; },
-  stateInfo(){ return { hp: G.hp, kills: G.kills, headshots: G.headshots, shots: G.shots, ammo: JSON.parse(JSON.stringify(G.ammo)), cur: G.cur, hasPistol: G.hasPistol, hasShotgun: G.hasShotgun, hasCleaver: G.hasCleaver, hasPipe: G.hasPipe, hasExt: G.hasExt, hasBoomerang: G.hasBoomerang, grenades: G.grenades, extPressure: Math.round(G.extPressure), rescuedDog: G.rescuedDog, boss: bossRef ? { hp: bossRef.hp, maxHp: bossRef.maxHp, state: bossRef.state, alive: bossRef.alive } : null, breakerOn: G.breakerOn, hasKey: G.hasKey, hasCode: G.hasCode, step: objStep() ? objStep().step : 0, total: objStep() ? objStep().total : 0 }; },
+  stateInfo(){ return { hp: G.hp, kills: G.kills, headshots: G.headshots, shots: G.shots, ammo: JSON.parse(JSON.stringify(G.ammo)), cur: G.cur, hasPistol: G.hasPistol, hasShotgun: G.hasShotgun, hasCleaver: G.hasCleaver, hasPipe: G.hasPipe, hasExt: G.hasExt, hasBoomerang: G.hasBoomerang, hasTaser: G.hasTaser, taserCharge: Math.round(G.taserCharge), grenades: G.grenades, extPressure: Math.round(G.extPressure), rescuedDog: G.rescuedDog, boss: bossRef ? { hp: bossRef.hp, maxHp: bossRef.maxHp, state: bossRef.state, alive: bossRef.alive } : null, breakerOn: G.breakerOn, hasKey: G.hasKey, hasCode: G.hasCode, step: objStep() ? objStep().step : 0, total: objStep() ? objStep().total : 0 }; },
   obj: objStep, wep: WEAPONS
 };
 init();
