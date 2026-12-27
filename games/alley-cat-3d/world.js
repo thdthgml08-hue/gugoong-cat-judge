@@ -1,0 +1,165 @@
+// 밤 골목 만들기: 길 지도, 담벼락, 가로등, 하늘
+const MAP = [
+  '#############',
+  '#S..#...#...#',
+  '###.#.#.#.#.#',
+  '#...#.#...#.#',
+  '#.###.###.#.#',
+  '#.....#...#.#',
+  '#.###.#.###.#',
+  '#.#...#.....#',
+  '#.#.#####.#.#',
+  '#...#.....#.#',
+  '#############'
+];
+const C = 3.4;                                             // 길 한 칸 너비(m)
+const isOpen = (x, y) => !!MAP[y] && !!MAP[y][x] && MAP[y][x] !== '#';
+const cellOf = v => Math.floor(v / C), mid = i => (i + .5) * C;
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const CELLS = [];
+MAP.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '#') CELLS.push([x, y]); }));
+function walkMap(x, y) {                                   // 한 칸에서 모든 칸까지의 길 거리와 온 길
+  const d = { [x + ',' + y]: { n: 0, from: null, x, y } }, q = [[x, y]];
+  for (const [a, b] of q) for (const [i, j] of DIRS) { const k = (a + i) + ',' + (b + j); if (isOpen(a + i, b + j) && !d[k]) { d[k] = { n: d[a + ',' + b].n + 1, from: a + ',' + b, x: a + i, y: b + j }; q.push([a + i, b + j]); } }
+  return d;
+}
+const wallsOf = (x, y) => DIRS.filter(([i, j]) => !isOpen(x + i, y + j));
+// 고양이가 숨는 곳: 막다른 길과 모퉁이
+const SPOTS = CELLS.filter(([x, y]) => { const w = wallsOf(x, y); return MAP[y][x] !== 'S' && (w.length === 3 || (w.length === 2 && w[0][0] * w[1][0] + w[0][1] * w[1][1] === 0)); });
+function clearView(ax, az, bx, bz) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .25); for (let i = 0; i <= n; i++) if (!isOpen(cellOf(ax + (bx - ax) * i / n), cellOf(az + (bz - az) * i / n))) return false; return true; }
+
+const pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+function paint(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; }
+function tex(img, rep) { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } t.needsUpdate = true; return t; }
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function facade(im, kind, h, opt) {
+  const W = 512, H = Math.round(W * h / C), lit = paint(W, H, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }), L = lit.getContext('2d');
+  const col = paint(W, H, g => {
+    const t = im[kind], tw = kind === 'brick' ? 165 : W, th = tw * t.height / t.width;
+    for (let y = H, r = 0; y > -th; y -= th, r++) for (let x = 0, k = 0; x < W; x += tw, k++) {   // 거울처럼 뒤집어 이어 붙인다
+      g.save(); g.translate(x + (k % 2 ? tw : 0), y - (r % 2 ? 0 : th)); g.scale(k % 2 ? -1 : 1, r % 2 ? -1 : 1); if (r % 2) g.translate(0, 0); g.drawImage(t, 0, 0, tw + 1, th + 1); g.restore();
+    }
+    const m = v => H - v / C * W;                           // 바닥에서 v미터 높이
+    g.fillStyle = '#4d4641'; if (kind !== 'stone') { g.fillRect(0, m(.42), W, H); g.fillStyle = '#6a615a'; g.fillRect(0, m(.42), W, 5); }
+    for (const o of opt) {
+      const x = o.x * W, w = o.w * W, y = m(o.y + o.h), hh = o.h / C * W;
+      if (o.t === 'win') {
+        g.fillStyle = '#1b1613'; g.fillRect(x - 9, y - 9, w + 18, hh + 18);
+        const gr = g.createLinearGradient(0, y, 0, y + hh); gr.addColorStop(0, o.lit ? '#ffcf83' : '#26344f'); gr.addColorStop(1, o.lit ? '#d9822e' : '#141a29'); g.fillStyle = gr; g.fillRect(x, y, w, hh);
+        if (o.lit) { L.fillStyle = gr; L.fillRect(x, y, w, hh); }
+        for (const c of [g, L]) { c.fillStyle = '#1b1613'; c.fillRect(x + w / 2 - 4, y, 8, hh); c.fillRect(x, y + hh * .42, w, 6); for (let i = 1; i < 8; i++) c.fillRect(x + w * i / 8, y + hh * .48, 2.5, hh * .52); }
+        g.fillStyle = '#8b7a69'; g.fillRect(x - 14, y + hh + 9, w + 28, 12);
+      } else if (o.t === 'door') {
+        g.fillStyle = '#19120e'; g.fillRect(x - 10, y - 10, w + 20, hh + 10); g.fillStyle = o.c; g.fillRect(x, y, w, hh);
+        g.strokeStyle = '#0007'; g.lineWidth = 5; for (const [a, b] of [[.08, .06], [.55, .06], [.08, .54], [.55, .54]]) g.strokeRect(x + w * a, y + hh * b, w * .37, hh * .4);
+        g.fillStyle = '#d8b46a'; g.beginPath(); g.arc(x + w * .5, y + hh * .5, 7, 0, 7); g.fill();
+      } else if (o.t === 'shop') {
+        g.fillStyle = '#120e0c'; g.fillRect(x - 10, y - 10, w + 20, hh + 10); const gr = g.createLinearGradient(0, y, 0, y + hh); gr.addColorStop(0, '#fff0c4'); gr.addColorStop(1, '#e8a653');
+        for (const c of [g, L]) { c.fillStyle = gr; c.fillRect(x, y, w, hh); for (let r = 0; r < 4; r++) { const sy = y + hh * (.2 + r * .22); c.fillStyle = '#5a3a22'; c.fillRect(x, sy, w, 6); for (let i = 0; i < 16; i++) { c.fillStyle = ['#c9483a', '#f2c14e', '#3f7d6e', '#f7e9d0', '#d97b3f'][(i * 3 + r) % 5]; c.fillRect(x + 6 + i * w / 16, sy - 24 - (i * 7 + r * 5) % 13, w / 16 - 5, 24 + (i * 7 + r * 5) % 13); } } c.fillStyle = '#1b1613'; for (let i = 0; i < 4; i++) c.fillRect(x + w * i / 3 - 4, y, 8, hh); }
+        const sy = m(o.y + o.h + .72); for (const c of [g, L]) { c.fillStyle = c === g ? '#c9402f' : '#7d2016'; c.fillRect(x - 18, sy, w + 36, 78); c.fillStyle = '#fff3df'; c.font = "700 52px Galmuri11,'Apple SD Gothic Neo','Malgun Gothic',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('러브선 슈퍼', x + w / 2, sy + 41); }
+      } else if (o.t === 'pipe') { g.fillStyle = '#5b5148'; g.fillRect(x, 0, 15, H); g.fillStyle = '#8a7c6d'; g.fillRect(x + 3, 0, 4, H); }
+    }
+    const s = g.createLinearGradient(0, m(.9), 0, H); s.addColorStop(0, '#0000'); s.addColorStop(1, '#0008'); g.fillStyle = s; g.fillRect(0, 0, W, H);
+  });
+  return new THREE.MeshLambertMaterial({ map: tex(col), emissive: 0xffffff, emissiveMap: tex(lit), emissiveIntensity: .85 });
+}
+
+function buildWorld(scene, im) {
+  scene.fog = new THREE.FogExp2(0x1c2846, .042);
+  scene.add(new THREE.HemisphereLight(0x7f9be0, 0x4a3524, 1));
+  const wide = [MAP[0].length * C, MAP.length * C];
+
+  // 하늘: 사진처럼 파란 초저녁, 언덕 위 타워
+  const sky = paint(2048, 1024, (g, W, H) => {
+    const a = g.createLinearGradient(0, 0, 0, H * .52); a.addColorStop(0, '#0a1233'); a.addColorStop(.55, '#1c3a86'); a.addColorStop(.9, '#4a76c9'); a.addColorStop(1, '#8e93b8'); g.fillStyle = a; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,250,230,${.2 + rnd() * .7})`; g.fillRect(rnd() * W, rnd() * H * .36, 1.6, 1.6); }
+    g.fillStyle = '#14203f'; g.beginPath(); g.moveTo(0, H * .52); for (let x = 0; x <= W; x += 8) { const d = (x - 1300) / 300; g.lineTo(x, H * (.475 - .075 * Math.exp(-d * d) - .012 * Math.sin(x / 90) - .004 * Math.sin(x / 17))); } g.lineTo(W, H); g.lineTo(0, H); g.fill();
+    for (let i = 0; i < 260; i++) { const x = rnd() * W; g.fillStyle = rnd() < .8 ? '#ffc56e' : '#bfe4ff'; g.globalAlpha = .3 + rnd() * .6; g.fillRect(x, H * (.475 + rnd() * .03), 2, 2); } g.globalAlpha = 1;
+    const tx = 1300, ty = H * .4; g.shadowBlur = 16; g.shadowColor = '#8fd8ff'; g.fillStyle = '#cfeeff'; g.fillRect(tx - 5, ty - 62, 10, 66); g.fillStyle = '#7fd0ff'; g.beginPath(); g.ellipse(tx, ty - 64, 17, 9, 0, 0, 7); g.fill(); g.fillRect(tx - 11, ty - 80, 22, 13); g.shadowColor = g.fillStyle = '#ff8fb8'; g.fillRect(tx - 2.5, ty - 134, 5, 56); g.shadowBlur = 0;
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(90, 32, 20), new THREE.MeshBasicMaterial({ map: tex(sky), side: THREE.BackSide, fog: false, depthWrite: false }));
+  dome.renderOrder = -5; scene.add(dome);
+
+  // 바닥
+  const road = paint(512, 512, (g, W) => {
+    g.fillStyle = '#5b5654'; g.fillRect(0, 0, W, W);
+    for (let i = 0; i < 26000; i++) { const v = 40 + rnd() * 110; g.fillStyle = `rgba(${v + 14},${v + 6},${v},.5)`; g.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); }
+    g.strokeStyle = '#2a2624aa'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); let x = rnd() * W, y = rnd() * W; g.moveTo(x, y); for (let k = 0; k < 9; k++) g.lineTo(x += rnd() * 60 - 30, y += rnd() * 40 - 8); g.stroke(); }
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(...wide), new THREE.MeshLambertMaterial({ map: tex(road, [MAP[0].length * 1.5, MAP.length * 1.5]) }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(wide[0] / 2, 0, wide[1] / 2); scene.add(floor);
+
+  // 담벼락과 집
+  const win = (x, y, lit, w = .3, h = 1) => ({ t: 'win', x, y, w, h, lit }), door = (x, c) => ({ t: 'door', x, y: .05, w: .3, h: 2.1, c });
+  const K = [
+    ['brick', 5.4, [win(.58, 1.1, 1), win(.12, 3.5, 0), win(.58, 3.5, 1), door(.12, '#2f5a4b')]],
+    ['plaster', 4.7, [win(.12, 1.15, 0, .34), win(.6, 3, 1, .28), { t: 'pipe', x: .9 }, door(.56, '#6d3a24')]],
+    ['stone', 2.2, []],
+    ['brick', 6.2, [win(.2, 1.3, 0, .6, 1), win(.2, 4, 1, .6, 1), { t: 'pipe', x: .05 }]],
+    ['plaster', 2.5, []],
+    ['brick', 5, [{ t: 'shop', x: .12, y: .3, w: .76, h: 1.9 }, win(.3, 3.7, 1, .4, .9)]]
+  ].map(([k, h, o]) => ({ h, m: facade(im, k, h, o) }));
+  const dark = new THREE.MeshLambertMaterial({ color: 0x2a2b33 });
+  const giwa = new THREE.MeshLambertMaterial({ map: tex(paint(512, 128, (g, W, H) => { g.fillStyle = '#23252d'; g.fillRect(0, 0, W, H); for (let i = 0; i < 8; i++) { g.fillStyle = '#3a3e4b'; g.fillRect(i * 64 + 14, 0, 36, H); g.fillStyle = '#e6dccb'; g.beginPath(); g.arc(i * 64 + 32, H - 34, 21, 0, 7); g.fill(); g.fillStyle = '#b9ab98'; g.beginPath(); g.arc(i * 64 + 32, H - 34, 11, 0, 7); g.fill(); } })) });
+  MAP.forEach((r, y) => [...r].forEach((c, x) => {
+    if (c !== '#') return;
+    const edge = x === 0 || y === 0 || x === r.length - 1 || y === MAP.length - 1;
+    let k = (x * 7 + y * 13 + x * y * 3) % 5; if (edge && k === 4) k = 1; if (x === 2 && y === 2) k = 5;
+    const { h, m } = K[k], b = new THREE.Mesh(new THREE.BoxGeometry(C, h, C), [m, m, dark, dark, m, m]);
+    b.position.set(mid(x), h / 2, mid(y)); scene.add(b);
+    if (k === 2 || k === 4) {
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(C + .34, .3, C + .34), [giwa, giwa, dark, dark, giwa, giwa]); cap.position.set(mid(x), h + .1, mid(y)); scene.add(cap);
+      const hip = new THREE.Mesh(new THREE.CylinderGeometry(.5, (C + .4) * .7071, .55, 4), dark); hip.rotation.y = Math.PI / 4; hip.position.set(mid(x), h + .5, mid(y)); scene.add(hip);
+    }
+  }));
+
+  // 가로등: 진짜 조명은 가까운 다섯 개만 켠다
+  const glow = tex(paint(128, 128, g => { const a = g.createRadialGradient(64, 64, 2, 64, 64, 64); a.addColorStop(0, '#fff2cc'); a.addColorStop(.12, '#ffc668'); a.addColorStop(.4, 'rgba(255,150,50,.28)'); a.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = a; g.fillRect(0, 0, 128, 128); }));
+  const lamps = [], far = walkMap(1, 1), poleM = new THREE.MeshLambertMaterial({ color: 0x7a6d60 });
+  CELLS.filter(([x, y]) => far[x + ',' + y].n % 3 === 1).forEach(([x, y]) => {
+    if (lamps.some(l => Math.abs(l.cx - x) + Math.abs(l.cy - y) < 3)) return;
+    const w = wallsOf(x, y)[0]; if (!w) return;
+    const px = mid(x) + w[0] * C * .43 + w[1] * C * .3, pz = mid(y) + w[1] * C * .43 + w[0] * C * .3, lx = px - w[0] * .7, lz = pz - w[1] * .7;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .1, 4.4, 8), poleM); pole.position.set(px, 2.2, pz); scene.add(pole);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(w[0] ? .8 : .06, .06, w[1] ? .8 : .06), poleM); arm.position.set((px + lx) / 2, 3.55, (pz + lz) / 2); scene.add(arm);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(.24, .16, 12), dark); hat.position.set(lx, 3.5, lz); scene.add(hat);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(1.9, 1.9, 1); s.position.set(lx, 3.32, lz); scene.add(s);
+    lamps.push({ cx: x, cy: y, x: lx, z: lz, px, pz });
+  });
+  const pts = []; lamps.forEach((a, i) => lamps.forEach((b, j) => { if (j > i && Math.hypot(a.px - b.px, a.pz - b.pz) < 15) for (const h of [4.3, 4.1]) for (let k = 0; k < 8; k++) for (const t of [k / 8, (k + 1) / 8]) pts.push(a.px + (b.px - a.px) * t, h - Math.sin(t * Math.PI) * .45, a.pz + (b.pz - a.pz) * t); }));
+  const wire = new THREE.BufferGeometry(); wire.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); scene.add(new THREE.LineSegments(wire, new THREE.LineBasicMaterial({ color: 0x0d1020 })));
+  const bulbs = [0, 1, 2, 3, 4].map(() => { const l = new THREE.PointLight(0xffbe82, 0, 13, 1.6); scene.add(l); return l; });
+
+  const fill = new THREE.PointLight(0xffdcb8, 0, 6, 1.4); scene.add(fill);
+
+  // 화분: 어떤 화분 뒤에 점박이가 있을까
+  const pots = [], potM = new THREE.MeshLambertMaterial({ map: tex(im.pot), alphaTest: .45, side: THREE.DoubleSide }), blob = tex(paint(64, 64, g => { const a = g.createRadialGradient(32, 32, 4, 32, 32, 32); a.addColorStop(0, '#000b'); a.addColorStop(1, '#0000'); g.fillStyle = a; g.fillRect(0, 0, 64, 64); }));
+  const shadow = (x, z, w, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .012, z); m.renderOrder = -1; scene.add(m); return m; };
+  CELLS.forEach(([x, y], i) => {
+    const w = wallsOf(x, y)[wallsOf(x, y).length - 1]; if (!w || i % 3 !== 1) return;
+    const s = .62 + rnd() * .3, h = s * im.pot.height / im.pot.width, off = (rnd() - .5) * 1.4, px = mid(x) + w[0] * 1.22 + Math.abs(w[1]) * off, pz = mid(y) + w[1] * 1.22 + Math.abs(w[0]) * off;
+    const g = new THREE.PlaneGeometry(s, h); g.translate(0, h / 2 - .02, 0); const n = g.attributes.normal; for (let k = 0; k < n.count; k++) n.setXYZ(k, 0, .7, .7);
+    const m = new THREE.Mesh(g, potM); m.position.set(px, 0, pz); scene.add(m); pots.push({ m, s: shadow(px, pz, s * 1.1, s * .8), x: px, z: pz, cell: x + ',' + y });
+  });
+
+  // 고양이 발자국
+  const pawT = tex(paint(64, 64, g => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(32, 42, 13, 11, 0, 0, 7); g.fill(); for (const [a, b] of [[14, 27], [25, 15], [39, 15], [50, 27]]) { g.beginPath(); g.ellipse(a, b, 5.5, 7.5, 0, 0, 7); g.fill(); } }));
+  const paws = {};
+  const trail = (id, path) => {
+    if (paws[id]) { scene.remove(paws[id]); paws[id].dispose(); }
+    const P = path.map(k => k.split(',').map(v => mid(+v))), list = [];
+    for (let i = 0; i < P.length - 1; i++) for (let s = 0; s < 7; s++) { const t = s / 7, a = P[i], b = P[i + 1], yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), o = (s % 2 ? .09 : -.09); list.push([a[0] + (b[0] - a[0]) * t + Math.cos(yaw) * o, a[1] + (b[1] - a[1]) * t - Math.sin(yaw) * o, yaw]); }
+    const g = new THREE.PlaneGeometry(.17, .17); g.rotateX(-Math.PI / 2);
+    const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ map: pawT, transparent: true, depthWrite: false, opacity: .62, color: 0xffe9c8 }), Math.max(1, list.length)), o = new THREE.Object3D();
+    list.forEach(([x, z, r], i) => { o.position.set(x, .015, z); o.rotation.y = r; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.count = list.length; m.frustumCulled = false; scene.add(m); paws[id] = m;
+  };
+  return {
+    shadow, trail, lamps, pots, fill,
+    update(x, z) {
+      dome.position.set(x, 0, z);
+      lamps.map(l => [Math.hypot(l.x - x, l.z - z), l]).sort((a, b) => a[0] - b[0]).slice(0, 5).forEach(([d, l], i) => { bulbs[i].position.set(l.x, 3.1, l.z); bulbs[i].intensity = 34 * Math.max(0, Math.min(1, (19 - d) / 6)); });
+      for (const p of pots) p.m.rotation.y = Math.atan2(x - p.x, z - p.z);
+    }
+  };
+}

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>골목의 냥아치 3D</title>
+<meta name="claude:search" content="골목의 냥아치 3D: 1인칭으로 밤 골목을 걸으며 길고양이를 찾고, 마주치면 표정과 몸짓을 읽어 밀당하는 고양이 게임. 울음소리와 발자국을 따라가 거만한 치즈냥이와 겁쟁이 턱시도냥을 만난다. 가로등 켜진 실사풍 한국 골목, 엔딩 수첩, 3D 고양이 찾기.">
+<meta name="description" content="오늘도 고양이를 찾는다. 밤 골목을 걷다 마주친 고양이와 밀당하는 1인칭 3D 게임.">
+<link rel="icon" href="../../assets/favicon.png" type="image/png">
+<style>
+@font-face{font-family:'Galmuri11';src:url('../../assets/fonts/Galmuri11.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Galmuri11';src:url('../../assets/fonts/Galmuri11-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{color-scheme:dark;--night:#17161f;--wall:#2b211d;--ink:#fff3df;--soft:#d3bfa6;--cheese:#f29a3f;--red:#e8503a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--ink);font:16px/1.55 'Galmuri11','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;overflow:hidden;word-break:keep-all;overscroll-behavior:none}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+button{font:inherit;color:var(--ink);background:#45332a;border:0;border-bottom:4px solid #241a16;border-radius:10px;min-height:52px;padding:6px 8px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:active:not(:disabled){transform:translateY(2px);border-bottom-width:2px}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #ffd99c;outline-offset:2px}
+button.main{background:var(--cheese);color:#2a1606;border-color:#a65c17;font-weight:700}
+.app{height:100%;display:flex;flex-direction:column;background:var(--wall)}
+.stage{position:relative;flex:1 1 0;min-height:180px;overflow:hidden;background:#141a2c;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.red{position:absolute;inset:0;background:#b51a08;opacity:0;pointer-events:none}
+.hud{position:absolute;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 26px;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:14px;background:linear-gradient(#17161fe0,#17161f00);pointer-events:none}
+.hud b{float:right}
+.bar{height:10px;border-radius:5px;background:#0009;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;width:0;transition:width .4s;background:var(--cheese)}
+#wBar{background:var(--red)}
+.info{grid-column:1/-1;display:flex;justify-content:space-between}
+.pop{position:absolute;left:0;right:0;top:46%;text-align:center;font-weight:700;font-size:28px;text-shadow:0 2px 0 #000,0 0 12px #000;pointer-events:none;opacity:0}
+.pop.go{animation:up 1.5s ease-out}
+@keyframes up{0%{opacity:0;transform:translateY(20px)}15%,70%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+.claw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+.claw.go{animation:cl .7s ease-out}
+@keyframes cl{0%,60%{opacity:1}100%{opacity:0}}
+.walk{position:absolute;inset:0;pointer-events:none}
+.walk .top{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;display:flex;gap:8px;pointer-events:auto}
+.walk .top button,#run{min-height:44px;font-size:14px;padding:4px 14px;background:#2b211dd9}
+#run{position:absolute;right:14px;bottom:calc(20px + env(safe-area-inset-bottom,0px));min-width:84px;min-height:56px;pointer-events:auto}
+#run[aria-pressed=true]{background:var(--cheese);color:#2a1606;border-color:#a65c17}
+#line{position:absolute;left:16px;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));text-align:center;font-size:17px;text-shadow:0 1px 0 #000,0 0 10px #000,0 0 4px #000;transition:opacity .5s}
+#meow{position:absolute;top:40%;font-weight:700;font-size:20px;opacity:0;text-shadow:0 0 8px #000,0 2px 0 #000;white-space:nowrap;transform:translateX(-50%);transition:opacity .4s}
+#stick{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid #fff3df66;background:#0004}
+#stick i{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:#fff3dfb0}
+.panel{width:100%;max-width:760px;margin:0 auto;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.time{height:6px;border-radius:3px;background:#0006;overflow:hidden}
+.time i{display:block;height:100%;background:#ffd99c;transform-origin:left}
+#say{min-height:3.1em;font-size:17px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acts button{font-size:15px;line-height:1.3}
+.row{display:flex;gap:8px}.row button{flex:1}
+.cover{position:absolute;inset:auto 0 0;padding:90px 18px 14px;background:linear-gradient(#2b211d00,#2b211de8 45%,#2b211d);pointer-events:none}
+.cover>*{max-width:724px;margin-inline:auto}
+.cover h1{font-size:clamp(30px,9vw,46px);line-height:1.1;margin-bottom:8px}
+.cover .sub{color:var(--soft);font-size:14px;margin-top:6px}
+dialog{border:0;border-radius:14px;background:#fff3df;color:#2b211d;width:min(94vw,560px);max-height:88%;padding:18px;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:22px;line-height:1.2}
+dialog section{margin-top:16px;padding-top:14px;border-top:2px solid #2b211d}
+dialog h3{font-size:18px}
+dialog table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
+dialog td{padding:7px 4px;border-bottom:1px solid #d9c3a3}
+dialog td+td{font-weight:700;text-align:right}
+dialog ul{margin:6px 0;padding-left:1.2em;font-size:15px}
+.ends{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:14px}
+.ends span{padding:4px 9px;border-radius:6px;background:#e9d4b2;color:#6d543f}
+.ends .got{background:#2b211d;color:#fff3df}
+dialog button{width:100%;margin-top:16px}
+footer{font-size:13px;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
+footer a{color:inherit;padding:4px 0}
+@media(max-height:620px){#say{font-size:15px}button{min-height:44px}.panel{gap:7px;padding-top:8px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="cv" role="img" aria-label="가로등이 켜진 밤 골목"></canvas>
+    <div class="red" id="red"></div>
+    <div class="walk" id="walk" hidden>
+      <div class="top"><button id="note" type="button">수첩</button></div>
+      <div id="meow">야옹</div>
+      <p id="line" aria-live="polite"></p>
+      <div id="stick" hidden><i></i></div>
+      <button id="run" type="button" aria-pressed="false">뛰기</button>
+    </div>
+    <div class="hud" id="hud" hidden>
+      <div>호감도 <b id="aNum">0</b><div class="bar"><i id="aBar"></i></div></div>
+      <div>경계심 <b id="wNum">0</b><div class="bar"><i id="wBar"></i></div></div>
+      <div class="info"><span id="clock"></span><span id="item"></span></div>
+    </div>
+    <svg class="claw" id="claw" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g fill="#e8503a"><path d="M22 8Q42 45 38 88Q34 48 22 8"/><path d="M42 5Q62 45 56 94Q53 48 42 5"/><path d="M62 8Q80 45 74 86Q72 46 62 8"/></g></svg>
+    <div class="pop" id="pop"></div>
+    <div class="cover" id="cover">
+      <h1 id="cTitle">골목의 냥아치</h1>
+      <p id="cText">밤 골목을 걸으며 오늘도 고양이를 찾는다. 울음소리와 발자국을 따라가 보자.</p>
+      <p class="sub" id="cSub">왼쪽을 끌면 걷기, 오른쪽을 끌면 둘러보기. 컴퓨터는 WASD와 마우스.</p>
+    </div>
+  </div>
+  <div class="panel" id="menu">
+    <button class="main" id="start" type="button">골목으로 나가기</button>
+    <div class="row"><button id="g1" type="button">고양이 수첩</button><button id="snd" type="button">소리 켬</button></div>
+    <footer><span>기획·이미지 러브선 · <span id="found"></span></span><a href="../../shelter/#play">AI 쉼터로</a></footer>
+  </div>
+  <div class="panel" id="play" hidden>
+    <div class="time"><i id="time"></i></div>
+    <p id="say" aria-live="polite"></p>
+    <div class="acts" id="acts"></div>
+    <button id="g2" type="button">공략 보기 (시간 멈춤)</button>
+  </div>
+</div>
+<dialog id="guide" aria-labelledby="gT"><h2 id="gT">고양이 수첩</h2><div id="gBody"></div><button class="main" id="gX" type="button">수첩 닫기</button></dialog>
+<script src="../../kua-3d/three.min.js"></script>
+<script src="../alley-cat/art.js"></script>
+<script src="art3d.js"></script>
+<script src="cats.js"></script>
+<script src="world.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
