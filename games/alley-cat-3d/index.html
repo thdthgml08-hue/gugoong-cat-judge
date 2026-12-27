@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>골목의 냥아치 3D</title>
-<meta name="claude:search" content="골목의 냥아치 3D: 1인칭으로 밤 골목을 걸으며 길고양이를 찾고, 마주치면 표정과 몸짓을 읽어 밀당하는 고양이 게임. 울음소리와 발자국을 따라가 거만한 치즈냥이와 겁쟁이 턱시도냥을 만난다. 가로등 켜진 실사풍 한국 골목, 엔딩 수첩, 3D 고양이 찾기.">
+<meta name="claude:search" content="골목의 냥아치 3D: 1인칭으로 밤 골목을 걸으며 길고양이를 찾고, 마주치면 표정과 몸짓을 읽어 밀당하는 고양이 게임. 울음소리와 발자국을 따라가 거만한 치즈냥이와 겁쟁이 턱시도냥, 비 오는 날의 삼색 공주를 만난다. 가로등 켜진 실사풍 한국 골목, 엔딩 수첩, 3D 고양이 찾기.">
 <meta name="description" content="오늘도 고양이를 찾는다. 밤 골목을 걷다 마주친 고양이와 밀당하는 1인칭 3D 게임.">
 <link rel="icon" href="../../assets/favicon.png" type="image/png">
 <style>
@@ -25,6 +25,7 @@ button.main{background:var(--cheese);color:#2a1606;border-color:#a65c17;font-wei
 .stage{position:relative;flex:1 1 0;min-height:180px;overflow:hidden;background:#141a2c;touch-action:none;-webkit-user-select:none;user-select:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .red{position:absolute;inset:0;background:#b51a08;opacity:0;pointer-events:none}
+.damp{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .6s;background:radial-gradient(ellipse at 50% 45%,#0000 45%,#3f74b8b0 100%)}
 .hud{position:absolute;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 26px;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:14px;background:linear-gradient(#17161fe0,#17161f00);pointer-events:none}
 .hud b{float:right}
 .bar{height:10px;border-radius:5px;background:#0009;overflow:hidden;margin-top:3px}
@@ -81,6 +82,7 @@ footer a{color:inherit;padding:4px 0}
   <div class="stage" id="stage">
     <canvas id="cv" role="img" aria-label="가로등이 켜진 밤 골목"></canvas>
     <div class="red" id="red"></div>
+    <div class="damp" id="damp"></div>
     <div class="walk" id="walk" hidden>
       <div class="top"><button id="seek" type="button" aria-label="찾는 고양이 바꾸기"></button><button id="note" type="button">수첩</button></div>
       <div id="meow">야옹</div>
@@ -90,7 +92,7 @@ footer a{color:inherit;padding:4px 0}
     </div>
     <div class="hud" id="hud" hidden>
       <div>호감도 <b id="aNum">0</b><div class="bar"><i id="aBar"></i></div></div>
-      <div>경계심 <b id="wNum">0</b><div class="bar"><i id="wBar"></i></div></div>
+      <div><span id="wLab">경계심</span> <b id="wNum">0</b><div class="bar"><i id="wBar"></i></div></div>
       <div class="info"><span id="clock"></span><span id="item"></span></div>
     </div>
     <svg class="claw" id="claw" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g fill="#e8503a"><path d="M22 8Q42 45 38 88Q34 48 22 8"/><path d="M42 5Q62 45 56 94Q53 48 42 5"/><path d="M62 8Q80 45 74 86Q72 46 62 8"/></g></svg>
@@ -117,6 +119,7 @@ footer a{color:inherit;padding:4px 0}
 <script src="../../kua-3d/three.min.js"></script>
 <script src="../alley-cat/art.js"></script>
 <script src="art3d.js"></script>
+<script src="art-button.js"></script>
 <script src="cats.js"></script>
 <script src="world.js"></script>
 <script src="main.js"></script>

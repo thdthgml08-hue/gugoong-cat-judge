@@ -6,11 +6,11 @@ const clamp = v => Math.max(0, Math.min(100, v));
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 /* ---------- 저장: 치즈 엔딩은 2D판과 같은 수첩을 쓴다 ---------- */
-const KEY = { cheese: 'alleycat.ends', tux: 'alleycat.ends.tux' }, found = {};
+const KEY = { cheese: 'alleycat.ends', tux: 'alleycat.ends.tux', button: 'alleycat.ends.button' }, found = {};
 let sound = true;
 for (const c in CATS) { try { found[c] = JSON.parse(localStorage.getItem(KEY[c]) || '[]').filter(k => CATS[c].ends[k]); } catch (e) { found[c] = []; } }
 try { sound = localStorage.getItem('alleycat.snd') !== '0'; } catch (e) {}
-const total = () => `엔딩 ${found.cheese.length + found.tux.length}/${Object.keys(CATS.cheese.ends).length + Object.keys(CATS.tux.ends).length}`;
+const total = () => { const n = f => Object.keys(CATS).reduce((s, c) => s + f(c), 0); return `엔딩 ${n(c => found[c].length)}/${n(c => Object.keys(CATS[c].ends).length)}`; };
 function showMenu() { $('found').textContent = total(); $('snd').textContent = sound ? '소리 켬' : '소리 끔'; }
 
 /* ---------- 소리: 가까울수록 크게, 고양이가 있는 쪽에서 ---------- */
@@ -30,13 +30,20 @@ function play(k, vol = .6, pan = 0) {
   if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(ac.destination); } else g.connect(ac.destination);
   playing.add(s); s.onended = () => playing.delete(s); s.start();
 }
+let rainS = null, rainG = null;
+function patter(on) {                                      // 빗소리: 잔잔한 잡음을 걸러 만든다
+  if (!ac) return;
+  if (on && !rainS) { const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; rainS = ac.createBufferSource(); rainS.buffer = b; rainS.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = .5; rainG = ac.createGain(); rainG.gain.value = 0; rainS.connect(f); f.connect(rainG); rainG.connect(ac.destination); rainS.start(); }
+  if (rainG) rainG.gain.setTargetAtTime(on && sound ? .07 : 0, ac.currentTime, .5);
+}
 function hush() { for (const s of playing) try { s.stop(); } catch (e) {} playing.clear(); }
 
 /* ---------- 고양이 그림: 사진을 부분부분 휘어 표정을 만든다 ---------- */
 // 좌표는 모두 원본 사진의 픽셀 기준
 const LOOK = {
   cheese: { tex: 'cat', size: [685, 941], piv: [380, 560], foot: 830, mid: 380, u: .00098, e1: [353, 204, .12], e2: [446, 171, .5], es: 1, neck: [390, 330], hd: [0, 230, 390, 0, 1], face: [400, 205, 105], a: [290, 170, 245, 140], b: [432, 112, 436, 62], er: 60, limb: [120, 745, 40, 150], nose: [420, 218], body: [380, 560] },
-  tux: { tex: 'tux', size: [700, 840], piv: [330, 560], foot: 806, mid: 230, u: .00088, e1: [396, 228, -.6], e2: [495, 297, -.6], es: 1.45, neck: [330, 330], hd: [0, 90, 230, -.76, .65], face: [450, 262, 120], a: [430, 110, 437, 58], b: [572, 218, 628, 194], er: 58, limb: [268, 600, 45, 165], nose: [408, 322], body: [230, 420] }
+  tux: { tex: 'tux', size: [700, 840], piv: [330, 560], foot: 806, mid: 230, u: .00088, e1: [396, 228, -.6], e2: [495, 297, -.6], es: 1.45, neck: [330, 330], hd: [0, 90, 230, -.76, .65], face: [450, 262, 120], a: [430, 110, 437, 58], b: [572, 218, 628, 194], er: 58, limb: [268, 600, 45, 165], nose: [408, 322], body: [230, 420] },
+  button: { tex: 'calico', size: [960, 1001], piv: [410, 640], foot: 965, mid: 490, u: .00086, e1: [402, 257, .1], e2: [563, 229, .3], es: 1.75, neck: [490, 440], hd: [0, 320, 490, 0, 1], face: [500, 290, 135], a: [340, 190, 292, 128], b: [600, 180, 612, 110], er: 72, limb: [845, 775, 75, 260], nose: [498, 300], body: [400, 620] }
 };
 const VS = `uniform vec2 size,piv,pos;uniform vec3 tr,org;varying vec2 v;
 void main(){v=position.xy*size;vec2 q=(v-piv)*tr.x;float c=cos(tr.y),s=sin(tr.y);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)+pos+piv;
@@ -79,7 +86,7 @@ function sheet(img, L, kind, size) {
 }
 
 /* ---------- 몸짓 ---------- */
-const BASE = { x: 0, y: 0, z: 0, s: 1, r: 0, eye: 0, tail: 0, fx: 0, fy: 0, hr: 0, ear: 0, nose: 0, pup: 0, item: 0, ix: 0, iy: 0, ir: 0, red: 0 };
+const BASE = { x: 0, y: 0, z: 0, s: 1, r: 0, um: 0, tw: 0, eye: 0, tail: 0, fx: 0, fy: 0, hr: 0, ear: 0, nose: 0, pup: 0, item: 0, ix: 0, iy: 0, ir: 0, red: 0 };
 const POSE = {
   cheese(o, k, t, d, q) {
     const sn = f => Math.sin(t * f); o.tail = sn(1.3) * 8 * q;
@@ -124,6 +131,27 @@ const POSE = {
       case 'end_pal': o.x = 60; o.eye = 3.2; o.z = .24; o.hr = sn(2) * .08; o.ir = sn(5) * .1; break;
       case 'end_hidden': o.ix = 118; o.iy = -352; o.hr = sn(2.2) * .09; o.pup = .8; o.x = 40; o.z = .12; o.ir = sn(2.2) * .05; break;
     }
+  },
+  button(o, k, t, d, q) {
+    const sn = f => Math.sin(t * f); o.item = 1; o.ir = sn(1.1) * .012 * q; o.tail = 0;
+    switch (k) {
+      case 'look': o.fy = -34; o.fx = 8; o.hr = -.1 + sn(1.6) * .04; o.eye = -.25; o.pup = .5; break;
+      case 'push': o.tail = -26 + sn(5) * 30 * q; o.x = sn(5) * 12 * q; o.eye = .7; o.z = .05; break;
+      case 'shake': o.tail = -40 + sn(24) * 26 * q; o.hr = sn(12) * .04 * q; o.eye = 1.6; break;
+      case 'back': o.fx = -95; o.fy = -20; o.hr = -.34; o.x = -50; o.eye = 3; o.ear = .1; break;
+      case 'lap': o.z = .4; o.eye = 1.2 + sn(1.4) * .8; o.hr = sn(1.4) * .05; break;
+      case 'knead': o.z = .42; o.eye = 3.4; o.tail = sn(5) * 26 * q; o.x = sn(5) * 8 * q; break;
+      case 'tilt': o.um = 1; o.eye = 2.2 + sn(2); o.fy = -12; break;
+      case 'towel': o.tw = 1; o.eye = 3.2; o.tail = sn(5) * 18 * q; break;
+      case 'happy': o.eye = 3.3; o.fy = -26; o.hr = sn(2) * .08; o.z = .2; break;
+      case 'annoy': o.eye = 1.5; o.ear = .55; o.tail = sn(9) * 22 * q; o.fx = 20; break;
+      case 'swat': o.tail = d < .5 ? -120 : 0; o.z = .14; o.ear = .7; o.red = d < .4 ? .3 : 0; break;
+      case 'end_snub': case 'end_nose': o.x = -1900; break;
+      case 'end_soaked': o.um = 1; o.eye = 3.2; break;
+      case 'end_queen': o.z = .42; o.eye = 3.5; o.hr = sn(1.3) * .03; break;
+      case 'end_hidden': o.item = 0; o.z = .46; o.fy = -20; o.eye = d % 5 < 3.4 ? -.1 : 3.3; o.hr = sn(1.2) * .06; break;
+      case 'end_maid': o.eye = 1.4; o.tail = -30 + sn(3) * 20 * q; break;
+    }
   }
 };
 class Cat {
@@ -136,6 +164,10 @@ class Cat {
       this.item = new THREE.Group(); this.toy = sheet('toy', L, 0, [470, 311]); this.toy.material.uniforms.org.value.set(180, 140, L.u); this.item.add(this.toy); this.toy.renderOrder = 5;
       const rod = new THREE.Mesh(new THREE.CylinderGeometry(.0085, .012, 1.3, 8), new THREE.MeshBasicMaterial({ color: 0x17120f, fog: false, transparent: true })); rod.rotation.z = Math.PI / 2 - .25; rod.position.set(.245 + .625, -.058 - .163, 0); rod.renderOrder = 4; this.item.add(rod);
       this.ih = [420, 770];
+    } else if (id === 'button') {                         // 우산은 위에서, 소매는 단추 앞발 밑에서
+      this.item = new THREE.Group(); this.toy = sheet('umb', L, 0, [2552, 550]); this.toy.material.uniforms.org.value.set(1240, 420, L.u); this.item.add(this.toy); this.toy.renderOrder = 1; this.ih = [440, 60];
+      this.arm = sheet('arm', L, 0, [742, 1209]); this.arm.material.uniforms.pos.value.set(590, 120); this.arm.renderOrder = 1.5; this.g.add(this.arm);
+      this.towel = new THREE.Mesh(new THREE.PlaneGeometry(.86, .4), new THREE.MeshLambertMaterial({ map: tex(paint(256, 128, g => { g.fillStyle = '#f7ead2'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#e58aa4'; for (const x of [18, 34, 214, 230]) g.fillRect(x, 0, 8, 128); })), transparent: true })); this.towel.rotation.x = -Math.PI / 2; this.towel.position.set(-.06, .02, .02); this.towel.renderOrder = 0; this.g.add(this.towel);
     } else {
       this.item = new THREE.Group(); this.toy = sheet('hand', L, 0, [572, 491]); this.toy.material.uniforms.org.value.set(0, 0, L.u); this.item.add(this.toy); this.toy.renderOrder = 5; this.ih = [560, 425];
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(.135, .17, 1.2, 14), new THREE.MeshBasicMaterial({ color: 0x14151b, fog: false, transparent: true })); arm.rotation.z = .87; arm.position.set(.875, -.8, 0); arm.renderOrder = 4; this.item.add(arm);
@@ -158,8 +190,9 @@ class Cat {
     this.skin.position.z = c.z; this.skin.visible = c.x > -1300;
     if (this.pot) this.pot.material.uniforms.tint.value.setScalar(dim);
     for (const m of this.parts) m.material.depthTest = !close;   // 마주 앉았을 땐 발끝이 바닥에 잘리지 않게
-    this.item.visible = close && c.item > .03; const L = this.L, off = this.id === 'cheese' ? (1 - c.item) * 800 : (1 - c.item) * 700;
-    this.item.position.set((this.ih[0] + c.ix + off - L.mid) * L.u, (L.foot - this.ih[1] - c.iy) * L.u, .16 + c.z); this.item.rotation.z = -c.ir;
+    this.item.visible = close && c.item > .03; const L = this.L, off = this.id === 'button' ? 0 : (1 - c.item) * 750;
+    if (this.arm) { this.arm.visible = close && c.x > -300; this.arm.position.z = c.z * .5; this.towel.visible = close && c.tw > .05; this.towel.material.opacity = c.tw; c.ix = -70 * c.um; c.iy = 46 * c.um - 700 * (1 - c.item); }
+    this.item.position.set((this.ih[0] + c.ix + off - L.mid) * L.u, (L.foot - this.ih[1] - c.iy) * L.u, .16 + c.z); this.item.rotation.z = -c.ir + c.um * .1; if (this.arm) this.item.position.z = c.z - .02;
     for (const m of this.kids) { m.visible = this.mood === 'end_hidden'; const v = m.material.uniforms, D = m.userData; v.tr.value.set(D.s, 0, 0); v.pos.value.set(D.x, 270 * (1 - D.s)); v.hr.value = Math.sin(now * 2 + D.i * 2) * .12; v.eye.value = D.i === 2 ? 3 : -.3; }
     const f = Math.sin(this.g.rotation.y), g = Math.cos(this.g.rotation.y); this.sh.position.set(this.x + f * c.z + g * c.x * L.u, .013, this.z + g * c.z - f * c.x * L.u); this.sh.visible = this.skin.visible;
     if (this.pot) this.sh.position.set(this.x - g * .5, .013, this.z + f * .5);
@@ -172,19 +205,20 @@ const cats = {}, me = { x: mid(1), z: mid(1), yaw: -Math.PI / 2, pitch: 0, bob: 
 let mode = 'menu', who = null, S = null, left = LIMIT, live = false, timer = 0, meowAt = 3, runOn = false, lineTimer = 0, grace = 0, camP, camQ, lastSay = '';
 function line(t, sec = 4.5) { if (!t || (t === lastSay && $('line').style.opacity === '1')) return; lastSay = t; $('line').textContent = t; $('line').style.opacity = 1; clearTimeout(lineTimer); lineTimer = setTimeout(() => { $('line').style.opacity = 0; }, sec * 1000); }
 function place(id, minD = 6) {
-  const d = walkMap(cellOf(me.x), cellOf(me.z)), other = cats[id === 'tux' ? 'cheese' : 'tux'];
-  const free = SPOTS.filter(([x, y]) => !(other && other.spot && Math.abs(other.spot[0] - x) + Math.abs(other.spot[1] - y) < 4) && !(cats[id].spot && cats[id].spot[0] === x && cats[id].spot[1] === y));
+  const d = walkMap(cellOf(me.x), cellOf(me.z)), others = Object.values(cats).filter(c => c.id !== id && c.spot);
+  const free = SPOTS.filter(([x, y]) => !others.some(c => Math.abs(c.spot[0] - x) + Math.abs(c.spot[1] - y) < 4) && !(cats[id].spot && cats[id].spot[0] === x && cats[id].spot[1] === y));
   let far = free.filter(([x, y]) => d[x + ',' + y].n >= minD); if (!far.length) far = free.sort((a, b) => d[b[0] + ',' + b[1]].n - d[a[0] + ',' + a[1]].n).slice(0, 2);
   cats[id].move(pick(far)); cats[id].pose(id === 'tux' ? 'spy' : 'idle'); if (id === target) track(true);
 }
 /* 발자국은 지금 찾는 고양이 것만, 내 발밑에서 고양이까지 이어진다. 길을 벗어나면 다시 찍힌다. */
-let target = found.tux.length < found.cheese.length ? 'tux' : 'cheese', trailOf = [];
+const IDS = Object.keys(CATS), nextOf = id => IDS[(IDS.indexOf(id) + 1) % IDS.length];
+let target = IDS.reduce((a, b) => found[b].length < found[a].length ? b : a), trailOf = [];
 function track(force) {
   const at = cellOf(me.x) + ',' + cellOf(me.z); if (!force && trailOf.includes(at)) return;
   const c = cats[target], d = walkMap(cellOf(me.x), cellOf(me.z)); trailOf = []; let k = c.spot.join(); while (k) { trailOf.unshift(k); k = d[k].from; }
-  world.trail(trailOf, target === 'tux' ? 0xffffff : 0xffa04a);
+  world.trail(trailOf, CATS[target].seek[2]);
 }
-function seek(id) { target = id; track(true); $('seek').textContent = id === 'tux' ? '점박이 찾는 중 · 하얀 발자국' : '치즈 찾는 중 · 주황 발자국'; }
+function seek(id) { target = id; track(true); $('seek').textContent = `${CATS[id].seek[0]} 찾는 중 · ${CATS[id].seek[1]} 발자국`; }
 function ui(m) {
   mode = m; $('walk').hidden = m !== 'walk'; $('menu').hidden = $('cover').hidden = m !== 'menu' && m !== 'end'; $('play').hidden = $('hud').hidden = m !== 'meet';
   if (m !== 'walk') dropKeys();
@@ -194,17 +228,17 @@ function goWalk(t, id = target) { ui('walk'); seek(id); who = null; S = null; gr
 /* ---------- 마주침 ---------- */
 function meet(id, resume) {
   who = cats[id]; const D = CATS[id];
-  S = resume || who.saved || { a: 0, w: Math.min(95, D.w + (who.spook ? 10 : 0)), turn: 0, streak: 0, last: '', churu: 3, used: 0, phone: 0, bites: 0 };
+  S = resume || who.saved || { a: 0, w: Math.min(95, D.w + (who.spook ? 10 : 0)), turn: 0, streak: 0, last: '', churu: 3, used: 0, phone: 0, bites: 0, ...D.start };
   const again = !!who.saved; who.saved = null;
   $('acts').innerHTML = Object.entries(D.acts).map(([k, v]) => `<button type="button" id="act-${k}" data-a="${k}">${v}</button>`).join('');
-  lock(true); ui('meet'); hud(); who.pose(id === 'tux' ? 'peek' : 'idle'); $('time').style.transform = 'scaleX(1)';
+  $('wLab').textContent = D.meter || '경계심'; lock(true); ui('meet'); hud(); who.pose(id === 'tux' ? 'peek' : 'idle'); $('time').style.transform = 'scaleX(1)';
   $('say').textContent = again ? '다시 찾았다! 점박이가 "어떻게 알았지" 하는 얼굴이다.' : (who.spook ? '뛰어온 발소리에 이미 표정이 안 좋다. ' : '') + D.meet;
-  if (id === 'cheese') play('meow', .5);
+  if (id !== 'tux') play('meow', .5);
   later(next, 2300);
 }
 function hud() {
   $('aNum').textContent = S.a; $('wNum').textContent = S.w; $('aBar').style.width = S.a + '%'; $('wBar').style.width = S.w + '%';
-  $('clock').textContent = `${Math.max(1, Math.min(S.turn, TURNS))}/${TURNS}번째 눈치`; $('item').textContent = CATS[who.id].item(S);
+  $('clock').textContent = `${Math.max(1, Math.min(S.turn, TURNS))}/${TURNS}번째 눈치`; $('item').textContent = CATS[who.id].item(S); $('damp').style.opacity = (S.wet || 0) / 100;
 }
 function pop(t) { const p = $('pop'); p.textContent = t; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
 function lock(v) { for (const b of $('acts').children) b.disabled = v || (b.dataset.a === 'churu' && S.churu < 1); }
@@ -231,12 +265,12 @@ function act(x, slow) {
   if (r.hit) { S.streak++; if (S.streak >= 3 && da) { da += 3; t += ` (연속 ${S.streak}번, 호감도 +3)`; } } else if (!r.keep) S.streak = 0;
   S.a = clamp(S.a + da); S.w = clamp(S.w + (r.w || 0));
   who.pose(r.p); hud(); $('say').textContent = (slow ? '망설이는 사이 시간이 지났다. ' : '') + t;
-  pop(r.pop || (da ? `호감도 ${da > 0 ? '+' : ''}${da}` : r.w > 0 ? `경계심 +${r.w}` : ''));
+  pop(r.pop || (da ? `호감도 ${da > 0 ? '+' : ''}${da}` : r.w > 0 ? `${D.meter || '경계심'} +${r.w}` : ''));
   if (r.claw) { const c = $('claw'); c.classList.remove('go'); void c.getBoundingClientRect(); c.classList.add('go'); play('meow', .6); }
   if (r.snd) play(r.snd, .7);
   later(() => {
     if (r.end) return end(r.end);
-    if (S.w >= 100) return end('hiss'); if (S.a >= 100) return end(D.finish(S));
+    const o = D.over ? D.over(S) : S.w >= 100 ? 'hiss' : null; if (o) return end(o); if (S.a >= 100) return end(D.finish(S));
     if (r.flee) { if (S.turn >= TURNS) return end(D.finish(S)); const c = who; c.saved = S; place(c.id, 5); return goWalk('점박이가 다른 화분 뒤로 순간이동했다. 하얀 발자국을 따라가자.', 'tux'); }
     next();
   });
@@ -244,25 +278,25 @@ function act(x, slow) {
 function end(k) {
   const c = who, E = CATS[c.id].ends[k], fresh = !found[c.id].includes(k); live = false; clearTimeout(timer);
   if (fresh) { found[c.id].push(k); try { localStorage.setItem(KEY[c.id], JSON.stringify(found[c.id])); } catch (e) {} }
-  c.pose('end_' + k); S = null; ui('end');
+  c.pose('end_' + k); S = null; ui('end'); $('damp').style.opacity = k === 'soaked' ? 1 : 0;
   $('cTitle').textContent = E[0]; $('cText').textContent = E[1]; $('cSub').textContent = E[2] + (fresh ? ' · 새 엔딩 발견!' : '');
   $('start').textContent = '다시 골목 걷기'; showMenu(); $('start').focus({ preventScroll: true });
-  if (k === 'hiss') play('meow', .6); else if (['lap', 'hidden', 'butler', 'pal', 'sock'].includes(k)) play('purr', .7);
+  if (k === 'hiss') play('meow', .6); else if (['lap', 'hidden', 'butler', 'pal', 'sock', 'queen', 'maid'].includes(k)) play('purr', .7);
 }
 $('acts').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) act(b.dataset.a); };
 $('start').onclick = () => {
   wake();
-  if (mode === 'end') { const id = who.id; place(id); me.yaw += Math.PI; me.pitch = 0; const o = id === 'tux' ? 'cheese' : 'tux'; goWalk(o === 'tux' ? '이번엔 하얀 발자국이다. 화분 뒤를 잘 보자.' : '주황 발자국이 새로 찍혀 있다. 치즈다.', o); }
+  if (mode === 'end') { const id = who.id; place(id); me.yaw += Math.PI; me.pitch = 0; const o = nextOf(id); goWalk(CATS[o].seek[3], o); }
   else goWalk('오늘도 고양이를 찾는다… 발자국을 따라가 보자.');
 };
 
 /* ---------- 수첩 ---------- */
 function openGuide() {
   const ids = Object.keys(CATS).sort((a, b) => (who && who.id === b ? 1 : 0) - (who && who.id === a ? 1 : 0));
-  $('gBody').innerHTML = `<p>${total()}. 열두 번 안에 호감도 100을 채우면 완전 승리, 경계심 100이면 끝. 10초 안에 못 고르면 가만히 있는 걸로 친다.</p>` + ids.map(id => { const D = CATS[id]; return `<section><h3>${D.name} ${D.star}</h3><p>${D.about}</p><table><tbody>${Object.values(D.moves).filter(m => m.sign).map(m => `<tr><td>${m.sign}</td><td>${D.acts[m.ok]}</td></tr>`).join('')}</tbody></table><ul>${D.tips.map(t => `<li>${t}</li>`).join('')}</ul><div class="ends">${Object.entries(D.ends).map(([k, e]) => found[id].includes(k) ? `<span class="got">${e[0]}</span>` : '<span>아직 못 본 엔딩</span>').join('')}</div></section>`; }).join('');
+  $('gBody').innerHTML = `<p>${total()}. 열두 번 안에 호감도 100을 채우면 완전 승리. 10초 안에 못 고르면 가만히 있는 걸로 친다.</p>` + ids.map(id => { const D = CATS[id]; return `<section><h3>${D.name} ${D.star}</h3><p>${D.about}</p><table><tbody>${Object.values(D.moves).filter(m => m.sign).map(m => `<tr><td>${m.sign}</td><td>${D.acts[m.ok]}</td></tr>`).join('')}</tbody></table><ul>${D.tips.map(t => `<li>${t}</li>`).join('')}</ul><div class="ends">${Object.entries(D.ends).map(([k, e]) => found[id].includes(k) ? `<span class="got">${e[0]}</span>` : '<span>아직 못 본 엔딩</span>').join('')}</div></section>`; }).join('');
   dropKeys(); $('guide').showModal(); $('guide').scrollTop = 0;
 }
-$('seek').onclick = () => { seek(target === 'tux' ? 'cheese' : 'tux'); line(target === 'tux' ? '점박이를 찾자. 화분 뒤에 숨어 있다.' : '치즈를 찾자. 길 한가운데 앉아 있을 거다.'); };
+$('seek').onclick = () => { seek(nextOf(target)); line(CATS[target].seek[3]); };
 $('g1').onclick = $('g2').onclick = $('note').onclick = openGuide; $('gX').onclick = () => $('guide').close();
 $('snd').onclick = () => { sound = !sound; wake(); if (!sound) hush(); try { localStorage.setItem('alleycat.snd', sound ? '1' : '0'); } catch (e) {} showMenu(); };
 
@@ -302,7 +336,7 @@ function walk(dt) {
     const c = cats[id], d = Math.hypot(c.x - me.x, c.z - me.z), see = d < 9 && clearView(me.x, me.z, c.x, c.z);
     if (d < nd) { nd = d; near = c; }
     if (!see || now < grace) continue;
-    if (d < 7 && !c.seen) { c.seen = true; line(id === 'tux' ? '저 화분… 방금 귀가 움직였다. 살금살금 가 보자.' : '찾았다! 천천히 다가가자.'); }
+    if (d < 7 && !c.seen) { c.seen = true; line({ tux: '저 화분… 방금 귀가 움직였다. 살금살금 가 보자.', button: target === 'button' ? '비를 피하던 단추가 이쪽을 본다. 정확히는 우산을 본다.' : '삼색 고양이가 도도하게 앉아 있다. 어, 하늘이 흐려진다.' }[id] || '찾았다! 천천히 다가가자.'); }
     if (running && d < 6) {
       if (id === 'tux' && !c.ran) { c.ran = true; c.pose('flee'); c.seen = false; place('tux', 5); seek('tux'); line('발소리에 놀란 점박이가 다른 화분 뒤로 순간이동했다! 이번엔 걸어가자.'); continue; }
       if (id === 'cheese' && !c.spook) { c.spook = 1; line('치즈가 뛰어오는 소리에 미간을 찌푸렸다.'); }
@@ -335,6 +369,7 @@ function frame(ms) {
   } else { const sway = mode === 'menu' && !calm.matches ? Math.sin(now * .25) * .12 : 0; camP.set(me.x, EYE + Math.sin(me.bob) * .025, me.z); eul.set(me.pitch, me.yaw + sway, 0); camQ.setFromEuler(eul); }
   const k = close || now < grace ? 1 - Math.exp(-dt * 5) : 1; camera.position.lerp(camP, k); camera.quaternion.slerp(camQ, k);
   for (const id in cats) cats[id].update(dt, who === cats[id] && close);
+  const raining = close ? who.id === 'button' && who.mood !== 'end_hidden' : mode === 'walk' && target === 'button'; world.weather(raining, dt, camera.position.x, camera.position.z); patter(raining);
   const e = who ? who.cur.red : 0; $('red').style.opacity = e;
   for (const p of world.pots) p.m.visible = p.s.visible = !Object.values(cats).some(c => c.spot && c.spot.join() === p.cell);
   world.update(camera.position.x, camera.position.z); world.fill.position.copy(camera.position); world.fill.position.y += .7; world.fill.intensity += ((close ? 5 : 0) - world.fill.intensity) * Math.min(1, dt * 4);
@@ -350,7 +385,7 @@ Promise.all([...Object.keys(SRC).map(k => pic(SRC[k]).then(i => [k, i])), docume
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.35;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, 1, .05, 200); camP = new THREE.Vector3(me.x, EYE, me.z); camQ = new THREE.Quaternion(); camera.position.copy(camP);
   world = buildWorld(scene, im); for (const id in CATS) cats[id] = new Cat(id);
-  place('cheese', 5); place('tux', 7);
+  place('cheese', 5); place('tux', 7); place('button', 5);
   // 페이지가 새 버전으로 바뀌어도 하던 데서 이어 한다
   const hot = window.claude && window.claude.hot;
   if (hot) { hot.snapshot(() => ({ me, mode, S, id: who && who.id })); hot.ready(d => { if (!d || !d.me || d.mode === 'menu') return; Object.assign(me, d.me); if (d.mode === 'meet' && d.S && CATS[d.id]) { cats[d.id].move([cellOf(me.x), cellOf(me.z)]); me.x += .9; meet(d.id, d.S); } else goWalk('다시 골목이다.'); }); }

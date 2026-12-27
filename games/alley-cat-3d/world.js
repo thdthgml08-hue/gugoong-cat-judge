@@ -87,7 +87,7 @@ function buildWorld(scene, im) {
     for (let i = 0; i < 26000; i++) { const v = 40 + rnd() * 110; g.fillStyle = `rgba(${v + 14},${v + 6},${v},.5)`; g.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); }
     g.strokeStyle = '#2a2624aa'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); let x = rnd() * W, y = rnd() * W; g.moveTo(x, y); for (let k = 0; k < 9; k++) g.lineTo(x += rnd() * 60 - 30, y += rnd() * 40 - 8); g.stroke(); }
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(...wide), new THREE.MeshLambertMaterial({ map: tex(road, [MAP[0].length * 1.5, MAP.length * 1.5]) }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(...wide), new THREE.MeshPhongMaterial({ map: tex(road, [MAP[0].length * 1.5, MAP.length * 1.5]), specular: 0x000000, shininess: 70, bumpMap: tex(road, [MAP[0].length * 1.5, MAP.length * 1.5]), bumpScale: 1.2 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(wide[0] / 2, 0, wide[1] / 2); scene.add(floor);
 
   // 담벼락과 집
@@ -154,8 +154,18 @@ function buildWorld(scene, im) {
     const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ map: pawT, transparent: true, depthWrite: false, opacity: .8, color }), Math.max(1, list.length)), o = new THREE.Object3D();
     list.forEach(([x, z, r], i) => { o.position.set(x, .015, z); o.rotation.y = r; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.count = list.length; m.frustumCulled = false; scene.add(m); paws = m;
   };
+  // 비: 우산 밖에서만 내리는 빗줄기
+  const N = 520, drop = new Float32Array(N * 6), seedR = Array.from({ length: N }, () => ({ a: rnd() * 6.283, r: 1.9 + rnd() * 8, y: rnd() * 6, v: 9 + rnd() * 4 }));
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(drop, 3));
+  const rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xbfd4ff, transparent: true, opacity: .38, fog: false, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+  let wet = 0;
+  const weather = (on, dt, x, z) => {
+    wet += ((on ? 1 : 0) - wet) * Math.min(1, dt * 1.5); rain.visible = wet > .03; rain.material.opacity = .6 * wet; dome.material.color.setScalar(1 - .5 * wet);
+    floor.material.specular.setRGB(.9 * wet, .72 * wet, .5 * wet); floor.material.color.setScalar(1 - .42 * wet); scene.fog.density = .042 + .016 * wet;
+    if (rain.visible) { seedR.forEach((d, i) => { d.y -= d.v * dt; if (d.y < 0) d.y += 6; const px = x + Math.cos(d.a) * d.r, pz = z + Math.sin(d.a) * d.r; drop.set([px, d.y, pz, px + .03, d.y + .3, pz], i * 6); }); rg.attributes.position.needsUpdate = true; }
+  };
   return {
-    shadow, trail, lamps, pots, fill,
+    weather, shadow, trail, lamps, pots, fill,
     update(x, z) {
       dome.position.set(x, 0, z);
       lamps.map(l => [Math.hypot(l.x - x, l.z - z), l]).sort((a, b) => a[0] - b[0]).slice(0, 5).forEach(([d, l], i) => { bulbs[i].position.set(l.x, 3.1, l.z); bulbs[i].intensity = 34 * Math.max(0, Math.min(1, (19 - d) / 6)); });
