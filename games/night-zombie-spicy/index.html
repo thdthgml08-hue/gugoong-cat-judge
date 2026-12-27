@@ -349,7 +349,7 @@ button{font:inherit; color:inherit; border:0; background:none; padding:0; cursor
 
   <div id="title" class="ovl">
     <div class="tInner" id="tTop">
-      <div id="tTime">AM 02:00 · 서천 골목</div>
+      <div id="tTime">AM 02:00 · 밤골목</div>
       <h1 id="tTitle">새벽 2시<br><em>야간 좀비 탈출</em></h1>
       <div id="tSub">24시 야식집, 마지막 <b>손님</b>의 얼굴이 무너져 내린다.<br>이지·노멀은 비상 나이프로, <b>하드·익스</b>는 9mm 권총으로 시작 — <b>소화기·부메랑·수류탄</b>과 <b>갇힌 강아지</b>, 대피소를 막아선 <b>보스</b>까지!</div>
     </div>
@@ -795,7 +795,7 @@ function makeBasicWalls(){
     drawBricks(c, 0, 0, 128, 128, '#332e2b', '#141110', rg, 32, 16);
     fillRR(c, 12, 22, 34, 46, 1, '#a79f88'); plainText(c, '실종', 29, 32, '900 11px ' + FONT_S, '#7a1512'); c.fillStyle = '#7d7868'; c.fillRect(17, 42, 24, 3); c.fillRect(17, 49, 20, 3); c.fillRect(17, 56, 22, 3);
     c.fillStyle = 'rgba(60,4,4,.6)'; c.fillRect(14, 34, 30, 10);
-    fillRR(c, 64, 30, 44, 32, 1, '#1f2e3a'); plainText(c, '서천 야시장', 86, 41, '700 9px ' + FONT_S, '#b9a678'); plainText(c, '취소', 86, 52, '700 9px ' + FONT_S, '#9a5a52');
+    fillRR(c, 64, 30, 44, 32, 1, '#1f2e3a'); plainText(c, '야시장', 86, 41, '700 9px ' + FONT_S, '#b9a678'); plainText(c, '취소', 86, 52, '700 9px ' + FONT_S, '#9a5a52');
     for(let i = 0; i < 8; i++){ c.fillStyle = (i & 1) ? '#b08a1e' : '#131314'; c.save(); c.translate(i * 18, 88); c.transform(1, 0, -0.5, 1, 0, 0); c.fillRect(0, 0, 18, 16); c.restore(); }
     c.fillStyle = '#1f2224'; c.fillRect(0, 84, 128, 4); c.fillRect(0, 104, 128, 4);
     c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(0, 108, 128, 20);
