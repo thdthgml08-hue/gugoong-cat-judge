@@ -8,7 +8,11 @@
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x010202); scene.fog = new THREE.FogExp2(0x030607, .045);
   const cam = new THREE.PerspectiveCamera(72, 1, .04, 60); cam.rotation.order = 'YXZ'; scene.add(cam);
-  const W = buildWorld(scene), ghost = buildGhost(scene, W);
+  const W = buildWorld(scene), ghosts = [buildGhost(scene, W), buildGhost(scene, W)];
+  // ghost: 지금 가장 위험한 귀신. 매운맛에서는 둘이 함께 다닌다
+  let ghost = ghosts[0]; const hearAll = (x, z, r) => ghosts.forEach(g => g.hear(x, z, r)), lureAll = (x, z, r) => ghosts.forEach(g => g.lure(x, z, r));
+  const benchSecond = () => { ghost = ghosts[0]; const g = ghosts[1]; g.unseal(); g.state = 'off'; g.root.visible = false; };
+  const spawnSecond = min => { if (hard && ghosts[1].state === 'off') ghosts[1].spawnFar(P, min); };
   const hemi = new THREE.HemisphereLight(0x6f8a9a, 0x1c2420, .2); scene.add(hemi);
   // 손전등
   const torch = new THREE.SpotLight(0xffeccb, 0, 30, .68, .5, 1.35); torch.map = TEX.cookie; torch.castShadow = true; torch.shadow.mapSize.set(isTouch ? 512 : 1024, isTouch ? 512 : 1024); torch.shadow.camera.near = .12; torch.shadow.camera.far = 22; torch.shadow.bias = -.0012; torch.shadow.normalBias = .02; scene.add(torch, torch.target);
@@ -51,38 +55,38 @@
   function hud() { $('keys').innerHTML = [0, 1, 2].map(i => keySvg.replace('<svg', `<svg class="${i < keys ? 'on' : ''}"`)).join(''); }
   // 이어하기 저장: 이 기기 안에만 남는다
   function snap() { return JSON.stringify({ v: 1, hard, kind: ghost.kind, keys, clock, ev, inv, p: [P.x, P.z, P.yaw, P.batt], items: items.map(i => [i.type, i.room, i.pos.x, i.pos.y, i.pos.z]) }); }
-  function save(slot) { if (mode !== 'play' && mode !== 'pause') return; if (P.hide || ghost.state === 'chase') return; store.set(slot || 'save', snap()); }
+  function save(slot) { if (mode !== 'play' && mode !== 'pause') return; if (P.hide || ghosts.some(g => g.state === 'chase')) return; store.set(slot || 'save', snap()); }
   function loadSave() { try { const s = JSON.parse(store.get('save') || 'null'); return s && s.v === 1 && Array.isArray(s.items) ? s : null; } catch (e) { return null; } }
   const KIND = { key: ['keyMesh', '열쇠 줍기'], batt: ['battMesh', '건전지 줍기'], seal: ['sealMesh', '부적 줍기'], bell: ['bellMesh', '자명종 줍기'] };
   function restore(s) { begin(s.hard, s); }
   function begin(h, sv) {
     hard = h; keys = 0; time = 0; clock = 0; unlock = 0; ev = {}; dead = wonT = 0; black = 0; flash = 0; glitch = .8; chairMove = 0; amb = 22; items.forEach(i => { scene.remove(i.m); W.acts.splice(W.acts.indexOf(i), 1); }); items = [];
     Object.assign(P, { x: 4.3, z: 3.6, yaw: Math.PI * .85, pitch: 0, vx: 0, vz: 0, crouch: false, light: true, batt: 1, stam: 1, tired: false, breathS: 1, breath: false, hide: null, eye: .5 });
-    W.doors.forEach(d => { d.want = 0; d.open = 0; }); W.locks.forEach(l => l.visible = true); W.chairG.position.set(16.5, 0, 8.3); ghost.unseal(); inv = { seal: h ? 0 : 1, bell: 0 }; clocks.forEach(c => scene.remove(c.m)); clocks = []; ghost.state = 'off'; ghost.root.visible = false; ghost.scream.visible = false; ghost.root.rotation.set(0, 0, 0); ghost.root.scale.setScalar(1); faceL.intensity = 0; faceL.position.set(0, -5, 0);
+    W.doors.forEach(d => { d.want = 0; d.open = 0; }); W.locks.forEach(l => l.visible = true); W.chairG.position.set(16.5, 0, 8.3); benchSecond(); ghost.unseal(); inv = { seal: h ? 0 : 1, bell: 0 }; clocks.forEach(c => scene.remove(c.m)); clocks = []; ghost.state = 'off'; ghost.root.visible = false; ghost.scream.visible = false; ghost.root.rotation.set(0, 0, 0); ghost.root.scale.setScalar(1); faceL.intensity = 0; faceL.position.set(0, -5, 0);
     // 열쇠: 위층쪽·가운데·아래쪽에서 하나씩
-    ghost.setKind(sv ? sv.kind : set.kind === 2 ? rnd(2) | 0 : set.kind); saveT = 0; if (!sv) { store.set('save', ''); store.set('check', ''); store.set('plays', 1 + +(store.get('plays') || 0)); }
+    ghosts[1].setKind(1); ghost.setKind(hard ? 0 : sv ? sv.kind : set.kind === 2 ? rnd(2) | 0 : set.kind); saveT = 0; if (!sv) { store.set('save', ''); store.set('check', ''); store.set('plays', 1 + +(store.get('plays') || 0)); }
     if (sv) for (const [type, room, x, y, z] of sv.items) { if (!KIND[type]) continue; const m = W[KIND[type][0]](), pos = new V3(x, y, z); m.position.copy(pos); m.rotation.y = rnd(6); scene.add(m); const it = { type, label: KIND[type][1], pos, m, room }; items.push(it); W.acts.push(it); }
     else {
     const used = new Set(), putIn = (list, mesh, o) => { const c = list.filter(r => W.spots[r] && !used.has(r)), r = c[rnd(c.length) | 0]; used.add(r); const s = W.spots[r], p = s[rnd(s.length) | 0], m = mesh(); m.position.copy(p); m.rotation.y = rnd(6); scene.add(m); const it = Object.assign({ pos: p.clone(), m, room: r }, o); items.push(it); W.acts.push(it); };
     for (const g of [['B', 'D', 'E', 'F', 'G'], ['H', 'I', 'J', 'K', 'L'], ['M', 'N', 'P', 'Q']]) putIn(g, W.keyMesh, { type: 'key', label: '열쇠 줍기' });
     for (const g of [['B', 'D', 'E', 'F', 'G'], ['H', 'I', 'J', 'K', 'L'], ['M', 'N', 'P', 'Q'], Object.keys(W.spots)]) putIn(g, W.battMesh, { type: 'batt', label: '건전지 줍기' });
-    for (let i = 0; i < (hard ? 2 : 3); i++) { putIn(Object.keys(W.spots), W.sealMesh, { type: 'seal', label: '부적 줍기' }); putIn(Object.keys(W.spots), W.bellMesh, { type: 'bell', label: '자명종 줍기' }); }
+    for (let i = 0; i < 3; i++) { putIn(Object.keys(W.spots), W.sealMesh, { type: 'seal', label: '부적 줍기' }); putIn(Object.keys(W.spots), W.bellMesh, { type: 'bell', label: '자명종 줍기' }); }
     }
-    if (sv) { keys = sv.keys; clock = sv.clock; ev = sv.ev; if (ev.first === 1) ev.first = 2; inv = sv.inv; Object.assign(P, { x: sv.p[0], z: sv.p[1], yaw: sv.p[2], batt: sv.p[3], eye: 1.62 }); if (keys) ghost.spawnFar(P, 14); store.set('save', JSON.stringify(sv)); }
+    if (sv) { keys = sv.keys; clock = sv.clock; ev = sv.ev; if (ev.first === 1) ev.first = 2; inv = sv.inv; Object.assign(P, { x: sv.p[0], z: sv.p[1], yaw: sv.p[2], batt: sv.p[3], eye: 1.62 }); if (keys) { ghost.spawnFar(P, 14); spawnSecond(14); } store.set('save', JSON.stringify(sv)); }
     invUi();
     hud(); $('menu').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('fade').style.opacity = 1; $('say').style.opacity = 0; mode = 'play'; SND.start(); lock();
-    setTimeout(() => mode === 'play' && say(sv ? `이어서 시작. 열쇠 ${keys}개.` : ghost.kind ? '…여기가 어디지? 천장에서 뭔가 긁는 소리가 난다.' : '…여기가 어디지? 침대 옆에 쪽지가 있다.', 5), 1500);
+    setTimeout(() => mode === 'play' && say(sv ? `이어서 시작. 열쇠 ${keys}개.` : hard ? '…여기가 어디지? 발소리가… 둘이다.' : ghost.kind ? '…여기가 어디지? 천장에서 뭔가 긁는 소리가 난다.' : '…여기가 어디지? 침대 옆에 쪽지가 있다.', 5), 1500);
   }
   // ---------- 부적·자명종 ----------
   let inv = { seal: 0, bell: 0 }, clocks = [];
   function invUi() { $('inv').innerHTML = isTouch ? '' : `<span class="${inv.seal ? 'has' : ''}"><kbd>1</kbd>부적 ${inv.seal}</span><span class="${inv.bell ? 'has' : ''}"><kbd>2</kbd>자명종 ${inv.bell}</span>`; $('bSeal').textContent = '부적 ' + inv.seal; $('bBell').textContent = '자명종 ' + inv.bell; $('bSeal').classList.toggle('none', !inv.seal); $('bBell').classList.toggle('none', !inv.bell); }
-  function useSeal() { if (mode !== 'play' || P.hide) return; if (!inv.seal) return say('부적이 없다. 방 안을 찾아보자.', 2); if (ghost.sealed > 0) return say('이미 봉인되어 있다.', 1.5); const dx = ghost.pos.x - P.x, dz = ghost.pos.z - P.z, d = Math.hypot(dx, dz), f = (-Math.sin(P.yaw) * dx - Math.cos(P.yaw) * dz) / (d || 1); if (ghost.state === 'off' || d > 6.5 || f < .6 || !W.los(P.x, P.z, ghost.pos.x, ghost.pos.z)) return say('귀신을 똑바로 보고, 가까이서 써야 한다.', 2); inv.seal--; invUi(); ghost.seal(30); SND.seal(); SND.tense(0); glitch = 1; flash = .8; say('봉인했다! 30초 동안 움직이지 못한다.', 3.5); }
+  function useSeal() { if (mode !== 'play' || P.hide) return; if (!inv.seal) return say('부적이 없다. 방 안을 찾아보자.', 2); const seen = ghosts.map(g => { const dx = g.pos.x - P.x, dz = g.pos.z - P.z, d = Math.hypot(dx, dz), f = (-Math.sin(P.yaw) * dx - Math.cos(P.yaw) * dz) / (d || 1); return { g, d, ok: g.state !== 'off' && d <= 6.5 && f >= .6 && W.los(P.x, P.z, g.pos.x, g.pos.z) }; }).filter(o => o.ok).sort((a, b) => a.d - b.d), hit = seen.find(o => !(o.g.sealed > 0)); if (seen.length && !hit) return say('이미 봉인되어 있다.', 1.5); if (!hit) return say('귀신을 똑바로 보고, 가까이서 써야 한다.', 2); inv.seal--; invUi(); hit.g.seal(30); SND.seal(); SND.tense(0); glitch = 1; flash = .8; say(hard ? '봉인했다! 30초. 하나가 더 있다.' : '봉인했다! 30초 동안 움직이지 못한다.', 3.5); }
   function useBell() { if (mode !== 'play' || P.hide) return; if (!inv.bell) return say('자명종이 없다. 방 안을 찾아보자.', 2); inv.bell--; invUi(); const m = W.bellMesh(), q = { x: P.x - Math.sin(P.yaw) * .45, z: P.z - Math.cos(P.yaw) * .45 }; W.collide(q, .1); m.position.set(q.x, .005, q.z); m.rotation.y = P.yaw; scene.add(m); clocks.push({ x: q.x, z: q.z, m, t: -4, n: 0 }); SND.click(); say('자명종을 놓았다. 4초 뒤에 울린다. 숨어!', 3); }
-  function clocksTick(dt) { for (const c of clocks) { if (c.t > 12) continue; const a = Math.floor(c.t); c.t += dt; if (Math.floor(c.t) === a) { if (c.t > 0) c.m.rotation.z = Math.sin(time * 70) * .09; continue; } if (c.t < 0) SND.tick({ x: c.x, z: c.z }); else if (c.t < 12) { SND.alarm({ x: c.x, z: c.z }); ghost.lure(c.x, c.z, 40); } if (c.t >= 12) c.m.rotation.z = 0; } }
+  function clocksTick(dt) { for (const c of clocks) { if (c.t > 12) continue; const a = Math.floor(c.t); c.t += dt; if (Math.floor(c.t) === a) { if (c.t > 0) c.m.rotation.z = Math.sin(time * 70) * .09; continue; } if (c.t < 0) SND.tick({ x: c.x, z: c.z }); else if (c.t < 12) { SND.alarm({ x: c.x, z: c.z }); lureAll(c.x, c.z, 40); } if (c.t >= 12) c.m.rotation.z = 0; } }
   function lock() { if (isTouch) return; try { const r = $('view').requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
   const unlockPtr = () => { try { document.pointerLockElement && document.exitPointerLock(); } catch (e) {} };
-  function menu(title, lead, resume) { $('menu').querySelector('h1').textContent = title; $('lead').textContent = lead; $('resume').hidden = !resume; $('menu').hidden = false; $('hud').hidden = true; $('touch').hidden = true; $('mapBox').hidden = true; $('slats').hidden = true; best(); const c = !resume && loadSave(); $('cont').hidden = !c; if (c) $('cont').textContent = `이어하기 (${c.hard ? '매운맛' : '순한맛'}, 열쇠 ${c.keys}개)`; unlockPtr(); }
-  function best() { const f = m => { const v = +store.get('best' + m); return v ? `${v / 60 | 0}분 ${String(v % 60).padStart(2, '0')}초` : null; }, n = +(store.get('plays') || 0), w = +(store.get('wins') || 0); $('best').textContent = n ? `${n}번 도전해서 ${w}번 탈출` : '아직 기록이 없어'; [['0', '순한맛, 303호 환자'], ['0c', '순한맛, 천장 귀신'], ['1', '매운맛, 303호 환자'], ['1c', '매운맛, 천장 귀신']].forEach(([k, t], i) => { const r = $('recs').rows[i] || $('recs').insertRow(); if (!r.cells.length) { r.insertCell(); r.insertCell(); } r.cells[0].textContent = t; r.cells[1].textContent = f(k) || '없음'; }); }
+  function menu(title, lead, resume) { $('menu').querySelector('h1').textContent = title; $('lead').textContent = lead; $('resume').hidden = !resume; $('menu').hidden = false; if (!resume) { benchSecond(); if (mode === 'over') { ghosts[0].unseal(); ghosts[0].state = 'off'; ghosts[0].setKind(set.kind === 1 ? 1 : 0); } } $('hud').hidden = true; $('touch').hidden = true; $('mapBox').hidden = true; $('slats').hidden = true; best(); const c = !resume && loadSave(); $('cont').hidden = !c; if (c) $('cont').textContent = `이어하기 (${c.hard ? '매운맛' : '순한맛'}, 열쇠 ${c.keys}개)`; unlockPtr(); }
+  function best() { const f = m => { const v = +store.get('best' + m); return v ? `${v / 60 | 0}분 ${String(v % 60).padStart(2, '0')}초` : null; }, n = +(store.get('plays') || 0), w = +(store.get('wins') || 0); $('best').textContent = n ? `${n}번 도전해서 ${w}번 탈출` : '아직 기록이 없어'; [['0', '순한맛, 303호 환자'], ['0c', '순한맛, 천장 귀신'], ['2', '매운맛, 귀신 둘']].forEach(([k, t], i) => { const r = $('recs').rows[i] || $('recs').insertRow(); if (!r.cells.length) { r.insertCell(); r.insertCell(); } r.cells[0].textContent = t; r.cells[1].textContent = f(k) || '없음'; }); }
   function pause() { if (mode !== 'play') return; save(); mode = 'pause'; clearInput(); SND.stop(); menu('잠깐 멈춤', '귀신도 기다려 주고 있어.', true); }
   function resume() { mode = 'play'; $('menu').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('slats').hidden = !P.hide; SND.start(); lock(); }
 
@@ -97,21 +101,21 @@
   const labelOf = a => !a ? '' : a.type === 'door' ? (a.want ? '문 닫기' : '문 열기') : a.type === 'exit' ? (keys < 3 ? `자물쇠 3개 (열쇠 ${keys}개)` : '누르고 있기: 자물쇠 풀기') : a.label;
   function use() {
     const a = target; if (mode !== 'play' || !a) return;
-    if (a.type === 'door') { const s = a.solid; if (a.want && P.x > s.x0 - .35 && P.x < s.x1 + .35 && P.z > s.z0 - .35 && P.z < s.z1 + .35) return say('문 앞을 비켜야 닫힌다.', 2); a.want = a.want ? 0 : 1; SND.door(a.pos); ghost.hear(a.pos.x, a.pos.z, P.crouch ? 3 : 6); }
+    if (a.type === 'door') { const s = a.solid; if (a.want && P.x > s.x0 - .35 && P.x < s.x1 + .35 && P.z > s.z0 - .35 && P.z < s.z1 + .35) return say('문 앞을 비켜야 닫힌다.', 2); a.want = a.want ? 0 : 1; SND.door(a.pos); hearAll(a.pos.x, a.pos.z, P.crouch ? 3 : 6); }
     else if (a.m) { scene.remove(a.m); W.acts.splice(W.acts.indexOf(a), 1); items.splice(items.indexOf(a), 1); SND.pick(); if (a.type === 'seal') { inv.seal++; invUi(); say(isTouch ? '부적을 주웠다. 귀신을 보고 [부적]을 누르면 30초 봉인.' : '부적을 주웠다. 귀신을 보고 1번을 누르면 30초 봉인.', 4); } else if (a.type === 'bell') { inv.bell++; invUi(); say(isTouch ? '자명종을 주웠다. [자명종]을 눌러 놓으면 귀신이 소리로 간다.' : '자명종을 주웠다. 2번을 눌러 놓으면 귀신이 소리로 간다.', 4); } else if (a.type === 'batt') { P.batt = Math.min(1, P.batt + .55); say('건전지를 갈아 끼웠다.'); } else gotKey(); }
     else if (a.type === 'note') { mode = 'note'; clearInput(); $('note').querySelector('h2').textContent = a.title; $('note').querySelector('p').textContent = a.body; $('note').hidden = false; SND.paper(); unlockPtr(); }
-    else if (a.type === 'hide') { P.sawHide = ghost.state === 'chase' && ghost.sees && ghost.dist < (hard ? 6 : 1.8); P.hide = a; P.yaw = a.yaw; P.pitch = 0; P.light = false; SND.locker(); $('slats').className = a.kind === 'bed' ? 'bed' : ''; $('slats').hidden = false; $('touch').classList.add('hiding'); if (!ev.hid) { ev.hid = 1; say(isTouch ? '발소리가 가까워지면 [숨 참기]를 누르고 있어.' : '발소리가 가까워지면 스페이스를 눌러 숨을 참아.', 5); } }
+    else if (a.type === 'hide') { P.sawHide = ghosts.filter(g => g.state === 'chase' && !(g.sealed > 0) && g.sees && g.dist < (hard ? 6 : 1.8)); P.hide = a; P.yaw = a.yaw; P.pitch = 0; P.light = false; SND.locker(); $('slats').className = a.kind === 'bed' ? 'bed' : ''; $('slats').hidden = false; $('touch').classList.add('hiding'); if (!ev.hid) { ev.hid = 1; say(isTouch ? '발소리가 가까워지면 [숨 참기]를 누르고 있어.' : '발소리가 가까워지면 스페이스를 눌러 숨을 참아.', 5); } }
     else if (a.type === 'out') leave();
-    else if (a.type === 'exit' && keys < 3) { SND.chain(); say(`쇠사슬에 자물쇠가 세 개. 열쇠가 ${3 - keys}개 더 필요하다.`); ghost.hear(P.x, P.z, 7); }
+    else if (a.type === 'exit' && keys < 3) { SND.chain(); say(`쇠사슬에 자물쇠가 세 개. 열쇠가 ${3 - keys}개 더 필요하다.`); hearAll(P.x, P.z, 7); }
   }
   function leave() { const h = P.hide; if (!h) return; P.x = h.out.x; P.z = h.out.z; P.hide = null; P.breath = false; P.crouch = h.kind === 'bed'; $('slats').hidden = true; $('touch').classList.remove('hiding'); SND.locker(); }
   function closeNote() { $('note').hidden = true; if (mode === 'note') { mode = 'play'; lock(); } }
   function gotKey() { keys++; hud(); say(['', '첫 번째 열쇠. …방금 복도에서 무슨 소리가 났다.', '두 번째 열쇠. 불이, 꺼지고 있다.', '마지막 열쇠! 정문으로 가자.'][keys], 4.5);
-    if (keys === 1) { if (ghost.state === 'off') ghost.spawnFar(P, 13); setTimeout(() => SND.phone(new V3(10.4, 1, 13)), 1200); }
-    if (keys === 2) { black = 7; W.doors.forEach(d => { if (d.want && Math.hypot(d.pos.x - P.x, d.pos.z - P.z) > 1.2) d.want = 0; }); SND.door({ x: P.x + 4, z: P.z + 3 }, true); ghost.hear(P.x, P.z, 40); }
-    if (keys === 3) { SND.sting(); glitch = 1; ghost.hear(P.x, P.z, 60); } save('check'); save(); }
-  function caught() { if (mode !== 'play') return; mode = 'dead'; dead = 0; SND.scream(set.soft ? .3 : 1); SND.tense(0); $('slats').hidden = true; P.hide = null; $('touch').classList.remove('hiding'); $('touch').hidden = true; $('mapBox').hidden = true; glitch = set.soft ? 0 : 1; $('prompt').textContent = ''; buzz(set.soft ? 80 : [200, 60, 500]); store.set('save', hard ? '' : store.get('check') || ''); }
-  function win() { mode = 'won'; store.set('save', ''); store.set('wins', 1 + +(store.get('wins') || 0)); wonT = 0; SND.tense(0); SND.door({ x: 17, z: 26 }, false); const s = Math.round(clock), k = 'best' + (hard ? 1 : 0) + (ghost.kind ? 'c' : ''), o = +store.get(k); if (!o || s < o) store.set(k, s); }
+    if (keys === 1) { if (ghosts[0].state === 'off') ghosts[0].spawnFar(P, 13); if (hard) { ghosts[1].unseal(); spawnSecond(13); } setTimeout(() => SND.phone(new V3(10.4, 1, 13)), 1200); }
+    if (keys === 2) { black = 7; W.doors.forEach(d => { if (d.want && Math.hypot(d.pos.x - P.x, d.pos.z - P.z) > 1.2) d.want = 0; }); SND.door({ x: P.x + 4, z: P.z + 3 }, true); hearAll(P.x, P.z, 40); }
+    if (keys === 3) { SND.sting(); glitch = 1; hearAll(P.x, P.z, 60); } save('check'); save(); }
+  function caught() { if (mode !== 'play') return; if (P.hide) { P.x = P.hide.out.x; P.z = P.hide.out.z; P.yaw = P.hide.yaw; } cam.position.set(P.x, Math.max(1.3, P.hide ? 0 : P.eye), P.z); mode = 'dead'; ghosts.forEach(g => { if (g !== ghost) { g.state = 'off'; g.root.visible = false; } }); dead = 0; SND.scream(set.soft ? .3 : 1); SND.tense(0); $('slats').hidden = true; P.hide = null; $('touch').classList.remove('hiding'); $('touch').hidden = true; $('mapBox').hidden = true; glitch = set.soft ? 0 : 1; $('prompt').textContent = ''; buzz(set.soft ? 80 : [200, 60, 500]); store.set('save', hard ? '' : store.get('check') || ''); }
+  function win() { mode = 'won'; store.set('save', ''); store.set('wins', 1 + +(store.get('wins') || 0)); wonT = 0; SND.tense(0); SND.door({ x: 17, z: 26 }, false); const s = Math.round(clock), k = hard ? 'best2' : 'best0' + (ghost.kind ? 'c' : ''), o = +store.get(k); if (!o || s < o) store.set(k, s); }
 
   // ---------- 입력 ----------
   const K = {}, stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0 }; let holdUse = false, holdBreath = false;
@@ -155,14 +159,14 @@
     let mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0) + stick.x, mz = (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0) + stick.y; const ml = Math.hypot(mx, mz), wantRun = (K.ShiftLeft || K.ShiftRight || Math.hypot(stick.x, stick.y) > 1) && ml > .1; if (ml > 1) { mx /= ml; mz /= ml; }
     if (wantRun && P.crouch && !P.hide) P.crouch = false; const run = wantRun && !P.tired && !P.hide; if (run) { P.stam -= dt / 6.5; if (P.stam <= 0) { P.tired = true; SND.breath(.3); } } else P.stam = Math.min(1, P.stam + dt / (ml > .1 ? 8 : 5)); if (P.stam > .35) P.tired = false;
     const sp = P.hide ? 0 : run ? 3.9 : P.crouch ? 1.05 : 2.0, c = Math.cos(P.yaw), s = Math.sin(P.yaw), k = Math.min(1, dt * 9); P.vx += ((mx * c + mz * s) * sp - P.vx) * k; P.vz += ((mz * c - mx * s) * sp - P.vz) * k;
-    if (!P.hide) { const ox = P.x, oz = P.z; P.x += P.vx * dt; P.z += P.vz * dt; W.collide(P, .25); const mv = Math.hypot(P.x - ox, P.z - oz), b = Math.floor(P.bob); P.bob += mv / (run ? 1.05 : .78); if (Math.floor(P.bob) !== b) { SND.step(run ? .5 : P.crouch ? .05 : .22); if (!P.crouch) ghost.hear(P.x, P.z, run ? (hard ? 12 : 9.5) : (hard ? 3.6 : 2.4)); } }
+    if (!P.hide) { const ox = P.x, oz = P.z; P.x += P.vx * dt; P.z += P.vz * dt; W.collide(P, .25); const mv = Math.hypot(P.x - ox, P.z - oz), b = Math.floor(P.bob); P.bob += mv / (run ? 1.05 : .78); if (Math.floor(P.bob) !== b) { SND.step(run ? .5 : P.crouch ? .05 : .22); if (!P.crouch) hearAll(P.x, P.z, run ? (hard ? 12 : 9.5) : (hard ? 3.6 : 2.4)); } }
     // 숨 참기
     const wb = P.hide && (holdBreath || K.Space); if (wb && P.breathS > 0 && !P.gasp) { P.breath = true; P.breathS -= dt / (hard ? 7 : 11); if (P.breathS <= 0) { P.gasp = true; SND.breath(.6); } } else { P.breath = false; P.breathS = Math.min(1, P.breathS + dt / 5); if (P.breathS > .4) P.gasp = false; }
     // 손전등
     if (P.light) { P.batt -= dt / (hard ? 190 : 300); if (P.batt <= 0) { P.batt = 0; P.light = false; SND.click(); say('손전등이 꺼졌다. 건전지를 찾아야 한다.'); } }
     if (P.batt < .2 && !ev.low) { ev.low = 1; say('손전등이 약해지고 있다.'); } if (P.batt > .3) ev.low = 0;
     // 정문
-    if (target && target.type === 'exit' && keys === 3 && holdUse) { const b = Math.floor(unlock); unlock += dt / (hard ? 2.2 : 1.6); if (Math.floor(unlock) !== b) { SND.chain(); const l = W.locks[b]; if (l) l.visible = false; ghost.hear(P.x, P.z, 45); } else if (rnd(1) < dt * 3) SND.chain(); if (unlock >= 3) return win(); $('prog').style.visibility = 'visible'; $('progBar').style.width = unlock / 3 * 100 + '%'; } else $('prog').style.visibility = 'hidden';
+    if (target && target.type === 'exit' && keys === 3 && holdUse) { const b = Math.floor(unlock); unlock += dt / (hard ? 2.2 : 1.6); if (Math.floor(unlock) !== b) { SND.chain(); const l = W.locks[b]; if (l) l.visible = false; hearAll(P.x, P.z, 45); } else if (rnd(1) < dt * 3) SND.chain(); if (unlock >= 3) return win(); $('prog').style.visibility = 'visible'; $('progBar').style.width = unlock / 3 * 100 + '%'; } else $('prog').style.visibility = 'hidden';
     // 연출
     const r = roomOf(P.x, P.z);
     if (r === 'c' && !ev.first && ghost.state !== 'off') ev.first = 2;
@@ -175,7 +179,8 @@
     amb -= dt; if (amb < 0) { amb = 14 + rnd(22); const a = rnd(6.3), p = { x: P.x + Math.cos(a) * 5, z: P.z + Math.sin(a) * 5 }; [() => SND.door(p, true), () => SND.whisper(p), () => SND.door(p), () => SND.ghostStep(p, true)][rnd(4) | 0](); }
     // 귀신
     clocksTick(dt);
-    const h = P.hide; ghost.update(dt, time, { x: h ? h.eye.x : P.x, z: h ? h.eye.z : P.z, hidden: !!h, sawHide: P.sawHide, outX: h ? h.out.x : 0, outZ: h ? h.out.z : 0, breath: P.breath, light: P.light, crouch: P.crouch, keys, beam: beamOn() }, hard, hooks); if (mode !== 'play') return;
+    const h = P.hide; for (const g of ghosts) { ghost = g; g.update(dt, time, { x: h ? h.eye.x : P.x, z: h ? h.eye.z : P.z, hidden: !!h, sawHide: !!P.sawHide && P.sawHide.includes(ghost), outX: h ? h.out.x : 0, outZ: h ? h.out.z : 0, breath: P.breath, light: P.light, crouch: P.crouch, keys, beam: beamOn() }, hard, hooks); if (mode !== 'play') return; }
+    { const threat = g => g.state === 'off' ? 999 : g.sealed > 0 ? 500 : g.dist - (g.state === 'chase' ? 30 : 0); ghost = threat(ghosts[1]) < threat(ghosts[0]) ? ghosts[1] : ghosts[0]; }
     const gd = ghost.state === 'off' || ghost.sealed > 0 ? 99 : ghost.dist, ch = ghost.state === 'chase' && !ghost.sealed; SND.tense(ch ? .32 : gd < 5 ? .07 : 0); if (ghost.state !== 'off' && !ghost.sealed) { voice -= dt; if (voice < 0) { voice = ch ? 1.7 : 3 + rnd(4); SND.ghostVoice(ghost.pos, ch); } }
     const fear = Math.max(ch ? .8 : 0, 1 - gd / 9); heart -= dt; if (fear > .1 && heart < 0) { heart = 1.05 - fear * .55; SND.heart(.25 + fear * .6); if (fear > .6) buzz(25); } glitch = Math.max(glitch, gd < 6 ? (1 - gd / 6) * .45 : 0); $('blood').style.opacity = ch ? .35 + Math.sin(time * 7) * .12 : 0;
     // 화면 글자
@@ -217,5 +222,5 @@
     camera(dt); lights(dt); glitch = Math.max(0, glitch - dt * 1.1); post.uniforms.glitch.value = mode === 'menu' || mode === 'over' ? 0 : glitch; post.uniforms.time.value = time % 100; SND.listener(cam.position, P.yaw);
   }
   menu('심야병동 탈출', $('lead').textContent, false); requestAnimationFrame(frame);
-  if (location.hash === '#test') window.T = { P, W, ghost, K, scene, cam, begin, use, step, draw, caught, hooks, get mode() { return mode; }, get keys() { return keys; }, get items() { return items; }, get target() { return target; }, get inv() { return inv; }, useSeal, useBell, get clocks() { return clocks; }, drawMap, hold: v => holdUse = v, breath: v => holdBreath = v, save, loadSave, restore, set, setKeys: v => { keys = v; hud(); }, find: findTarget, info: () => renderer.info.render };
+  if (location.hash === '#test') window.T = { P, W, get ghost() { return ghost; }, ghosts, K, scene, cam, begin, use, step, draw, caught, hooks, get mode() { return mode; }, get keys() { return keys; }, get items() { return items; }, get target() { return target; }, get inv() { return inv; }, useSeal, useBell, get clocks() { return clocks; }, drawMap, hold: v => holdUse = v, breath: v => holdBreath = v, save, loadSave, restore, set, setKeys: v => { keys = v; hud(); }, find: findTarget, info: () => renderer.info.render };
 })();
