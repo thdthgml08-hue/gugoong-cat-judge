@@ -44,16 +44,29 @@
 <main id="menu">
   <h1>심야병동 탈출</h1>
   <p id="lead">새벽 3시 7분. 문 닫은 병원의 병실에서 눈을 떴다. <br>열쇠 3개를 찾아 정문으로 나가야 한다.</p>
+  <button id="cont" hidden>이어하기</button>
+  <div id="kinds" role="group" aria-label="귀신 고르기"><button data-kind="0">303호 환자</button><button data-kind="1">천장 귀신</button><button data-kind="2">아무나</button></div>
   <div id="modes">
-    <button data-mode="0"><b>순한맛</b><span>귀신이 느리고, 지도에 열쇠 방과 숨을 곳이 보여</span></button>
+    <button data-mode="0"><b>순한맛</b><span>귀신이 느리고, 부적 1장을 들고 시작해. 지도에 열쇠 방이 보여</span></button>
     <button data-mode="1"><b>매운맛</b><span>귀신이 빠르고, 힌트가 없어</span></button>
   </div>
   <button id="resume" hidden>계속하기</button>
   <p id="howto"></p>
-  <label id="sensL">시점 속도 <input id="sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
+  <button id="setOpen">설정과 기록</button>
   <p id="warn">갑자기 크게 놀라는 장면과 깜빡이는 빛이 나와. 이어폰을 끼면 귀신이 어느 쪽에 있는지 들려.</p>
-  <p id="best"></p>
 </main>
+
+<div id="setBox" hidden role="dialog" aria-label="설정과 기록"><div>
+  <h2>설정</h2>
+  <label>소리 크기<input id="vol" type="range" min="0" max="1" step="0.05"></label>
+  <label id="sensL">시점 속도<input id="sens" type="range" min="0.4" max="2.2" step="0.1" value="1"></label>
+  <label id="vibL">진동<input id="vib" type="checkbox"></label>
+  <label>놀라는 장면 순하게<input id="soft" type="checkbox"></label>
+  <h2>기록</h2>
+  <p id="best"></p>
+  <table id="recs"></table>
+  <button id="setClose">닫기</button>
+</div></div>
 
 <script src="../../kua-3d/three.min.js"></script>
 <script src="./textures.js"></script>
