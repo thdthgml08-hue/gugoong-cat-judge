@@ -47,7 +47,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3
 #note article{background:#cfc9b4;color:#24231f;max-width:430px;max-height:88vh;overflow:auto;padding:30px 28px 24px;transform:rotate(-.8deg);font-family:'Nanum Myeongjo','AppleMyungjo','Batang',serif;box-shadow:0 12px 60px #000}
 #note h2{margin:0 0 12px;font-size:20px}#note p{white-space:pre-line;margin:0 0 20px;font-size:17px;line-height:1.75}
 #note button{min-height:44px;padding:0 20px;background:#24231f;color:#eee9d8;border:0}
-#menu{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;padding:calc(24px + var(--st)) calc(24px + var(--sr)) calc(24px + var(--sb)) max(calc(24px + var(--sl)),7vw);background:linear-gradient(90deg,rgba(2,4,5,.9),rgba(2,4,5,.55) 55%,transparent)}
+#menu{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:16px;padding:calc(24px + var(--st)) calc(24px + var(--sr)) calc(24px + var(--sb)) max(calc(24px + var(--sl)),7vw);background:linear-gradient(90deg,rgba(2,4,5,.9),rgba(2,4,5,.55) 55%,transparent)}
 #menu>*{flex:none}#menu>:first-child{margin-top:auto}#menu>:last-child{margin-bottom:auto}
 #menu h1{margin:0;font:700 clamp(38px,8vw,76px)/1.05 'Nanum Myeongjo','AppleMyungjo','Batang','Noto Serif KR',serif;letter-spacing:-.04em;word-break:keep-all}
 #menu p{margin:0;max-width:520px;word-break:keep-all}
