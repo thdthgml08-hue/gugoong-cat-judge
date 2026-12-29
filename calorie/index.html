@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>칼로리 계산기</title>
+<meta name="claude:search" content="휴대폰에서 눌러서 쓰는 칼로리 계산기. 먹은 음식 버튼을 누르면 오늘 칼로리가 둥근 게이지에 쌓이고, 목표보다 많이 먹으면 걷기·자전거·달리기를 몇 분 하면 되는지 막대로 알려준다. 음식을 직접 추가하고 몸무게와 목표를 바꿀 수 있다. 식단 기록, 다이어트 앱.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff8f2,#1c1210);--card:light-dark(#ffffff,#2a1c18);--ink:light-dark(#2b1a14,#fbeee6);
+--soft:light-dark(#8a6a5c,#c7a898);--main:#ff6b2c;--main2:light-dark(#ffe1cf,#4a2618);--ok:#2f9e6b;--over:#e0245e;--line:light-dark(#f1dfd3,#3d2a23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,button{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1000px;margin:0 auto}
+header{background:var(--main);color:#fff}
+header .band{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding-block:clamp(20px,4vw,40px)}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0}
+header p{margin:6px 0 0;opacity:.9}
+.ring{position:relative;width:min(46vw,220px);aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.big{font-size:clamp(30px,9vw,46px);line-height:1}
+.mid small{font-size:14px;opacity:.9}
+h2{font-size:24px;margin:0 0 12px}
+section{margin-bottom:28px}
+.foods{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.food{min-height:64px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:10px 12px;text-align:left;font-size:19px;cursor:pointer;display:grid}
+.food span{font:14px "Gowun Dodum",sans-serif;color:var(--soft)}
+.food:active{transform:scale(.96);background:var(--main2)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.list{list-style:none;margin:0;padding:0;background:var(--card);border-radius:16px;border:2px solid var(--line)}
+.list li{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list b{flex:1;font-weight:400}
+.list .k{color:var(--soft)}
+.del{width:44px;height:44px;border:0;border-radius:12px;background:var(--main2);color:var(--ink);font-size:20px;cursor:pointer}
+.empty{padding:18px;color:var(--soft);text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row label{flex:1 1 140px;display:grid;gap:4px;font-size:14px;color:var(--soft)}
+input{font:16px "Gowun Dodum",sans-serif;height:48px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink);width:100%}
+.add{height:48px;align-self:end;border:0;border-radius:12px;background:var(--main);color:#fff;font-size:18px;padding:0 20px;cursor:pointer}
+.move{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px}
+.move p{margin:0 0 12px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:8px 0}
+.bar i{display:block;height:22px;border-radius:11px;background:var(--main)}
+.bar em{font-style:normal;text-align:right}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+.reset{background:none;border:0;color:var(--soft);text-decoration:underline;font:14px "Gowun Dodum",sans-serif;cursor:pointer;min-height:44px}
+@media (prefers-reduced-motion:no-preference){.ring circle{transition:stroke-dashoffset .5s}.bar i{transition:width .4s}}
+</style>
+</head>
+<body>
+<header><div class="band">
+  <div>
+    <h1>오늘 뭐 먹었어?</h1>
+    <p id="msg">음식을 누르면 칼로리가 쌓여</p>
+  </div>
+  <div class="ring">
+    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="10"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg>
+    <div class="mid"><div class="big" id="total">0</div><small id="goalTxt">/ 1800 kcal</small></div>
+  </div>
+</div></header>
+
+<main class="band">
+  <section>
+    <h2>먹은 음식 누르기</h2>
+    <div class="foods" id="foods"></div>
+  </section>
+
+  <section>
+    <h2>오늘 먹은 것</h2>
+    <ul class="list" id="list"></ul>
+    <button class="reset" id="reset" type="button">오늘 기록 모두 지우기</button>
+  </section>
+
+  <section>
+    <h2>얼마나 움직일까?</h2>
+    <div class="move" id="move"></div>
+  </section>
+
+  <section>
+    <h2>내 정보</h2>
+    <div class="row">
+      <label>몸무게 (kg)<input id="weight" type="number" inputmode="numeric" min="20" max="250"></label>
+      <label>하루 목표 (kcal)<input id="goal" type="number" inputmode="numeric" min="800" max="5000"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>음식 직접 추가</h2>
+    <form class="row" id="newFood">
+      <label>음식 이름<input id="fname" placeholder="예: 치킨 한 조각" maxlength="20"></label>
+      <label>칼로리 (kcal)<input id="fkcal" type="number" inputmode="numeric" placeholder="예: 250" min="1" max="3000"></label>
+      <button class="add" type="submit">추가</button>
+    </form>
+    <p class="note">칼로리는 1인분 기준 대략적인 값이야. 기록은 이 휴대폰(브라우저)에만 저장돼.</p>
+  </section>
+</main>
+
+<script>
+{
+const KEY = 'calorie-app-v1';
+const baseFoods = [
+  ['밥 1공기',300],['계란 1개',70],['라면 1봉',500],['바나나 1개',90],['우유 1컵',130],
+  ['김치 1접시',15],['사과 1개',95],['식빵 1장',80],['닭가슴살 100g',110],['김밥 1줄',320],
+  ['아메리카노',10],['치킨 1조각',250]
+];
+const moves = [['걷기',3.5],['자전거',7],['달리기',10]];
+
+let s = {weight:60, goal:1800, eaten:[], extra:[], day:today()};
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) s = {...s, ...d}; } catch(e) {}
+if (s.day !== today()) { s.eaten = []; s.day = today(); }
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function today(){ const d = new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e) {} }
+function allFoods(){ return baseFoods.concat(s.extra); }
+
+function draw(){
+  const total = s.eaten.reduce((a,f)=>a+f[1],0);
+  const left = s.goal - total;
+  $('total').textContent = total;
+  $('goalTxt').textContent = '/ ' + s.goal + ' kcal';
+  $('arc').style.strokeDashoffset = 263.9 * (1 - Math.min(total/s.goal,1));
+  $('msg').textContent = total === 0 ? '음식을 누르면 칼로리가 쌓여'
+    : left >= 0 ? left + 'kcal 더 먹어도 괜찮아' : (-left) + 'kcal 넘었어. 조금 움직이자!';
+
+  $('foods').innerHTML = allFoods().map((f,i)=>
+    `<button class="food" type="button" data-i="${i}">${esc(f[0])}<span>${f[1]} kcal</span></button>`).join('');
+
+  $('list').innerHTML = s.eaten.length ? s.eaten.map((f,i)=>
+    `<li><b>${esc(f[0])}</b><span class="k">${f[1]} kcal</span><button class="del" type="button" data-d="${i}" aria-label="${esc(f[0])} 지우기">×</button></li>`).join('')
+    : '<li class="empty">아직 아무것도 안 먹었어</li>';
+
+  if (left >= 0) {
+    $('move').innerHTML = `<p>목표까지 <b>${left}kcal</b> 남았어. 지금은 운동 안 해도 돼!</p>`;
+  } else {
+    const over = -left;
+    const mins = moves.map(([n,met]) => [n, Math.round(over / (met * s.weight / 60))]);
+    const max = Math.max(...mins.map(m=>m[1]));
+    $('move').innerHTML = `<p>목표보다 <b>${over}kcal</b> 더 먹었어. 이 중 하나만 하면 돼:</p>` +
+      mins.map(([n,m]) => `<div class="bar"><span>${n}</span><i style="width:${m/max*100}%"></i><em>${m}분</em></div>`).join('') +
+      '<p class="note">무리하지 말고 나눠서 해도 괜찮아. 일주일에 0.5kg 정도가 건강한 속도야.</p>';
+  }
+  $('weight').value = s.weight; $('goal').value = s.goal;
+}
+
+$('foods').addEventListener('click', e => {
+  const b = e.target.closest('.food'); if (!b) return;
+  s.eaten.push(allFoods()[b.dataset.i]); save(); draw();
+});
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('.del'); if (!b) return;
+  s.eaten.splice(b.dataset.d, 1); save(); draw();
+});
+$('reset').addEventListener('click', () => { s.eaten = []; save(); draw(); });
+for (const id of ['weight','goal']) $(id).addEventListener('change', e => {
+  const v = parseInt(e.target.value, 10);
+  if (v > 0) { s[id] = v; save(); }
+  draw();
+});
+$('newFood').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('fname').value.trim(), k = parseInt($('fkcal').value, 10);
+  if (!n || !(k > 0)) return;
+  s.extra.push([n, k]); $('fname').value = ''; $('fkcal').value = ''; save(); draw();
+});
+
+window.claude?.hot?.snapshot?.(() => s);
+draw();
+}
+</script>
+</body>
+</html>
