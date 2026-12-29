@@ -19,13 +19,13 @@ function buildGhost(scene, world) {
   }
   const neck = new THREE.Group(), calm = head(.12), scream = head(1); scream.visible = false; neck.add(calm, scream);
   const eyeM = new THREE.MeshStandardMaterial({ color: 0x54574f, roughness: .12, emissive: 0x10110f }), pup = new THREE.MeshBasicMaterial({ color: 0x050505 });
-  [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(.0165, 16, 12), eyeM); e.position.set(s * .036, .012, .0705); const q = new THREE.Mesh(new THREE.SphereGeometry(.0028, 8, 6), pup); q.position.set(s * .036, .012, .0862); neck.add(e, q); });
+  const eyeB = []; [-1, 1].forEach(s => { const e = new THREE.Mesh(new THREE.SphereGeometry(.0165, 16, 12), eyeM); e.position.set(s * .036, .012, .0705); const q = new THREE.Mesh(new THREE.SphereGeometry(.0028, 8, 6), pup); q.position.set(s * .036, .012, .0862); neck.add(e, q); eyeB.push(e, q); });
   const teeth = new THREE.MeshStandardMaterial({ color: 0x6f674e, roughness: .4 }); for (let i = 0; i < 9; i++) { const a = (i - 4) * .27, t = new THREE.Mesh(new THREE.ConeGeometry(.0042, .017, 5), teeth); t.position.set(Math.sin(a) * .021, -.069 + Math.cos(a) * .004, .066 + Math.cos(a) * .012); t.rotation.x = Math.PI; scream.add(t); }
-  { // 젖은 긴 머리카락: 가는 띠 수백 가닥
+  let hairM; { // 젖은 긴 머리카락: 가는 띠 수백 가닥
     const pos = [], add = (a, b, c, d) => pos.push(...a, ...b, ...c, ...b, ...d, ...c);
     for (let i = 0; i < 620; i++) { const th = R() * 6.283, front = Math.cos(th) > .45; if (front && Math.abs(Math.sin(th)) < .62 && R() < .965) continue; const top = .03 + R() * .5, L = (front ? .28 : .5) + R() * .3, w = .0016 + R() * .0036, n = 9; let P;
       for (let k = 0; k <= n; k++) { const u = k / n, arc = Math.min(1, u * 2.6), a = top + arc * (1.62 - top), y = u * 2.6 < 1 ? Math.cos(a) * .143 : -.008 - (u - .385) / .615 * L, rr = u * 2.6 < 1 ? 1.06 : 1.06 + (u - .385) * (front ? .12 : .35), s = Math.sin(a) * rr, tw = th + Math.sin(u * 5 + i) * .07 * u; const x = Math.sin(tw) * .108 * s, z = Math.cos(tw) * .12 * s - (front ? 0 : .008), ox = Math.cos(tw) * w * (1 - u * .6), oz = -Math.sin(tw) * w * (1 - u * .6), A = [x - ox, y, z - oz], B = [x + ox, y, z + oz]; if (P) add(P[0], P[1], A, B); P = [A, B]; } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const h = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x0a0908, roughness: .62, side: 2 })); h.castShadow = true; neck.add(h);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const h = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x0a0908, roughness: .62, side: 2 })); h.castShadow = true; neck.add(h); hairM = h;
     const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 30, 20, 0, 6.3, 0, 1.0), new THREE.MeshStandardMaterial({ color: 0x080706, roughness: .5 })); cap.scale.set(.104, .141, .115); cap.position.z = -.007; neck.add(cap); const back = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 20, Math.PI * 1.08, Math.PI * .84), cap.material); back.scale.set(.104, .141, .118); back.rotation.y = 0; neck.add(back); }
   neck.position.set(0, 1.55, .1); body.add(neck);
   const limb = (r0, r1, l) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, l, 10), skin); m.position.y = -l / 2; m.castShadow = true; return m; };
@@ -35,13 +35,18 @@ function buildGhost(scene, world) {
   const gown = new THREE.Mesh(lg, gownM); gown.castShadow = true; body.add(gown);
   const legs = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * .08, .62, 0); g.add(limb(.045, .03, .56)); const f = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), skin); f.scale.set(.036, .025, .1); f.position.set(0, -.58, .05); g.add(f); body.add(g); return g; });
   const arms = [-1, 1].map(s => { const sh = new THREE.Group(); sh.position.set(s * .18, 1.32, .02); const sl = new THREE.Mesh(new THREE.CylinderGeometry(.05, .075, .24, 14, 1, true), gownM); sl.position.y = -.1; sh.add(sl, limb(.032, .026, .36)); const el = new THREE.Group(); el.position.y = -.36; sh.add(el); el.add(limb(.026, .018, .36)); const ha = new THREE.Group(); ha.position.y = -.37; el.add(ha); const pm = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), skin); pm.scale.set(.032, .045, .014); pm.position.y = -.03; ha.add(pm); for (let i = 0; i < 5; i++) { const f = new THREE.Group(); f.position.set((i - 2) * .014, i === 4 ? -.03 : -.065, 0); f.rotation.z = (i - 2) * .13; f.rotation.x = -.25; f.add(limb(.0055, .0045, .06)); const f2 = new THREE.Group(); f2.position.y = -.06; f2.rotation.x = -.5; f2.add(limb(.0045, .0015, .075)); f.add(f2); ha.add(f); } body.add(sh); return { sh, el, ha }; });
+  // 곰인형 아이: 평소엔 동그랗고 귀여운 얼굴
+  const kid = new THREE.Group(); { const L = (c, r = .6) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), S = (m, x, y, z, a, b = a, c = a) => { const q = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), m); q.position.set(x, y, z); q.scale.set(a, b, c); kid.add(q); return q; }, sk = L(0x9a8a80, .55), blk = L(0x050506, .08), wh = new THREE.MeshBasicMaterial({ color: 0x9a9a94 }), pk = L(0x9c5a5a, .8), rd = L(0x8c1f28, .7);
+    S(sk, 0, -.006, .008, .1, .112, .108); S(sk, -.046, -.05, .052, .04, .036, .044); S(sk, .046, -.05, .052, .04, .036, .044); S(sk, 0, -.028, .117, .0085, .0075, .008);
+    for (const s of [-1, 1]) { S(blk, s * .041, .006, .097, .0205, .025, .013); S(wh, s * .041 + .006, .016, .1085, .0045, .005, .003); S(pk, s * .061, -.04, .0855, .017, .0105, .007); } const mo = new THREE.Mesh(new THREE.TorusGeometry(.017, .0022, 6, 16, Math.PI), L(0x3a1416)); mo.position.set(0, -.054, .1095); mo.rotation.set(.15, 0, Math.PI); kid.add(mo); S(rd, .055, .118, .05, .034, .021, .014).rotation.z = .5; S(rd, .1, .094, .04, .03, .02, .014).rotation.z = -1; S(rd, .08, .107, .052, .012); kid.visible = false; neck.add(kid); }
+  const teddy = world.bear(0x7a5232, true); teddy.visible = false; body.add(teddy);
   const paper = world.charm(); paper.position.set(0, .03, .128); paper.rotation.x = -.06; paper.visible = false; neck.add(paper);
   root.visible = false;
 
   const g = { root, body, neck, calm, scream, pos: root.position, state: 'off', path: [], alert: 0, sealed: 0, t: 0, yaw: 0, lost: 0, tgt: new V3(), repath: 0, speed: 0, step: 0, walk: 0, search: 0 };
   // 천장 귀신: up 1이면 천장에 붙어 기고, 0이면 바닥에 선다
   g.kind = 0; g.up = 0;
-  g.setKind = k => { g.kind = k; g.up = k; gownM.color.setHex(k ? 0x6b4a44 : 0x8a8a84); arms.forEach(a => a.sh.scale.setScalar(k ? 1.18 : 1)); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); };
+  g.setKind = k => { g.kind = k; g.up = k === 1 ? 1 : 0; gownM.color.setHex([0x8a8a84, 0x6b4a44, 0xb8868c][k]); arms.forEach(a => a.sh.scale.setScalar(k === 1 ? 1.18 : 1)); const c = k === 2; root.scale.setScalar(c ? .68 : 1); neck.scale.setScalar(c ? 1.42 : 1); hairM.scale.y = c ? .5 : 1; hairM.position.y = c ? .035 : 0; kid.visible = teddy.visible = c; calm.visible = !c; scream.visible = false; eyeB.forEach(e => e.visible = !c); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); };
   const crawl = (time, near) => { const u = g.up, w = g.walk * 5.2, s = Math.floor(time * 12) / 12, top = near ? 2.02 : 2.72; body.rotation.set(-Math.PI / 2 * u, 0, Math.PI * u); body.position.set(0, (top - .42 + Math.sin(w * 2) * .02) * u, -.8 * u);
     arms.forEach((a, i) => { const m = i ? 1 : -1, r = Math.sin(w + i * Math.PI); a.sh.rotation.set(-1.45 + r * .5, 0, m * (.75 - r * .2)); a.el.rotation.x = -.35 - r * .3; a.ha.rotation.x = 1.1; });
     legs.forEach((l, i) => l.rotation.x = -1 + Math.sin(w + (1 - i) * Math.PI) * .45);
@@ -49,12 +54,12 @@ function buildGhost(scene, world) {
   const go = (x, z) => { g.tgt.set(x, 0, z); g.path = world.path(g.pos.x, g.pos.z, x, z); };
   const freeIn = r => { for (let i = 0; i < 30; i++) { const x = r.x + (R() * r.w | 0), z = r.z + (R() * r.d | 0); if (world.at(x, z) === r.id && !world.blocked[z][x]) return [x + .5, z + .5]; } return [r.cx, r.cz]; };
   g.randomRoom = () => { const k = Object.keys(world.rooms); return world.rooms[k[R() * k.length | 0]]; };
-  g.spawnFar = (p, min) => { let best, bd = 0; for (let i = 0; i < 40; i++) { const q = freeIn(g.randomRoom()), d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d > min && !world.los(q[0], q[1], p.x, p.z)) { best = q; break; } if (d > bd) { bd = d; best = q; } } g.pos.set(best[0], 0, best[1]); g.path = []; g.state = 'patrol'; g.alert = 0; g.sealed = 0; g.up = g.kind; paper.visible = false; root.visible = true; };
+  g.spawnFar = (p, min) => { let best, bd = 0; for (let i = 0; i < 40; i++) { const q = freeIn(g.randomRoom()), d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d > min && !world.los(q[0], q[1], p.x, p.z)) { best = q; break; } if (d > bd) { bd = d; best = q; } } g.pos.set(best[0], 0, best[1]); g.path = []; g.state = 'patrol'; g.alert = 0; g.sealed = 0; g.up = g.kind === 1 ? 1 : 0; paper.visible = false; root.visible = true; };
   // 30초 봉인 / 소리로 꾀기
   g.seal = s => { g.sealed = s; g.path = []; g.speed = 0; g.alert = 0; g.sees = g.near = false; paper.visible = true; };
   g.unseal = () => { g.sealed = 0; paper.visible = false; };
   g.lure = (x, z, r) => { if (g.state === 'off' || g.sealed > 0 || Math.hypot(x - g.pos.x, z - g.pos.z) > r) return; if (g.state === 'chase' && g.sees) return; g.state = 'check'; g.alert = 0; go(x, z); };
-  g.hear = (x, z, r) => { if (g.state === 'off' || g.state === 'chase' || g.sealed > 0) return; if (Math.hypot(x - g.pos.x, z - g.pos.z) < r * (g.kind ? 1.35 : 1)) { g.state = 'check'; go(x, z); g.t = 0; } };
+  g.hear = (x, z, r) => { if (g.state === 'off' || g.state === 'chase' || g.sealed > 0) return; if (Math.hypot(x - g.pos.x, z - g.pos.z) < r * (g.kind === 1 ? 1.35 : 1)) { g.state = 'check'; go(x, z); g.t = 0; } };
   g.pose = (chase, time) => { // 뚝뚝 끊기는 움직임
     if (g.up > .5 && !chase) return crawl(time, world.doors.some(o => Math.hypot(o.pos.x - g.pos.x, o.pos.z - g.pos.z) < 1.1));
     const s = Math.floor(time * (chase ? 15 : 9)) / (chase ? 15 : 9), w = g.walk * 3.4, n = k => Math.sin(s * k * 7.3) * Math.sin(s * k * 3.1 + 2);
@@ -62,6 +67,7 @@ function buildGhost(scene, world) {
     legs.forEach((l, i) => l.rotation.x = Math.sin(w + i * Math.PI) * .45 * Math.min(1, g.speed));
     arms.forEach((a, i) => { const m = i ? 1 : -1; a.sh.rotation.set(chase ? -1.35 + n(1 + i) * .25 : -.12 + n(.4 + i * .3) * .1, 0, m * (chase ? .16 : .1)); a.el.rotation.x = chase ? -.35 + n(2) * .3 : -.25; a.ha.rotation.x = chase ? -.5 + n(3 + i) * .4 : .1; });
     neck.rotation.set((chase ? -.12 : .32) + n(1.7) * .07, n(1.1) * .12, (chase ? .1 : .3) + (n(2.3) > .55 ? n(9) * .5 : 0)); scream.visible = chase; calm.visible = !chase;
+    if (g.kind === 2) { calm.visible = false; kid.visible = !chase; eyeB.forEach(e => e.visible = chase); teddy.position.set(chase ? .3 : 0, chase ? .62 : 1.02, chase ? .1 : .2); teddy.rotation.set(chase ? .4 : -.1, 0, chase ? .5 : 0); teddy.scale.setScalar(1.25); if (!chase) { body.rotation.x = 0; body.position.y = Math.abs(Math.sin(w)) * .07; arms.forEach((a, i) => { const m = i ? 1 : -1; a.sh.rotation.set(-.75, 0, -m * .28); a.el.rotation.x = -1.15; a.ha.rotation.x = -.2; }); neck.rotation.set(.02, n(.5) * .15, .16 + Math.sin(s * .8) * .12); } }
   };
   // p: 플레이어 정보, hooks: 소리·잡힘 콜백
   g.update = (dt, time, p, hard, hooks) => {
@@ -69,14 +75,14 @@ function buildGhost(scene, world) {
     if (g.sealed > 0) { g.sealed -= dt; g.dist = Math.hypot(p.x - g.pos.x, p.z - g.pos.z); g.sees = g.near = false; g.speed = 0; g.pose(false, 1); neck.rotation.set(.12, 0, 0); g.up = 0; body.position.set(0, 0, 0); if (g.sealed < 4) body.rotation.z = Math.sin(time * 60) * .012 * (5 - g.sealed); if (g.sealed <= 0) { g.sealed = 0; paper.visible = false; g.state = 'search'; g.search = 4; g.arr = false; g.tgt.copy(g.pos); hooks.unsealed(); } return; }
     const dx = p.x - g.pos.x, dz = p.z - g.pos.z, d = Math.hypot(dx, dz), see = !p.hidden && d < 16 && world.los(g.pos.x, g.pos.z, p.x, p.z);
     const fx = Math.sin(g.yaw), fz = Math.cos(g.yaw), front = d > .01 ? (dx * fx + dz * fz) / d : 1;
-    const range = (g.kind ? .62 : 1) * (p.light ? 11 : 5.5) * (p.crouch ? .65 : 1) * (hard ? 1.15 : .85);
+    const range = [1, .62, .5][g.kind] * (p.light ? 11 : 5.5) * (p.crouch ? .65 : 1) * (hard ? 1.15 : .85);
     if (see && ((front > .15 && d < range) || d < 1.5 || p.beam)) g.alert += dt * (hard ? 1.5 : .5) * (1.5 - Math.min(1, d / range) * .8); else g.alert = Math.max(0, g.alert - dt * .35);
     if (g.state !== 'chase' && g.alert > 1) { g.state = 'chase'; g.lost = 0; g.repath = 0; hooks.spotted(d); }
     let sp = 0; g.t += dt;
     if (g.state === 'patrol') { sp = 1.05; if (!g.path.length) { if (g.wait === undefined) g.wait = 1 + R() * 3; g.wait -= dt; if (g.wait < 0) { g.wait = undefined; let r = g.randomRoom(); if (R() < (hard ? .6 : .18)) { const near = Object.values(world.rooms).filter(q => q.id !== 'c' && Math.hypot(q.cx - p.x, q.cz - p.z) < 10); if (near.length) r = near[R() * near.length | 0]; } const f = freeIn(r); go(...f); } } }
     else if (g.state === 'check') { sp = hard ? 2 : 1.6; if (!g.path.length) { g.state = 'search'; g.search = 5; } }
     else if (g.state === 'search') { sp = 1.4; if (!g.path.length) g.arr = false; if (!g.arr) g.search -= dt; if (!g.path.length) { const x = g.tgt.x + R() * 6 - 3, z = g.tgt.z + R() * 6 - 3, X = Math.max(0, Math.min(35, x | 0)), Z = Math.max(0, Math.min(25, z | 0)); if (!world.blocked[Z][X]) { const k = g.tgt.clone(); go(X + .5, Z + .5); g.tgt.copy(k); if (g.path.length > 9) g.path = []; } } if (g.search < 0) { g.state = 'patrol'; g.path = []; hooks.lost(); } }
-    else if (g.state === 'chase') { sp = hard ? 3.35 + p.keys * .12 : 2.3 + p.keys * .06; if (see) { g.lost = 0; g.last = [p.x, p.z]; } else g.lost += dt;
+    else if (g.state === 'chase') { sp = (hard ? 3.35 + p.keys * .12 : 2.3 + p.keys * .06) * (g.kind === 2 ? .92 : 1); if (see) { g.lost = 0; g.last = [p.x, p.z]; } else g.lost += dt;
       if (p.hidden && g.lost > (hard ? .7 : .25) && !p.sawHide) { g.state = 'search'; g.search = 6; g.arr = true; g.tgt.set(p.x, 0, p.z); g.path = world.path(g.pos.x, g.pos.z, p.outX, p.outZ); g.alert = 0; }
       else if (g.lost > (hard ? 6 : 2.5)) { g.state = 'search'; g.search = 9; g.alert = 0; g.path = []; g.tgt.set(...(g.last || [p.x, p.z]), 0); g.tgt.set(g.last ? g.last[0] : p.x, 0, g.last ? g.last[1] : p.z); }
       else { g.repath -= dt; if (g.repath < 0) { g.repath = .3; g.path = world.path(g.pos.x, g.pos.z, p.hidden ? p.outX : p.x, p.hidden ? p.outZ : p.z); } if (see && d < 2.6) g.path = [new V3(p.x, 0, p.z)]; } }
@@ -87,7 +93,7 @@ function buildGhost(scene, world) {
     while (left > 0 && g.path.length) { const q = g.path[0], x = q.x - g.pos.x, z = q.z - g.pos.z, l = Math.hypot(x, z); if (l < .06 + left) { g.pos.x = q.x; g.pos.z = q.z; g.path.shift(); left -= l; } else { g.pos.x += x / l * left; g.pos.z += z / l * left; const want = Math.atan2(x, z); g.yaw += Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)) * Math.min(1, dt * 7); left = 0; } }
     if (!g.path.length && g.state !== 'patrol' && d < 4) { const want = Math.atan2(dx, dz); g.yaw += Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)) * Math.min(1, dt * 3); }
     g.walk += move; g.step += move; if (g.step > .75) { g.step = 0; hooks.step(g.state === 'chase'); }
-    root.rotation.y = g.yaw; if (g.kind) g.up = Math.max(0, Math.min(1, g.up + (g.state === 'chase' ? -dt / .3 : dt / .9))); g.pose(g.state === 'chase', time); if (g.kind && (g.state === 'chase' || g.up <= .5)) { const u = g.up; body.position.y += 2.2 * u; body.position.z = -.8 * u; body.rotation.x += -Math.PI / 2 * u; body.rotation.z += Math.PI * u; } g.dist = d; g.sees = see;
+    root.rotation.y = g.yaw; if (g.kind === 1) g.up = Math.max(0, Math.min(1, g.up + (g.state === 'chase' ? -dt / .3 : dt / .9))); g.pose(g.state === 'chase', time); if (g.kind === 1 && (g.state === 'chase' || g.up <= .5)) { const u = g.up; body.position.y += 2.2 * u; body.position.z = -.8 * u; body.rotation.x += -Math.PI / 2 * u; body.rotation.z += Math.PI * u; } g.dist = d; g.sees = see;
     // 숨은 곳 앞에서 숨소리 듣기
     if (p.hidden) { const near = Math.hypot(p.outX - g.pos.x, p.outZ - g.pos.z) < 1.9 && world.los(g.pos.x, g.pos.z, p.outX, p.outZ); if (near && p.sawHide) hooks.caught(); else if (near && !p.breath) { g.listen = (g.listen || 0) + dt; if (g.listen > (hard ? 1.4 : 3.5)) hooks.caught(); } else g.listen = Math.max(0, (g.listen || 0) - dt); g.near = near; } else { g.listen = 0; g.near = false; if (g.state === 'chase' && d < .95 && see) hooks.caught(); }
   };

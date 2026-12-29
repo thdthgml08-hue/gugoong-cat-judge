@@ -16,6 +16,9 @@ const SND = (() => {
   const tone = (dst, type, f0, f1, v, a, d, dl = 0) => { const t = ac.currentTime + dl, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); env(g, t, a, v, d); o.connect(g); g.connect(dst); o.start(t); o.stop(t + a + d + .1); };
   const w = f => (...a) => { if (ac && ac.state === 'running') f(...a); };
   S.step = w(v => { hit(out, 130 + Math.random() * 60, 1.2, v * 1.5, .09); hit(out, 1700 + Math.random() * 900, .8, v * .14, .05); hit(rev, 300, 1, v * .5, .08); });
+  S.giggle = w(p => { const d = at(p), b = 620 + Math.random() * 90; for (let i = 0; i < 5; i++) tone(d, 'triangle', b * (1.25 - i * .06), b * (.95 - i * .05), .34, .012, .085, i * .135); });
+  S.kidStep = w(p => { const d = at(p); hit(d, 420, 1.6, .7, .07); hit(d, 2300, 2, .2, .04); });
+  S.shriek = w((p, k = 1) => { const d = at(p); [1320, 1395, 1760, 2210].forEach((f, i) => { tone(d, 'sawtooth', f * .7, f * 1.25, .34 * k, .05, 1.5, i * .02); }); hit(d, 3600, 1.2, 1.2 * k, 1.4); tone(out, 'sine', 3100, 2900, .05 * k, .2, 4); });
   S.crawl = w(p => { const d = at(p); hit(d, 3100, 3, .5, .05); hit(d, 1500, 4, .55, .07); });
   S.volume = v => { vol = v; if (out) out.gain.value = .85 * v; };
   S.drop = w(p => { const d = at(p); hit(d, 90, .8, 3, .3); hit(d, 900, 1, 1, .12); });

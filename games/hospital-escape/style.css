@@ -65,3 +65,4 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3
 #setBox{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;padding:16px;background:rgba(4,7,7,.97);z-index:5}#setBox>div{display:flex;flex-direction:column;gap:12px;width:min(360px,100%)}#setBox h2{margin:4px 0 0;font-size:20px}#setBox p{margin:0}
 #setBox label{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}#setBox input{accent-color:var(--red)}#setBox [type=range]{width:180px;height:32px}#setBox [type=checkbox]{width:24px;height:24px}
 #recs{border-collapse:collapse;font-size:15px}#recs td{padding:7px 0;border-top:1px solid rgba(228,232,226,.2)}#recs td+td{text-align:right;font-variant-numeric:tabular-nums}
+#floorT{margin-left:10px;font-family:inherit}#floorHint{font-size:15px;color:#f0cf74}@media(max-width:480px){#kinds{width:100%}#kinds button{flex:1;padding:0 6px;font-size:14px}}
