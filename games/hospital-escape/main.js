@@ -83,6 +83,7 @@
     invUi();
     hud(); $('menu').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; $('fade').style.opacity = 1; $('say').style.opacity = 0; mode = 'play'; SND.start(); lock();
     setTimeout(() => mode === 'play' && say(sv ? `${FL[stage].name}, 이어서 시작. 열쇠 ${keys}개.` : FL[stage].hi, 5), 1500);
+    { const i = $('intro'); i.hidden = true; if (stage === 1 && !sv) { void i.offsetWidth; i.hidden = false; } }
     if (carry) { save('check'); save(); }
   }
   function floorUi() { document.querySelectorAll('#kinds button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.floor === set.floor)); $('floorHint').textContent = ['303호 환자가 나와. 발소리와 불빛을 조심해.', '곰인형 아이가 나와. 귀엽다고 오래 쳐다보면 안 돼.', '거미귀신이 나와. 천장을 기어 다니고 귀가 밝아.'][set.floor]; }
@@ -146,6 +147,7 @@
   const btn = (id, dn, u) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} dn(); }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => u && u()); b.addEventListener('contextmenu', e => e.preventDefault()); };
   btn('bUse', () => { holdUse = true; use(); }, () => holdUse = false); btn('bLight', toggleLight); btn('bSit', () => P.crouch = !P.crouch); btn('bBreath', () => holdBreath = true, () => holdBreath = false); btn('bMap', () => toggleMap()); btn('bPause', pause); btn('bSeal', useSeal); btn('bBell', useBell);
   document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => begin(b.dataset.mode === '1'))); $('resume').addEventListener('click', resume); $('noteClose').addEventListener('click', closeNote);
+  $('intro').onclick = $('intro').onanimationend = () => { $('intro').hidden = true; };
   $('cont').onclick = () => { const s = loadSave(); if (s) restore(s); };
   $('setOpen').onclick = () => { best(); $('setBox').hidden = false; $('setClose').focus(); }; $('setClose').onclick = () => { $('setBox').hidden = true; };
   SND.volume(set.vol); $('vol').value = set.vol; $('vol').oninput = e => { set.vol = +e.target.value; store.set('vol', set.vol); SND.volume(set.vol); };
