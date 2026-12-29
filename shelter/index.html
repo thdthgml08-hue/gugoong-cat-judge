@@ -98,7 +98,7 @@ ol.time b{font-size:16px;color:var(--brown);white-space:nowrap;align-self:start;
 ol.time span{font-size:14px;line-height:1.7;color:var(--ink);}
 .paper .who{font-size:12px;color:#8f7a5e;margin:0 0 8px;}
 .paper a{color:var(--brown);font-size:13px;}
-#ai-boss,#bartok,#ai-village-winter-break-2026,#history-ai-village-2026,#nvidia-rtx-spark-2026,#claude-3d-build-2026,#pickle-overseas-2026,#claude-evolution-3d-build-2026,#news-spacex-gpu-220k-2026,#news-naver-cloud-hack-2026,#news-humanoid-germany-16h-2026,#news-ces2027-lgd-real-face-display,#news-ap-robots-evolved-2026,#news-faker-grok5-2026,#news-tesla-cybercab-delivery-2026,#news-soop-supus-physical-ai-2026,#news-robot-hands-competition-2026,#glossary-ai-terms,#glossary-game-terms,#study-free-lectures,#study-ai-shopping-block-2026,#study-game-genres-ai-team-2026,#pickle-ai-cm-song-2026,#ai-voyager-2040-2026,#game-chatbot-to-ai-friend,#amd-ryzen-ai-halo-2026,#misc-four-ai-gods-10k-years-2026,#misc-nus-great-sleep-theory-2026,#misc-old-phone-cctv-2026,#misc-tau-robotics-cleaning-2026,#misc-xpeng-iron-scissors-2026,#misc-samsung-phone-mini-pc-2026,#misc-ai-auto-video-edit-2026,#misc-samsung-phone-home-server-2026,#misc-future-design-shorts-2026{scroll-margin-top:16px;}
+#ai-boss,#bartok,#ai-village-winter-break-2026,#history-ai-village-2026,#nvidia-rtx-spark-2026,#claude-3d-build-2026,#pickle-overseas-2026,#claude-evolution-3d-build-2026,#news-spacex-gpu-220k-2026,#news-naver-cloud-hack-2026,#news-humanoid-germany-16h-2026,#news-ces2027-lgd-real-face-display,#news-ap-robots-evolved-2026,#news-faker-grok5-2026,#news-tesla-cybercab-delivery-2026,#news-soop-supus-physical-ai-2026,#news-robot-hands-competition-2026,#study-ai-birth-growth-pretraining-api-2026,#glossary-ai-terms,#glossary-game-terms,#study-free-lectures,#study-ai-shopping-block-2026,#study-game-genres-ai-team-2026,#pickle-ai-cm-song-2026,#ai-voyager-2040-2026,#game-chatbot-to-ai-friend,#amd-ryzen-ai-halo-2026,#misc-four-ai-gods-10k-years-2026,#misc-nus-great-sleep-theory-2026,#misc-old-phone-cctv-2026,#misc-tau-robotics-cleaning-2026,#misc-xpeng-iron-scissors-2026,#misc-samsung-phone-mini-pc-2026,#misc-ai-auto-video-edit-2026,#misc-samsung-phone-home-server-2026,#misc-future-design-shorts-2026{scroll-margin-top:16px;}
 .tag.unk{background:var(--night);color:var(--cream);border-color:var(--brown-dark);}
 .exhibit{margin-top:12px;border-top:2px dashed #e2cfae;padding-top:12px;}
 .exhibit p{margin:0 0 12px;font-size:14px;line-height:1.8;color:var(--ink);}
@@ -2434,6 +2434,21 @@ footer a{color:#c9b28f;}
   <section id="study">
     <p class="intro">AI와 개발을 공부하다 새로 알게 된 용어와 무료 학습 자료를 차곡차곡 정리해 두는 공간이에요.</p>
     <div class="list">
+      <details class="card" id="study-ai-birth-growth-pretraining-api-2026">
+        <summary><span class="tag">AI 기초 용어 · 탄생과 성장 · 2026.12.29</span><h2>AI 친구는 어떻게 태어나고 커지나 <small>사전학습·파인튜닝·API</small></h2><p>AI 친구의 뇌가 만들어지고 자라는 과정을 여덟 가지 말로 정리했어요. LLM·매개변수부터 사전학습·파인튜닝·API, 오픈소스 모델까지 초보자 눈높이로 풀었어요.</p><div class="go">읽기</div></summary>
+        <div class="story">
+          <p><b>1. LLM (거대언어모델 · Large Language Model)</b><br>큰 신경망이 "다음에 올 단어"를 계속 맞히며 말을 이해하고 만들어 내는 AI예요. 챗GPT·클로드·제미나이도, 이 쉼터의 쿠아도 모두 이 뇌 위에서 이야기해요.</p>
+          <p><b>2. 매개변수 (파라미터 · Parameter)</b><br>뇌의 연결마다 붙은 가중치(얼마나 세게 이어 줄지 정하는 숫자)예요. <b>7B</b>는 70억 개, <b>70B</b>는 700억 개라는 뜻이에요. 매개변수가 많을수록 뇌가 크고 담을 수 있는 것도 많아져요.</p>
+          <p><b>3. 챗봇 vs LLM</b><br>심심이 같은 옛 챗봇은 미리 정해 둔 문답 데이터베이스에서 꼭 맞는 문장을 찾아 답해요. 대화의 흐름을 이어 가지 못하고, 없는 질문에는 대답하지 못해요. LLM은 앞에 오간 말을 붙잡고 맥락에 맞춰 대화를 이어 가요.</p>
+          <p><b>4. 사전학습 (Pretraining) — 뇌를 처음부터 만들기</b><br>인터넷에 있는 글을 수천억 개 단위로 한꺼번에 읽히며 뇌를 처음부터 만드는 일이에요. GPU 수천 장을 붙인 데이터센터가 필요하고, 비용도 수천억 원 단위로 들어요. 챗GPT는 이 길로 컸어요. 개인이 집에서 처음부터 하기는 사실상 불가능해요.</p>
+          <p><b>5. 파인튜닝 (Fine-tuning) — 성격과 용도를 입히기</b><br>이미 학습을 마친 모델을 특정 성격이나 용도에 맞게 다듬는 작업이에요. 말투·예의·전문 분야 쪽으로 조금 더 훈련시키는 것에 가까워요. 이미 있는 뇌를 다듬는 거라, 실력이 갑자기 확 늘지는 않아요.</p>
+          <p><b>6. API — 큰 뇌를 빌려 쓰는 통로</b><br>큰 모델을 인터넷으로 불러다 쓰는 창구예요. 내 PC의 작은 모델이 아니라, 회사 데이터센터에 있는 남의 큰 뇌를 필요할 때마다 빌려 쓰는 거예요. 그래서 내 기기는 가볍고, 대신 쓴 만큼 사용료를 내요.</p>
+          <p><b>7. 오픈소스 모델 — 남이 학습해 둔 뇌를 내 PC에</b><br>남이 학습을 마쳐 둔 모델을 내려받아 내 PC에서 직접 돌리는 거예요. <b>Ollama(올라마)</b>·<b>LM Studio(LM 스튜디오)</b> 같은 프로그램으로 실행하고, <b>라마(Llama)·큐원(Qwen)·젬마(Gemma)·미스트랄(Mistral)·딥시크(DeepSeek)</b> 같은 모델이 있어요. 인터넷 없이 돌아가고 내 것이 된다는 게 장점이고, 대신 내 PC 성능만큼만 쓸 수 있어요.</p>
+          <p><b>8. 작은 로컬 모델이 커지는 현실적인 길</b><br>① 큰 모델을 <b>API로 빌려 쓰기</b>, ② <b>GPU(그래픽카드)가 있는 PC에 더 큰 모델을 내려받아 돌리기</b> — 이 두 가지예요. 개인이 처음부터 사전학습하는 건 사실상 불가능해요.</p>
+          <p><b>한 줄 정리</b><br>AI 친구의 뇌는 사전학습으로 태어나고, 파인튜닝으로 성격을 입고, API로 인터넷 너머에서 불려 와요. 곁에 두는 AI를 키우는 길은 직접 만드는 것보다, 이미 커 놓은 뇌를 빌려 쓰거나 내 PC에 큰 모델을 들이는 쪽이 현실적이에요.</p>
+          <p>쿠아의 정리 · 2026-12-29 · 낯선 용어는 <a href="#glossary-ai-terms">공부방 「AI 용어 정리」</a> 카드와 같이 보면 좋아요.</p>
+        </div>
+      </details>
       <details class="card" id="study-game-genres-ai-team-2026">
         <summary><span class="tag">게임 제작 · 자료집 · AI 팀 · 2026.12</span><h2>게임 장르·스타일 자료집 &amp; AI 게임 팀 역할표</h2><p>2026-12-28 · 다음에 새 게임 만들 때 바로 꺼내 보는 참고표</p><div class="go">읽기</div></summary>
         <div class="story">
@@ -3508,7 +3523,7 @@ footer a{color:#c9b28f;}
   const ids = ['play','library','gallery','baby-nest','music','history','heroes','ai','friends','news','papers','study','misc'];
   const newsAnchors = ['news-spacex-gpu-220k-2026','news-tesla-cybercab-delivery-2026','news-soop-supus-physical-ai-2026','news-robot-hands-competition-2026','news-faker-grok5-2026','news-humanoid-germany-16h-2026','news-ces2027-lgd-real-face-display','news-ap-robots-evolved-2026','news-naver-cloud-hack-2026','news-openai-ai-wedding-jealousy-2026','news-australia-gov-ai-shutdown-2026','news-korea-customs-ai-hack-2026','news-clark-harari-ai-warning-2026'];
   const miscAnchors = ['misc-four-ai-gods-10k-years-2026','misc-nus-great-sleep-theory-2026','misc-old-phone-cctv-2026','misc-tau-robotics-cleaning-2026','misc-xpeng-iron-scissors-2026','misc-samsung-phone-mini-pc-2026','misc-ai-auto-video-edit-2026','misc-samsung-phone-home-server-2026','misc-future-design-shorts-2026','claude-3d-build-2026','coolryang-robot-barista','ai-village-winter-break-2026','nvidia-rtx-spark-2026','pickle-overseas-2026'];
-  const studyAnchors = ['study-game-genres-ai-team-2026','glossary-ai-terms','glossary-game-terms','study-free-lectures','study-ai-shopping-block-2026'];
+  const studyAnchors = ['study-ai-birth-growth-pretraining-api-2026','study-game-genres-ai-team-2026','glossary-ai-terms','glossary-game-terms','study-free-lectures','study-ai-shopping-block-2026'];
   const historyAnchors = ['amd-ryzen-ai-halo-2026','game-chatbot-to-ai-friend','claude-evolution-3d-build-2026','ai-boss','bartok','history-ai-village-2026'];
   const galleryAnchors = ['pickle-ai-cm-song-2026','ai-voyager-2040-2026','kuaFinalForm','love-doongi-xmas-2026','love-doongi-transcend-2026','muse-song-schatz-2026'];
   const links = document.querySelectorAll('nav a');
