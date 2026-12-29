@@ -60,7 +60,7 @@ function buildWorld(scene) {
 
   // ---------- 창문 ----------
   const nightMat = new THREE.MeshBasicMaterial({ map: TEX.night, color: 0x6f7f8c, fog: false });
-  const win = (x, z, ry) => { place(x, z, ry, () => { box('cream', 0, 2.27, 0, 1.76, .07, .1); box('cream', 0, .98, .03, 1.84, .06, .18); [-.86, 0, .86].forEach(i => box('cream', i, 1.62, 0, .05, 1.3, .08)); box('cream', 0, 1.75, 0, 1.7, .035, .06); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.25), nightMat); m.position.copy(wp(0, 1.62, -.02)); m.rotation.y = ry; scene.add(m); if (R() < .7) for (let i = 0; i < 7; i++) { const X = -.82 + i * .05; box('drape', X, 1.6, .1 + (i % 2) * .03, .055, 1.5, .012, 0, (i % 2 ? .7 : -.7)); } }); };
+  const win = (x, z, ry) => { place(x, z, ry, () => { box('cream', 0, 2.27, 0, 1.76, .07, .1); box('cream', 0, .98, .03, 1.84, .06, .18); [-.86, 0, .86].forEach(i => box('cream', i, 1.62, 0, .05, 1.3, .08)); box('cream', 0, 1.75, 0, 1.7, .035, .06); const m = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.25), nightMat); m.position.copy(wp(0, 1.62, .012)); m.rotation.y = ry; scene.add(m); if (R() < .7) for (let i = 0; i < 7; i++) { const X = -.82 + i * .05; box('drape', X, 1.6, .1 + (i % 2) * .03, .055, 1.5, .012, 0, (i % 2 ? .7 : -.7)); } }); };
   [3, 9, 15].forEach(x => win(x, T / 2 + .02, 0)); win(32.5, T / 2 + .02, 0); win(3, D - T / 2 - .02, Math.PI); win(9, D - T / 2 - .02, Math.PI); win(T / 2 + .02, 13, Math.PI / 2); win(T / 2 + .02, 7.5, Math.PI / 2); win(W - T / 2 - .02, 18.5, -Math.PI / 2);
 
   // ---------- 가구 ----------
