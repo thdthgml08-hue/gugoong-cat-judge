@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>쿠아의 방귀 대작전 3D</title>
+<meta name="claude:search" content="쿠아의 방귀 대작전 3D는 하얀 아가미 캐릭터 쿠아를 뒤에서 따라가며 조종하는 3인칭 코믹 잠입 게임입니다. 서울, 도쿄, 파리 중 도시를 고르고 고구마, 감자, 달걀을 먹어 사람들 시선을 피해 방귀를 뀝니다. 강아지와 고양이가 소리를 내면 사람들이 돌아봅니다. 컴퓨터와 휴대폰에서 할 수 있습니다.">
+<meta name="theme-color" content="#7fb2dc">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="goal"><b id="pts">0</b><span id="goalT"></span><div><i id="goalBar"></i></div></div>
+  <div id="time"></div>
+  <canvas id="radar" width="260" height="260"></canvas>
+  <div id="gas"><span>배 속 가스</span><div><i id="gasBar"></i></div></div>
+  <div id="say" role="status"></div>
+</div>
+<div id="pad" hidden>
+  <div id="stick"><i></i></div>
+  <button id="bFart">뿡!</button>
+  <button id="bBook">책 읽는 척</button>
+  <button id="bPause">멈춤</button>
+</div>
+<main id="menu">
+  <h1>쿠아의 방귀 대작전</h1>
+  <p id="lead">고구마를 먹고, 아무도 안 볼 때 뿡. 들키면 끝이야.</p>
+  <div id="cities"></div>
+  <button id="resume" hidden>계속하기</button>
+  <p id="howto"></p>
+</main>
+<script src="../../kua-3d/three.min.js"></script>
+<script src="./shapes.js"></script>
+<script src="./city.js"></script>
+<script src="./actors.js"></script>
+<script src="./sound.js"></script>
+<script src="./main.js"></script>
+</body>
+</html>

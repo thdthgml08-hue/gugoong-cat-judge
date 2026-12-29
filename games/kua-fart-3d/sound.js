@@ -1,0 +1,22 @@
+// 뿡, 멍멍, 야옹, 배경음악. 전부 코드로 만든 소리
+const SND = (() => {
+  let ac, out, nb, bgm = null, beat = 0, next = 0; const S = {}, r = Math.random;
+  S.start = () => { if (ac) return ac.resume(); const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); const c = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = .8; out.connect(c); c.connect(ac.destination); nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1; };
+  S.stop = () => ac && ac.suspend();
+  const w = f => (...a) => { if (ac && ac.state === 'running') f(...a); };
+  const env = (g, t, a, v, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
+  const tone = (ty, f0, f1, v, a, d, t = ac.currentTime) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); env(g, t, a, v, d); o.connect(g); g.connect(out); o.start(t); o.stop(t + a + d + .05); };
+  const hiss = (f, q, v, d, t = ac.currentTime) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; env(g, t, .008, v, d); s.connect(b); b.connect(g); g.connect(out); s.start(t); s.stop(t + d + .1); };
+  // 방귀: 떨리는 입술 같은 톱니파
+  S.fart = w(n => { const t = ac.currentTime, len = .2 + r() * .2 + n * .02, f = 95 + r() * 85 + n * 5, o = ac.createOscillator(), am = ac.createOscillator(), ag = ac.createGain(), b = ac.createBiquadFilter(), g = ac.createGain(), e = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .8, t); for (let i = 1; i < 7; i++) o.frequency.linearRampToValueAtTime(f * (.75 + r() * .7 + i * .04), t + len * i / 6); am.type = 'square'; am.frequency.setValueAtTime(34 + r() * 22, t); am.frequency.linearRampToValueAtTime(20 + r() * 40, t + len); ag.gain.value = .5; g.gain.value = .5; am.connect(ag); ag.connect(g.gain); b.type = 'bandpass'; b.frequency.setValueAtTime(420, t); b.frequency.linearRampToValueAtTime(900 + r() * 500, t + len); b.Q.value = 1.1; env(e, t, .012, 1.1, len); o.connect(b); b.connect(g); g.connect(e); e.connect(out); o.start(t); am.start(t); o.stop(t + len + .05); am.stop(t + len + .05); hiss(900, .8, .1, len); });
+  S.bark = w(v => { for (const d of [0, .21]) { const t = ac.currentTime + d; tone('sawtooth', 430, 190, .34 * v, .012, .11, t); tone('square', 250, 130, .2 * v, .01, .1, t); hiss(1100, 1, .35 * v, .09, t); } });
+  S.meow = w(v => { const t = ac.currentTime, o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(560, t); o.frequency.linearRampToValueAtTime(860, t + .16); o.frequency.linearRampToValueAtTime(500, t + .6); b.type = 'bandpass'; b.Q.value = 3; b.frequency.setValueAtTime(900, t); b.frequency.linearRampToValueAtTime(2200, t + .2); b.frequency.linearRampToValueAtTime(800, t + .6); env(g, t, .06, .5 * v, .55); o.connect(b); b.connect(g); g.connect(out); o.start(); o.stop(t + .7); });
+  S.eat = w(() => { for (let i = 0; i < 3; i++) hiss(1800 - i * 300, 1.5, .3, .06, ac.currentTime + i * .09); tone('sine', 500, 950, .16, .01, .16); });
+  S.huh = w(() => tone('triangle', 420, 640, .16, .02, .14)); S.bonus = w(() => [660, 880, 1320].forEach((f, i) => tone('triangle', f, f, .15, .005, .16, ac.currentTime + i * .07)));
+  S.caught = w(() => { [440, 415, 392, 330].forEach((f, i) => tone('sawtooth', f, f * (i === 3 ? .7 : .97), .16, .02, i === 3 ? .8 : .24, ac.currentTime + i * .28)); }); S.win = w(() => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone('triangle', f, f, .22, .01, .25, ac.currentTime + i * .13)));
+  S.step = w(() => hiss(700, 1, .035, .04));
+  // 살금살금 배경음악
+  const bass = [131, 0, 156, 0, 175, 0, 156, 165, 131, 0, 117, 0, 98, 0, 117, 123], mel = [523, 0, 0, 622, 0, 587, 0, 0, 523, 0, 466, 0, 392, 0, 0, 0, 0, 523, 0, 622, 698, 0, 622, 0, 587, 0, 0, 466, 523, 0, 0, 0];
+  S.music = w(hot => { if (next < ac.currentTime - .3) next = ac.currentTime + .05; while (next < ac.currentTime + .15) { const b = bass[beat % 16], m = mel[beat % 32]; if (b) tone('triangle', b, b, .15, .005, .16, next); if (m) tone('sine', m, m, .06, .004, .13, next); if (beat % 2) hiss(6000, 1, hot ? .06 : .022, .03, next); beat++; next += hot ? .15 : .21; } });
+  return S;
+})();
