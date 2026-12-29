@@ -35,14 +35,19 @@ function buildGhost(scene, world) {
   const gown = new THREE.Mesh(lg, gownM); gown.castShadow = true; body.add(gown);
   const legs = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * .08, .62, 0); g.add(limb(.045, .03, .56)); const f = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), skin); f.scale.set(.036, .025, .1); f.position.set(0, -.58, .05); g.add(f); body.add(g); return g; });
   const arms = [-1, 1].map(s => { const sh = new THREE.Group(); sh.position.set(s * .18, 1.32, .02); const sl = new THREE.Mesh(new THREE.CylinderGeometry(.05, .075, .24, 14, 1, true), gownM); sl.position.y = -.1; sh.add(sl, limb(.032, .026, .36)); const el = new THREE.Group(); el.position.y = -.36; sh.add(el); el.add(limb(.026, .018, .36)); const ha = new THREE.Group(); ha.position.y = -.37; el.add(ha); const pm = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), skin); pm.scale.set(.032, .045, .014); pm.position.y = -.03; ha.add(pm); for (let i = 0; i < 5; i++) { const f = new THREE.Group(); f.position.set((i - 2) * .014, i === 4 ? -.03 : -.065, 0); f.rotation.z = (i - 2) * .13; f.rotation.x = -.25; f.add(limb(.0055, .0045, .06)); const f2 = new THREE.Group(); f2.position.y = -.06; f2.rotation.x = -.5; f2.add(limb(.0045, .0015, .075)); f.add(f2); ha.add(f); } body.add(sh); return { sh, el, ha }; });
+  const paper = world.charm(); paper.position.set(0, .03, .128); paper.rotation.x = -.06; paper.visible = false; neck.add(paper);
   root.visible = false;
 
-  const g = { root, body, neck, calm, scream, pos: root.position, state: 'off', path: [], alert: 0, t: 0, yaw: 0, lost: 0, tgt: new V3(), repath: 0, speed: 0, step: 0, walk: 0, search: 0 };
+  const g = { root, body, neck, calm, scream, pos: root.position, state: 'off', path: [], alert: 0, sealed: 0, t: 0, yaw: 0, lost: 0, tgt: new V3(), repath: 0, speed: 0, step: 0, walk: 0, search: 0 };
   const go = (x, z) => { g.tgt.set(x, 0, z); g.path = world.path(g.pos.x, g.pos.z, x, z); };
   const freeIn = r => { for (let i = 0; i < 30; i++) { const x = r.x + (R() * r.w | 0), z = r.z + (R() * r.d | 0); if (world.at(x, z) === r.id && !world.blocked[z][x]) return [x + .5, z + .5]; } return [r.cx, r.cz]; };
   g.randomRoom = () => { const k = Object.keys(world.rooms); return world.rooms[k[R() * k.length | 0]]; };
-  g.spawnFar = (p, min) => { let best, bd = 0; for (let i = 0; i < 40; i++) { const q = freeIn(g.randomRoom()), d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d > min && !world.los(q[0], q[1], p.x, p.z)) { best = q; break; } if (d > bd) { bd = d; best = q; } } g.pos.set(best[0], 0, best[1]); g.path = []; g.state = 'patrol'; g.alert = 0; root.visible = true; };
-  g.hear = (x, z, r) => { if (g.state === 'off' || g.state === 'chase') return; if (Math.hypot(x - g.pos.x, z - g.pos.z) < r) { g.state = 'check'; go(x, z); g.t = 0; } };
+  g.spawnFar = (p, min) => { let best, bd = 0; for (let i = 0; i < 40; i++) { const q = freeIn(g.randomRoom()), d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d > min && !world.los(q[0], q[1], p.x, p.z)) { best = q; break; } if (d > bd) { bd = d; best = q; } } g.pos.set(best[0], 0, best[1]); g.path = []; g.state = 'patrol'; g.alert = 0; g.sealed = 0; paper.visible = false; root.visible = true; };
+  // 30초 봉인 / 소리로 꾀기
+  g.seal = s => { g.sealed = s; g.path = []; g.speed = 0; g.alert = 0; g.sees = g.near = false; paper.visible = true; };
+  g.unseal = () => { g.sealed = 0; paper.visible = false; };
+  g.lure = (x, z, r) => { if (g.state === 'off' || g.sealed > 0 || Math.hypot(x - g.pos.x, z - g.pos.z) > r) return; if (g.state === 'chase' && g.sees) return; g.state = 'check'; g.alert = 0; go(x, z); };
+  g.hear = (x, z, r) => { if (g.state === 'off' || g.state === 'chase' || g.sealed > 0) return; if (Math.hypot(x - g.pos.x, z - g.pos.z) < r) { g.state = 'check'; go(x, z); g.t = 0; } };
   g.pose = (chase, time) => { // 뚝뚝 끊기는 움직임
     const s = Math.floor(time * (chase ? 15 : 9)) / (chase ? 15 : 9), w = g.walk * 3.4, n = k => Math.sin(s * k * 7.3) * Math.sin(s * k * 3.1 + 2);
     body.rotation.x = chase ? .2 : .07; body.position.y = Math.abs(Math.sin(w)) * .025; body.rotation.z = Math.sin(w) * .05;
@@ -53,6 +58,7 @@ function buildGhost(scene, world) {
   // p: 플레이어 정보, hooks: 소리·잡힘 콜백
   g.update = (dt, time, p, hard, hooks) => {
     if (g.state === 'off') return;
+    if (g.sealed > 0) { g.sealed -= dt; g.dist = Math.hypot(p.x - g.pos.x, p.z - g.pos.z); g.sees = g.near = false; g.speed = 0; g.pose(false, 1); neck.rotation.set(.12, 0, 0); if (g.sealed < 4) body.rotation.z = Math.sin(time * 60) * .012 * (5 - g.sealed); if (g.sealed <= 0) { g.sealed = 0; paper.visible = false; g.state = 'search'; g.search = 4; g.arr = false; g.tgt.copy(g.pos); hooks.unsealed(); } return; }
     const dx = p.x - g.pos.x, dz = p.z - g.pos.z, d = Math.hypot(dx, dz), see = !p.hidden && d < 16 && world.los(g.pos.x, g.pos.z, p.x, p.z);
     const fx = Math.sin(g.yaw), fz = Math.cos(g.yaw), front = d > .01 ? (dx * fx + dz * fz) / d : 1;
     const range = (p.light ? 11 : 5.5) * (p.crouch ? .65 : 1) * (hard ? 1.15 : .85);

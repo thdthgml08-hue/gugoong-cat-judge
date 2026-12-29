@@ -20,6 +20,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3
 #batt{position:absolute;left:calc(20px + var(--sl));top:calc(42px + var(--st));display:flex;align-items:center;gap:8px;font-size:13px;color:#c3cbc5}
 #batt b{width:58px;height:8px;border:1px solid #c3cbc5;padding:1px}#batt i,#stam i,#prog i{display:block;height:100%;background:currentColor;width:100%}
 #batt.low{color:#ff6656}
+#inv{position:absolute;left:calc(20px + var(--sl));top:calc(66px + var(--st));display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}#inv span{opacity:.45}#inv .has{opacity:1;color:#f0cf74}#inv kbd{font:600 12px/1 inherit;border:1px solid currentColor;border-radius:3px;padding:1px 6px;margin-right:7px}
 #stam{position:absolute;left:50%;bottom:calc(20px + var(--sb));width:150px;height:3px;margin-left:-75px;opacity:0;transition:opacity .3s}
 #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.5)}
 #prompt{position:absolute;left:0;right:0;top:56%;text-align:center;font-weight:600}
@@ -34,6 +35,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3
 #bSit{right:calc(106px + var(--sr));bottom:calc(100px + var(--sb))}
 #bBreath{right:calc(28px + var(--sr));bottom:calc(130px + var(--sb));display:none}
 #touch.hiding #bBreath{display:block}
+#bSeal{right:calc(30px + var(--sr));bottom:calc(130px + var(--sb))}#bBell{right:calc(106px + var(--sr));bottom:calc(174px + var(--sb))}#bSeal,#bBell{color:#f0cf74;border-color:#f0cf74!important}#touch .none{opacity:.35}#touch.hiding #bSeal,#touch.hiding #bBell{display:none}
 #bMap,#bPause{top:calc(50px + var(--st));width:50px!important;height:50px!important}
 #bMap{right:calc(18px + var(--sr))}#bPause{right:calc(76px + var(--sr))}
 #stick{position:absolute;width:124px;height:124px;margin:-62px;border-radius:50%;border:1px solid rgba(255,255,255,.3);left:calc(96px + var(--sl));bottom:calc(-28px + 60px + var(--sb));bottom:calc(94px + var(--sb));pointer-events:none;opacity:.5}
@@ -58,3 +60,4 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3
 #sensL{display:flex;align-items:center;gap:10px}#sens{accent-color:var(--red);height:32px}
 @media(max-height:480px){#menu{gap:9px}#menu h1{font-size:38px}#lead br{display:none}#modes button{padding:7px 16px}}
 @media(prefers-reduced-motion:reduce){#rec i{animation:none}}
+@media(orientation:portrait){#say{bottom:calc(270px + var(--sb))}}
