@@ -43,7 +43,7 @@ function hush() { for (const s of playing) try { s.stop(); } catch (e) {} playin
 const LOOK = {
   cheese: { tex: 'cat', size: [685, 941], piv: [380, 560], foot: 841, mid: 380, u: .00098, e1: [353, 204, .12], e2: [446, 171, .5], es: 1, neck: [390, 330], hd: [0, 230, 390, 0, 1], face: [400, 205, 105], a: [290, 170, 245, 140], b: [432, 112, 436, 62], er: 60, limb: [120, 745, 40, 150], nose: [420, 218], body: [380, 560] },
   tux: { tex: 'tux', size: [700, 840], piv: [330, 560], foot: 806, mid: 230, u: .00088, e1: [396, 228, -.6], e2: [495, 297, -.6], es: 1.45, neck: [330, 330], hd: [0, 90, 230, -.76, .65], face: [450, 262, 120], a: [430, 110, 437, 58], b: [572, 218, 628, 194], er: 58, limb: [268, 600, 45, 165], nose: [408, 322], body: [230, 420] },
-  button: { tex: 'calico', size: [960, 1001], piv: [410, 640], foot: 965, mid: 490, u: .00086, e1: [402, 257, .1], e2: [563, 229, .3], es: 1.75, neck: [490, 440], hd: [0, 320, 490, 0, 1], face: [500, 290, 135], a: [340, 190, 292, 128], b: [600, 180, 612, 110], er: 72, limb: [845, 775, 75, 260], nose: [498, 300], body: [400, 620] },
+  button: { tex: 'calico', size: [960, 1001], piv: [410, 640], foot: 965, mid: 490, u: .00086, e1: [402, 257, .1], e2: [563, 229, .3], es: 1.75, neck: [490, 440], hd: [0, 320, 490, 0, 1], face: [500, 290, 135], a: [340, 190, 292, 128], b: [600, 180, 612, 110], er: 72, limb: [845, 775, 75, 260], nose: [498, 300], body: [400, 620], sit: { tex: 'calicoSit', size: [760, 1001], limb: [90, 830, 70, 230] } },
   mist: { tex: 'mist', size: [720, 900], piv: [430, 560], foot: 868, mid: 414, u: .00096, e1: [506, 160, -.1], e2: [601, 171, -.1], es: .88, neck: [540, 290], hd: [0, 215, 335, 0, 1], face: [551, 185, 95], a: [500, 112, 470, 66], b: [636, 124, 664, 88], er: 46, limb: [70, 785, 45, 175], nose: [551, 214], body: [441, 585] },
   kkami: { tex: 'kkami', size: [607, 930], piv: [300, 600], foot: 908, mid: 300, u: .00056, near: [.98, .37, .285, .13], night: 1, e1: [338, 273, .23], e2: [461, 244, .23], es: 1.25, neck: [400, 420], hd: [0, 330, 450, 0, 1], face: [410, 290, 125], a: [240, 160, 205, 130], b: [500, 130, 510, 70], er: 62, limb: [90, 830, 60, 230], nose: [412, 312], body: [320, 620] }
 };
@@ -79,9 +79,12 @@ void main(){
 const quadGeo = new THREE.BufferGeometry();
 quadGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0], 3)); quadGeo.setIndex([0, 1, 2, 2, 1, 3]);
 const raw = {};
-function sheet(img, L, kind, size) {
+function rawTex(img) {
   if (!raw[img]) { const t = raw[img] = new THREE.Texture(im[img]); t.flipY = false; t.premultiplyAlpha = true; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.needsUpdate = true; }
-  const V = a => new THREE.Vector2(...a), W = a => new THREE.Vector3(...a), f = n => ({ value: n });
+  return raw[img];
+}
+function sheet(img, L, kind, size) {
+  rawTex(img); const V = a => new THREE.Vector2(...a), W = a => new THREE.Vector3(...a), f = n => ({ value: n });
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true,
     uniforms: { tx: f(raw[img]), kind: f(kind), size: f(V(size || L.size)), piv: f(V(L.piv)), pos: f(V([0, 0])), tr: f(W([1, 0, 0])), org: f(W([L.mid, L.foot, L.u])), e1: f(W(L.e1)), e2: f(W(L.e2)), es: f(L.es), neck: f(V(L.neck)), hd: f(L.hd), facec: f(W(L.face)), face: f(V([0, 0])), ea: f(new THREE.Vector4(...L.a)), eb: f(new THREE.Vector4(...L.b)), er: f(L.er), limb: f(new THREE.Vector4(...L.limb)), nosep: f(V(L.nose)), body: f(V(L.body)), tint: f(W([1, 1, 1])), eye: f(0), tail: f(0), hr: f(0), ear: f(0), nose: f(0), breath: f(0), pup: f(0), shine: f(0), night: f(L.night || 0) } });
   const o = new THREE.Mesh(quadGeo, m); o.frustumCulled = false; return o;
@@ -202,6 +205,18 @@ const TOUCH = {
   mist: [[420, 832, 480, .55], [515, 857, 95, 1], [600, 854, 90, 1], [400, 844, 150, 1], [130, 824, 220, .9]],
   kkami: [[300, 850, 500, .55], [365, 900, 150, 1], [478, 886, 130, 1], [140, 890, 240, .9]]
 };
+// 골목에서 쉬는 동안의 꼼지락: 두리번, 갸웃, 귀 쫑긋, 꼬리 살랑, 그루밍, 졸기. 고양이마다 다른 박자로 바뀐다
+function fidget(o, id, t, q) {
+  const n = [...id].reduce((s, c) => s + c.charCodeAt(0), 0), T = t / 2.6 + n * .37, i = Math.floor(T), f = T - i, k = Math.abs(Math.sin(i * 12.9898 + n) * 43758.5453) % 1, h = Math.sin(Math.min(1, f * 1.15) * Math.PI), sn = v => Math.sin(t * v), g = id === 'kkami' || id === 'button' ? 1.5 : 1.25;
+  o.tail += sn(1.9) * 9 * q; o.y += sn(1.7) * 2.5 * q;
+  if (k < .17) { o.fx = -62 * g * h; o.hr = -.13 * h; }
+  else if (k < .34) { o.fx = 62 * g * h; o.hr = .13 * h; }
+  else if (k < .48) { o.hr = (i % 2 ? .24 : -.24) * h; o.eye = -.3 * h; }
+  else if (k < .6) { o.ear = f < .5 ? Math.abs(sn(17)) * .6 : 0; o.fy = -26 * h; }
+  else if (k < .74) { o.tail += sn(7) * 30 * h * q; }
+  else if (k < .88) { o.fy = 46 * h; o.fx = -22 * h; o.eye = 3.2 * h; o.nose = sn(11) * 6 * h; o.hr = sn(5.5) * .05 * h * q; }
+  else { o.eye = 3.3 * h; o.fy = 20 * h; }
+}
 class Cat {
   constructor(id) {
     const L = LOOK[id]; Object.assign(this, { id, L, g: new THREE.Group(), cur: { ...BASE }, mood: 'idle', since: 0, saved: null, x: 0, z: 0, spook: 0 });
@@ -234,7 +249,8 @@ class Cat {
   update(dt, close) {
     const o = { ...BASE }, q = calm.matches ? .25 : 1, c = this.cur, u = this.skin.material.uniforms;
     if (now % 5 < .16) o.eye = 3.3;
-    POSE[this.id](o, this.mood, now, now - this.since, q);
+    POSE[this.id](o, this.mood, now, now - this.since, q); if (!close && this.mood === 'idle') fidget(o, this.id, now, q);
+    if (this.L.sit) { const u = this.skin.material.uniforms, s = close ? this.L : this.L.sit; u.tx.value = rawTex(s.tex); u.size.value.set(...s.size); u.limb.value.set(...s.limb); }   // 소매가 없을 땐 앞발을 내린다
     const k = 1 - Math.exp(-dt * 11); for (const n in c) c[n] += (o[n] - c[n]) * k;
     const d = Math.hypot(camera.position.x - this.x, camera.position.z - this.z), dim = close ? 1 : Math.max(.3, Math.min(.95, 1.25 - d / 13));
     this.g.rotation.y = Math.atan2(camera.position.x - this.x, camera.position.z - this.z);
