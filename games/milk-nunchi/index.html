@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우유 마시기 내기 · AI 쉼터</title>
-<meta name="description" content="고양이와 1:1 우유 마시기 내기. 먼저 화장실에 가는 쪽이 지는 심리전이에요. 다녀오면 고양이는 가버리고 없어요.">
+<meta name="description" content="구공이와 1:1 우유 마시기 내기. 먼저 화장실에 가는 쪽이 지는 심리전이에요. 다녀오면 구공이는 가버리고 없어요.">
 <link rel="icon" href="../../assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <style>
@@ -61,17 +61,17 @@ footer a{color:#c9b28f;}
 <div class="wrap">
   <header>
     <h1>우유 마시기 내기</h1>
-    <p>고양이와 1:1 심리전! 먼저 화장실에 가면 져요.<br>다녀오면… 고양이는 가버리고 없어요.</p>
+    <p>구공이와 1:1 심리전! 먼저 화장실에 가면 져요.<br>다녀오면… 구공이는 가버리고 없어요.</p>
   </header>
 
   <div class="sky">
-    <canvas id="c" width="520" height="520" aria-label="식탁 맞은편에서 우유갑을 들고 나를 바라보는 고양이"></canvas>
-    <span class="badge" id="badge">고양이가 기다리는 중</span>
+    <canvas id="c" width="520" height="520" aria-label="식탁 맞은편에서 우유갑을 들고 나를 바라보는 구공이"></canvas>
+    <span class="badge" id="badge">구공이가 기다리는 중</span>
   </div>
 
   <div class="meters">
     <div class="meter"><span>내 화장실</span><div class="bar" id="peeBar"><i></i></div></div>
-    <div class="meter"><span>고양이 상태</span><span id="catState">아무렇지 않은 얼굴</span></div>
+    <div class="meter"><span>구공이 상태</span><span id="catState">아무렇지 않은 얼굴</span></div>
   </div>
   <div class="moves" id="moves" hidden>
     <button type="button" data-m="0">🥛 마시기<small>태연을 이겨요</small></button>
@@ -83,8 +83,8 @@ footer a{color:#c9b28f;}
   <div class="card">
     <div aria-live="polite">
       <span class="tag" id="tag">1:1 우유 내기</span>
-      <h2 id="title">고양이가 우유를 찰랑 흔들어요</h2>
-      <p id="text">“누가 오래 참나 해 볼래?” 가위바위보처럼 수를 하나씩 내요. 지는 쪽은 화장실이 확 급해져요. 고양이가 뭘 낼지 몸짓을 잘 보세요. 가끔 거짓말도 해요!</p>
+      <h2 id="title">구공이가 우유를 찰랑 흔들어요</h2>
+      <p id="text">“누가 오래 참나 해 볼래?” 가위바위보처럼 수를 하나씩 내요. 지는 쪽은 화장실이 확 급해져요. 구공이가 뭘 낼지 몸짓을 잘 보세요. 가끔 거짓말도 해요!</p>
     </div>
     <div class="row">
       <button id="toiletBtn" type="button" hidden>화장실 가기</button>
@@ -99,34 +99,35 @@ footer a{color:#c9b28f;}
   </footer>
 </div>
 
+<script src="../../kua-3d/three.min.js"></script>
 <script>
 {
   // 수: 0 마시기, 1 흔들기, 2 태연. 흔들기>마시기, 마시기>태연, 태연>흔들기
   const WINNER = { 0:1, 1:2, 2:0 };           // 이 수를 이기는 수
   const LOSE=24, WIN=6, TIE=13;               // 한 번에 급해지는 양
-  const LIE = [.3,.45,.5];                     // 판마다 고양이가 거짓 몸짓을 할 확률
+  const LIE = [.3,.45,.5];                     // 판마다 구공이가 거짓 몸짓을 할 확률
   const TAIL = [[.8,.15],[.7,.25],[.65,.35]]; // 꼬리가 바쁠 확률: [거짓일 때, 진짜일 때]
   const NAMES = ['마시기','흔들기','태연한 척'];
   const TELLS = [
-    ['고양이가 입맛을 다셔요','우유갑을 입 쪽으로 슬쩍 당겨요'],
-    ['고양이가 우유갑을 꽉 쥐어요','앞발에 힘이 들어갔어요'],
-    ['고양이가 눈을 스르르 감아요','고양이가 딴청을 피워요'],
+    ['구공이가 입맛을 다셔요','우유갑을 입 쪽으로 슬쩍 당겨요'],
+    ['구공이가 우유갑을 꽉 쥐어요','앞발에 힘이 들어갔어요'],
+    ['구공이가 눈을 스르르 감아요','구공이가 딴청을 피워요'],
   ];
-  // RESULT[내 수][고양이 수]
+  // RESULT[내 수][구공이 수]
   const RESULT = [
-    ['둘 다 꿀꺽꿀꺽! 아무도 안 물러나요.','마시는데 귀 옆에서 찰랑찰랑… 그 소리 때문에 확 급해졌어요!','보란 듯이 원샷! 태연하던 고양이가 허둥지둥 따라 마셔요.'],
-    ['고양이가 마시는 순간 찰랑찰랑! 고양이 귀가 쫑긋, 다리가 배배 꼬여요.','서로 찰랑찰랑찰랑! 둘 다 괴로워요.','열심히 흔들었는데 고양이는 꿈쩍도 안 해요. 내 귀에만 찰랑찰랑…'],
-    ['태연한 척하는 사이 고양이가 원샷! “너는 왜 안 마셔?” 급하게 따라 마셨어요.','찰랑거려도 못 들은 척! 흔들던 고양이가 자기 소리에 당했어요.','둘 다 태연한 척… 그런데 둘 다 다리를 떨고 있어요.'],
+    ['둘 다 꿀꺽꿀꺽! 아무도 안 물러나요.','마시는데 귀 옆에서 찰랑찰랑… 그 소리 때문에 확 급해졌어요!','보란 듯이 원샷! 태연하던 구공이가 허둥지둥 따라 마셔요.'],
+    ['구공이가 마시는 순간 찰랑찰랑! 구공이 귀가 쫑긋, 다리가 배배 꼬여요.','서로 찰랑찰랑찰랑! 둘 다 괴로워요.','열심히 흔들었는데 구공이는 꿈쩍도 안 해요. 내 귀에만 찰랑찰랑…'],
+    ['태연한 척하는 사이 구공이가 원샷! “너는 왜 안 마셔?” 급하게 따라 마셨어요.','찰랑거려도 못 들은 척! 흔들던 구공이가 자기 소리에 당했어요.','둘 다 태연한 척… 그런데 둘 다 다리를 떨고 있어요.'],
   ];
   const WINS = [
-    ['고양이가 먼저 일어났어요!', '“나 잠깐… 창밖에 새가 있어서.” 고양이가 후다닥 화장실로 가요.'],
-    ['또 이겼어요!', '고양이가 아무 말 없이 걸어가다가, 문 앞에서부터 뛰어요.'],
-    ['고양이가 완전히 졌어요', '고양이가 우유갑을 내려놓고 전속력으로 달려가요. 마지막까지 자존심은 지켰어요.'],
+    ['구공이가 먼저 일어났어요!', '“나 잠깐… 창밖에 새가 있어서.” 구공이가 후다닥 화장실로 가요.'],
+    ['또 이겼어요!', '구공이가 아무 말 없이 걸어가다가, 문 앞에서부터 뛰어요.'],
+    ['구공이가 완전히 졌어요', '구공이가 우유갑을 내려놓고 전속력으로 달려가요. 마지막까지 자존심은 지켰어요.'],
   ];
   const WAIT_HINT = ' 그런데 나도 급해요… 지금 다녀올까요, 기다려 줄까요?';
-  const ENDING = ['끝까지 기다려 줬더니', '돌아온 고양이는 아직 그 자리에 있는 걸 보고 깜짝 놀랐어요. 다들 화장실에 간 사이에 가버렸대요. 그래서 늘 자기가 먼저 가버렸던 거래요. 고양이가 이번엔 맞은편이 아니라 바로 옆자리에 앉았어요. 이제 같이 다녀와요!'];
+  const ENDING = ['끝까지 기다려 줬더니', '돌아온 구공이는 아직 그 자리에 있는 걸 보고 깜짝 놀랐어요. 다들 화장실에 간 사이에 가버렸대요. 그래서 늘 자기가 먼저 가버렸던 거래요. 구공이가 이번엔 맞은편이 아니라 바로 옆자리에 앉았어요. 이제 같이 다녀와요!'];
   const GONE = [
-    '의자에 온기만 조금 남아 있어요. 고양이는 원래 그래요.',
+    '의자에 온기만 조금 남아 있어요. 구공이는 원래 그래요.',
     '손까지 씻고 왔는데 발자국만 콕콕 남아 있어요. 우유도 가져갔어요.',
     '딱 1분이었는데! 식탁 위에 털 한 올만 남아 있어요.',
   ];
@@ -181,16 +182,16 @@ footer a{color:#c9b28f;}
     foe = Math.min(100, foe + (tie?TIE:won?LOSE:WIN));
     const over = me>=100 || foe>=100;
     setScene('show', over?'으아아, 급하다!':'다음 수 →', tie?'비겼다!':won?'내가 이긴 수!':'당했다!');
-    say('나 '+NAMES[m]+' · 고양이 '+NAMES[catMove], tie?'팽팽해요':won?'고양이가 움찔했어요':'윽, 당했어요', RESULT[m][catMove]);
+    say('나 '+NAMES[m]+' · 구공이 '+NAMES[catMove], tie?'팽팽해요':won?'구공이가 움찔했어요':'윽, 당했어요', RESULT[m][catMove]);
     setTimeout(() => tie?tone(440,.07,.25,'triangle'):won?tune([523,784]):tone(420,.09,.4,'triangle',180), 700);
   }
   function win(){
-    setScene('won', '기다려 준다', '고양이가 먼저 갔다!'); toiletBtn.textContent='나도 화장실 가기';
+    setScene('won', '기다려 준다', '구공이가 먼저 갔다!'); toiletBtn.textContent='나도 화장실 가기';
     say((day+1)+'번째 내기 · 승리', WINS[day][0], WINS[day][1]+WAIT_HINT); tune([523,659,784,1047]);
   }
   function toilet(why){
-    setScene('gone','다시 내기하자!','고양이는 없다');
-    say(why, '고양이는 가버리고 없어요', pick(GONE)); tone(700,.07,.9,'sine',180);
+    setScene('gone','다시 내기하자!','구공이는 없다');
+    say(why, '구공이는 가버리고 없어요', pick(GONE)); tone(700,.07,.9,'sine',180);
   }
   function next(){
     if (scene==='think' || (scene==='show' && age<.9)) return;
@@ -201,7 +202,7 @@ footer a{color:#c9b28f;}
       else think();
     } else if (scene==='won') {
       if (day<2) startDay(day+1);
-      else { setScene('ending','처음부터 다시','옆자리에 고양이'); $('catState').textContent='기분 좋음'; say('마지막 이야기', ...ENDING); tune([784,659,523,659,1047]); }
+      else { setScene('ending','처음부터 다시','옆자리에 구공이'); $('catState').textContent='기분 좋음'; say('마지막 이야기', ...ENDING); tune([784,659,523,659,1047]); }
     } else startDay(scene==='gone' ? day : 0);
   }
 
@@ -247,7 +248,83 @@ footer a{color:#c9b28f;}
     ctx.fillStyle='#4d86a8'; ctx.font='700 18px Galmuri11,sans-serif'; ctx.textAlign='center'; ctx.fillText('우유',0,18);
     ctx.restore();
   }
+  // ── 3D 구공이 (assets/gugoong-3d.glb) ──
+  // undefined: 불러오는 중 · null: 3D를 못 쓰는 기기(그림 구공이로 대신) · 객체: 준비됨
+  let cat3;
+  // 파일 속 장면 목록에는 한쪽 눈·수염 같은 부품이 빠져 있어서, 부품(mesh)을 직접 모두 꺼내 써요.
+  function readGlb(buf){
+    const dv=new DataView(buf), n=dv.getUint32(12,true), j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,n))), bin=28+n;
+    const arr=i=>{ const a=j.accessors[i], v=j.bufferViews[a.bufferView], T={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType],
+      c={SCALAR:1,VEC3:3,VEC4:4}[a.type], at=bin+(v.byteOffset||0)+(a.byteOffset||0); return new T(buf.slice(at,at+a.count*c*T.BYTES_PER_ELEMENT)); };
+    return j.meshes.map(m=>{ const q=m.primitives[0]; return { name:m.name.replace(/_\d+$/,''), pos:arr(q.attributes.POSITION), col:arr(q.attributes.COLOR_0), idx:arr(q.indices) }; });
+  }
+  function buildCat3(parts){
+    const T=THREE, scene3=new T.Scene(), root=new T.Group(), gl=new T.WebGLRenderer({alpha:true,antialias:true});
+    const cam=new T.PerspectiveCamera(18,1,1,40); cam.position.set(0,2.05,15.8);
+    scene3.add(root, new T.HemisphereLight(0xfff4e0,0xb98a62,2.1));
+    const sun=new T.DirectionalLight(0xffffff,1.7); sun.position.set(-3,5,7); scene3.add(sun);
+    const joint=(parent,x,y,z)=>{ const g=new T.Group(); g.position.set(x,y,z); g.userData.at=new T.Vector3(x,y,z); parent.add(g); return g; };
+    const head=joint(root,0,1.5,0), arm=joint(root,.35,1.4,0), tail=joint(root,-.42,.95,-.18), box=new T.Group();
+    box.position.set(.05,.43,.46); box.userData.at=new T.Vector3(.4,1.83,.46); arm.add(box);
+    const lids=[], whites=[], darks=[], lights=[], c=new T.Color();
+    for (const m of parts){
+      if (/^(Milk cup|Cup)/.test(m.name) || m.name==='Straw') continue;
+      const g=/^(Milk carton|Carton)/.test(m.name)?box:/^Right (upper|fore|paw)/.test(m.name)?arm:/^Tail/.test(m.name)?tail:/^(Body|Bow|Left (upper|fore|paw))/.test(m.name)?root:head;
+      const o=g.userData.at||new T.Vector3(), k=m.pos.length/3, pos=new Float32Array(k*3), col=new Float32Array(k*3), w=m.col.length/k, top=m.col instanceof Uint8Array?255:1;
+      const eye=/^(Eye|Upper)/.test(m.name), mid=[0,0,0];
+      for (let i=0;i<k;i++){
+        const v=[m.pos[i*3]-o.x, m.pos[i*3+2]-o.y, -m.pos[i*3+1]-o.z]; pos.set(v,i*3); v.forEach((q,a)=>mid[a]+=q/k);
+        c.setRGB(m.col[i*w]/top,m.col[i*w+1]/top,m.col[i*w+2]/top,T.SRGBColorSpace); col.set([c.r,c.g,c.b],i*3);
+      }
+      let geo=new T.BufferGeometry(); geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setAttribute('color',new T.BufferAttribute(col,3)); geo.setIndex(new T.BufferAttribute(m.idx,1));
+      if (eye) geo.translate(-mid[0],-mid[1],-mid[2]);
+      geo.computeVertexNormals();
+      const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.85,flatShading:g===box}));
+      if (eye){ mesh.position.set(...mid); (m.name==='Eye white'?whites:m.name==='Eye dark'?darks:m.name==='Eye highlight'?lights:lids).push(mesh); }
+      g.add(mesh);
+    }
+    // 우유갑 글씨
+    const tc=document.createElement('canvas'); tc.width=128; tc.height=128; const q=tc.getContext('2d');
+    const tex=new T.CanvasTexture(tc); tex.colorSpace=T.SRGBColorSpace;
+    const ink=()=>{ q.fillStyle='#fffaf0'; q.fillRect(0,0,128,128); q.fillStyle='#4d86a8'; q.font='700 58px Galmuri11,sans-serif'; q.textAlign='center'; q.fillText('우유',64,84); tex.needsUpdate=true; };
+    ink(); document.fonts?.load('700 58px Galmuri11','우유').then(ink).catch(()=>{});
+    const label=new T.Mesh(new T.PlaneGeometry(.26,.26),new T.MeshStandardMaterial({map:tex,roughness:.9})); label.position.set(.04,.3,.152); box.add(label);
+
+    let turn=0, prev=0; const pose={arm:-.95,box:.95,x:0,y:0,z:0,lean:0,nod:0};
+    return { draw(t,o){
+      const {x=260,back=false,eyes='half',shake=0,tail:wag=1,happy=false,hold=true,sip=false,paw=0}=o;
+      const dt=Math.min(.05,Math.max(0,t-prev)); prev=t; const e=1-Math.exp(-dt*14);
+      const goal=sip?{arm:0,box:1.05,x:.12,y:-.24,z:.3,lean:0,nod:-.1}
+        :{arm:-.95+.6*paw,box:.95-.6*paw,x:.08*paw,y:0,z:0,lean:happy?.1:0,nod:0};
+      for (const k in pose) pose[k]+=(goal[k]-pose[k])*e;
+      turn+=((back?Math.PI*.85:0)-turn)*(1-Math.exp(-dt*9)); root.rotation.y=turn;
+      root.position.y=calm?0:Math.sin(t*2)*.018;
+      const wob=shake*Math.sin(t*34)*(calm?.3:1);
+      arm.rotation.z=pose.arm+wob*.07; arm.position.set(.35+pose.x,1.4+pose.y,pose.z);
+      box.rotation.z=pose.box+wob*.2; box.visible=hold;
+      head.rotation.set(pose.nod+(calm?0:Math.sin(t*1.3)*.015), calm?0:Math.sin(t*.8)*.05, pose.lean);
+      tail.rotation.z=Math.sin(t*2.4*wag)*(wag>1?.24:.1);
+      const wide=eyes==='wide'&&!happy;
+      lids.forEach(m=>m.visible=!wide&&!happy);
+      whites.forEach(m=>{ m.visible=!happy; m.scale.set(1,wide?1.55:1,1); });
+      darks.forEach(m=>happy?m.scale.set(1.25,.22,1):wide?m.scale.set(.6,1.5,1):m.scale.set(1,1,1));
+      lights.forEach(m=>m.visible=!happy);
+      if (gl.domElement.width!==cv.width){ gl.setPixelRatio(1); gl.setSize(cv.width,cv.width,false); }
+      gl.render(scene3,cam); ctx.drawImage(gl.domElement,x-260,0,520,520);
+    } };
+  }
+  (async()=>{
+    try { const res=await fetch('../../assets/gugoong-3d.glb'); if(!res.ok) throw 0; cat3=buildCat3(readGlb(await res.arrayBuffer())); }
+    catch(e){ cat3=null; }
+  })();
+
   function cat(t, o){
+    if (cat3===undefined) return;
+    if (cat3) { cat3.draw(t,o); sweatDrops(t,o.sweat||0,(o.x||260)-260); return; }
+    drawnCat(t,o);
+  }
+  function sweatDrops(t,n,dx){ for (let i=0;i<n;i++) shape('#a9d8ee',ell((i%2?172:348)+dx,172+((t*34+i*23)%46),6,9),2); }
+  function drawnCat(t, o){
     const {x=260, back=false, eyes='half', paw=0, shake=0, tail=1, happy=false, hold=true, sip=false, sweat=0}=o;
     ctx.save(); ctx.translate(x-260, calm?0:Math.sin(t*2)*2);
     ctx.lineCap='round';
@@ -278,7 +355,7 @@ footer a{color:#c9b28f;}
       ctx.strokeStyle=INK; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(252,234,8,.1,Math.PI*.95); ctx.moveTo(276,235); ctx.arc(268,234,8,.05,Math.PI*.9); ctx.stroke();
       shape('#7a4f2a',()=>{ctx.moveTo(260,288);ctx.lineTo(236,276);ctx.lineTo(236,300);ctx.closePath();ctx.moveTo(260,288);ctx.lineTo(284,276);ctx.lineTo(284,300);ctx.closePath();},3);
       shape(FUR,ell(214,394,24,16));
-      for (let i=0;i<sweat;i++) shape('#a9d8ee',ell(i%2?168:352,162+((t*34+i*23)%46),5,8),2);
+      sweatDrops(t,sweat,0);
       // 우유를 든 앞발
       const wob=shake*Math.sin(t*34), px=(sip?318:350)+wob*(calm?4:13), py=sip?298:378-paw*86;
       if (hold){
