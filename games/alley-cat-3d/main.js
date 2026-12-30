@@ -6,7 +6,7 @@ const clamp = v => Math.max(0, Math.min(100, v));
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 /* ---------- 저장: 치즈 엔딩은 2D판과 같은 수첩을 쓴다 ---------- */
-const KEY = { cheese: 'alleycat.ends', tux: 'alleycat.ends.tux', button: 'alleycat.ends.button' }, found = {};
+const KEY = { cheese: 'alleycat.ends', tux: 'alleycat.ends.tux', button: 'alleycat.ends.button', mist: 'alleycat.ends.mist' }, found = {};
 let sound = true;
 for (const c in CATS) { try { found[c] = JSON.parse(localStorage.getItem(KEY[c]) || '[]').filter(k => CATS[c].ends[k]); } catch (e) { found[c] = []; } }
 try { sound = localStorage.getItem('alleycat.snd') !== '0'; } catch (e) {}
@@ -43,7 +43,8 @@ function hush() { for (const s of playing) try { s.stop(); } catch (e) {} playin
 const LOOK = {
   cheese: { tex: 'cat', size: [685, 941], piv: [380, 560], foot: 830, mid: 380, u: .00098, e1: [353, 204, .12], e2: [446, 171, .5], es: 1, neck: [390, 330], hd: [0, 230, 390, 0, 1], face: [400, 205, 105], a: [290, 170, 245, 140], b: [432, 112, 436, 62], er: 60, limb: [120, 745, 40, 150], nose: [420, 218], body: [380, 560] },
   tux: { tex: 'tux', size: [700, 840], piv: [330, 560], foot: 806, mid: 230, u: .00088, e1: [396, 228, -.6], e2: [495, 297, -.6], es: 1.45, neck: [330, 330], hd: [0, 90, 230, -.76, .65], face: [450, 262, 120], a: [430, 110, 437, 58], b: [572, 218, 628, 194], er: 58, limb: [268, 600, 45, 165], nose: [408, 322], body: [230, 420] },
-  button: { tex: 'calico', size: [960, 1001], piv: [410, 640], foot: 965, mid: 490, u: .00086, e1: [402, 257, .1], e2: [563, 229, .3], es: 1.75, neck: [490, 440], hd: [0, 320, 490, 0, 1], face: [500, 290, 135], a: [340, 190, 292, 128], b: [600, 180, 612, 110], er: 72, limb: [845, 775, 75, 260], nose: [498, 300], body: [400, 620] }
+  button: { tex: 'calico', size: [960, 1001], piv: [410, 640], foot: 965, mid: 490, u: .00086, e1: [402, 257, .1], e2: [563, 229, .3], es: 1.75, neck: [490, 440], hd: [0, 320, 490, 0, 1], face: [500, 290, 135], a: [340, 190, 292, 128], b: [600, 180, 612, 110], er: 72, limb: [845, 775, 75, 260], nose: [498, 300], body: [400, 620] },
+  mist: { tex: 'mist', size: [720, 900], piv: [430, 560], foot: 868, mid: 414, u: .00096, e1: [506, 160, -.1], e2: [601, 171, -.1], es: .88, neck: [540, 290], hd: [0, 215, 335, 0, 1], face: [551, 185, 95], a: [500, 112, 470, 66], b: [636, 124, 664, 88], er: 46, limb: [70, 785, 45, 175], nose: [551, 214], body: [441, 585] }
 };
 const VS = `uniform vec2 size,piv,pos;uniform vec3 tr,org;varying vec2 v;
 void main(){v=position.xy*size;vec2 q=(v-piv)*tr.x;float c=cos(tr.y),s=sin(tr.y);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)+pos+piv;
@@ -152,6 +153,24 @@ const POSE = {
       case 'end_hidden': o.item = 0; o.z = .46; o.fy = -20; o.eye = d % 5 < 3.4 ? -.1 : 3.3; o.hr = sn(1.2) * .06; break;
       case 'end_maid': o.eye = 1.4; o.tail = -30 + sn(3) * 20 * q; break;
     }
+  },
+  mist(o, k, t, d, q) {
+    const sn = f => Math.sin(t * f); o.tail = 0;
+    switch (k) {
+      case 'stare': o.eye = -.5; o.pup = .5; o.z = .16; break;
+      case 'slow': o.eye = 1.9 + sn(1.7) * 1.7; break;
+      case 'ears': o.ear = .95; o.eye = .5; o.x = -18; break;
+      case 'tail': o.tail = 22 + sn(8) * 34 * q; break;
+      case 'far': o.fx = 80; o.fy = -12; o.hr = .32; o.x = 45; break;
+      case 'happy': o.eye = 3.3; o.fy = 8; o.z = .06; break;
+      case 'annoy': o.ear = .6; o.eye = 1.2; o.x = -60; break;
+      case 'dodge': o.x = d < 1.2 ? -170 : -60; o.ear = .8; o.eye = -.3; break;
+      case 'end_hiss': case 'end_fade': o.x = -1900; break;
+      case 'end_friend': o.eye = 3.3; o.z = .3; o.tail = 10 + sn(1.5) * 14; break;
+      case 'end_nod': o.fy = 22 + sn(1.6) * 14; o.eye = 1.6; break;
+      case 'end_wink': o.z = -.2; o.eye = 1.8 + sn(1.6) * 1.6; break;
+      case 'end_hidden': o.z = .12; o.fx = sn(.7) * 40; o.eye = .4; o.tail = 10 + sn(1.5) * 14; break;
+    }
   }
 };
 class Cat {
@@ -168,7 +187,7 @@ class Cat {
       this.item = new THREE.Group(); this.toy = sheet('umb', L, 0, [2552, 550]); this.toy.material.uniforms.org.value.set(1240, 420, L.u); this.item.add(this.toy); this.toy.renderOrder = 1; this.ih = [440, 60];
       this.arm = sheet('arm', L, 0, [742, 1209]); this.arm.material.uniforms.pos.value.set(590, 120); this.arm.renderOrder = 1.5; this.g.add(this.arm);
       this.towel = new THREE.Mesh(new THREE.PlaneGeometry(.86, .4), new THREE.MeshLambertMaterial({ map: tex(paint(256, 128, g => { g.fillStyle = '#f7ead2'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#e58aa4'; for (const x of [18, 34, 214, 230]) g.fillRect(x, 0, 8, 128); })), transparent: true })); this.towel.rotation.x = -Math.PI / 2; this.towel.position.set(-.06, .02, .02); this.towel.renderOrder = 0; this.g.add(this.towel);
-    } else {
+    } else if (id === 'mist') { this.item = new THREE.Group(); this.ih = [0, 0]; } else {
       this.item = new THREE.Group(); this.toy = sheet('hand', L, 0, [572, 491]); this.toy.material.uniforms.org.value.set(0, 0, L.u); this.item.add(this.toy); this.toy.renderOrder = 5; this.ih = [560, 425];
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(.135, .17, 1.2, 14), new THREE.MeshBasicMaterial({ color: 0x14151b, fog: false, transparent: true })); arm.rotation.z = .87; arm.position.set(.875, -.8, 0); arm.renderOrder = 4; this.item.add(arm);
       [[-330, .3], [-190, .27], [30, .32], [190, .28], [330, .3]].forEach(([x, s], i) => { const k = sheet(L.tex, L, 1); k.userData = { x, s, i }; k.position.z = .3 + (i % 2) * .08; k.visible = false; k.renderOrder = 6 + i % 2; this.g.add(k); this.kids.push(k); });
@@ -206,7 +225,8 @@ let mode = 'menu', who = null, S = null, left = LIMIT, live = false, timer = 0, 
 function line(t, sec = 4.5) { if (!t || (t === lastSay && $('line').style.opacity === '1')) return; lastSay = t; $('line').textContent = t; $('line').style.opacity = 1; clearTimeout(lineTimer); lineTimer = setTimeout(() => { $('line').style.opacity = 0; }, sec * 1000); }
 function place(id, minD = 6) {
   const d = walkMap(cellOf(me.x), cellOf(me.z)), others = Object.values(cats).filter(c => c.id !== id && c.spot);
-  const free = SPOTS.filter(([x, y]) => !others.some(c => Math.abs(c.spot[0] - x) + Math.abs(c.spot[1] - y) < 4) && !(cats[id].spot && cats[id].spot[0] === x && cats[id].spot[1] === y));
+  const apart = n => SPOTS.filter(([x, y]) => !others.some(c => Math.abs(c.spot[0] - x) + Math.abs(c.spot[1] - y) < n) && !(cats[id].spot && cats[id].spot[0] === x && cats[id].spot[1] === y) && d[x + ',' + y].n >= 2);
+  const free = [4, 3, 2, 1].map(apart).find(f => f.length);
   let far = free.filter(([x, y]) => d[x + ',' + y].n >= minD); if (!far.length) far = free.sort((a, b) => d[b[0] + ',' + b[1]].n - d[a[0] + ',' + a[1]].n).slice(0, 2);
   cats[id].move(pick(far)); cats[id].pose(id === 'tux' ? 'spy' : 'idle'); if (id === target) track(true);
 }
@@ -227,13 +247,13 @@ function goWalk(t, id = target) { ui('walk'); seek(id); who = null; S = null; gr
 
 /* ---------- 마주침 ---------- */
 function meet(id, resume) {
-  who = cats[id]; const D = CATS[id];
+  who = cats[id]; who.ghost = false; const D = CATS[id];
   S = resume || who.saved || { a: 0, w: Math.min(95, D.w + (who.spook ? 10 : 0)), turn: 0, streak: 0, last: '', churu: 3, used: 0, phone: 0, bites: 0, ...D.start };
   const again = !!who.saved; who.saved = null;
   $('acts').innerHTML = Object.entries(D.acts).map(([k, v]) => `<button type="button" id="act-${k}" data-a="${k}">${v}</button>`).join('');
   $('wLab').textContent = D.meter || '경계심'; lock(true); ui('meet'); hud(); who.pose(id === 'tux' ? 'peek' : 'idle'); $('time').style.transform = 'scaleX(1)';
   $('say').textContent = again ? '다시 찾았다! 점박이가 "어떻게 알았지" 하는 얼굴이다.' : (who.spook ? '뛰어온 발소리에 이미 표정이 안 좋다. ' : '') + D.meet;
-  if (id !== 'tux') play('meow', .5);
+  if (id !== 'tux' && id !== 'mist') play('meow', .5);
   later(next, 2300);
 }
 function hud() {
@@ -251,10 +271,11 @@ function next() {
   let r = Math.random() * c.reduce((s, m) => s + D.moves[m].w, 0);
   show(c.find(m => (r -= D.moves[m].w) < 0) || c[0]);
 }
+const limit = () => CATS[who.id].limit || LIMIT;
 function show(k, t) {
-  S.last = k; who.pose(k); hud(); $('say').textContent = t || pick(CATS[who.id].moves[k].say);
+  S.last = k; who.pose(k); hud(); $('say').textContent = t || pick(CATS[who.id].mute && S.a >= 50 ? CATS[who.id].mute : CATS[who.id].moves[k].say);
   if (k === 'fake' || k === 'bomb') play('meow', .5); if (k === 'rub') play('purr', .6);
-  left = LIMIT; live = true; lock(false);
+  left = limit(); live = true; lock(false);
 }
 function act(x, slow) {
   if (!live) return; live = false; lock(true);
@@ -281,7 +302,7 @@ function end(k) {
   c.pose('end_' + k); S = null; ui('end'); $('damp').style.opacity = k === 'soaked' ? 1 : 0;
   $('cTitle').textContent = E[0]; $('cText').textContent = E[1]; $('cSub').textContent = E[2] + (fresh ? ' · 새 엔딩 발견!' : '');
   $('start').textContent = '다시 골목 걷기'; showMenu(); $('start').focus({ preventScroll: true });
-  if (k === 'hiss') play('meow', .6); else if (['lap', 'hidden', 'butler', 'pal', 'sock', 'queen', 'maid'].includes(k)) play('purr', .7);
+  if (k === 'hiss' && c.id !== 'mist') play('meow', .6); else if (['lap', 'hidden', 'butler', 'pal', 'sock', 'queen', 'maid', 'friend'].includes(k)) play('purr', .7);
 }
 $('acts').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) act(b.dataset.a); };
 $('start').onclick = () => {
@@ -293,7 +314,7 @@ $('start').onclick = () => {
 /* ---------- 수첩 ---------- */
 function openGuide() {
   const ids = Object.keys(CATS).sort((a, b) => (who && who.id === b ? 1 : 0) - (who && who.id === a ? 1 : 0));
-  $('gBody').innerHTML = `<p>${total()}. 열두 번 안에 호감도 100을 채우면 완전 승리. 10초 안에 못 고르면 가만히 있는 걸로 친다.</p>` + ids.map(id => { const D = CATS[id]; return `<section><h3>${D.name} ${D.star}</h3><p>${D.about}</p><table><tbody>${Object.values(D.moves).filter(m => m.sign).map(m => `<tr><td>${m.sign}</td><td>${D.acts[m.ok]}</td></tr>`).join('')}</tbody></table><ul>${D.tips.map(t => `<li>${t}</li>`).join('')}</ul><div class="ends">${Object.entries(D.ends).map(([k, e]) => found[id].includes(k) ? `<span class="got">${e[0]}</span>` : '<span>아직 못 본 엔딩</span>').join('')}</div></section>`; }).join('');
+  $('gBody').innerHTML = `<p>${total()}. 열두 번 안에 호감도 100을 채우면 완전 승리. 시간 안에 못 고르면 가만히 있는 걸로 친다.</p>` + ids.map(id => { const D = CATS[id]; return `<section><h3>${D.name} ${D.star}</h3><p>${D.about}</p><table><tbody>${Object.values(D.moves).filter(m => m.sign).map(m => `<tr><td>${m.sign}</td><td>${D.acts[m.ok]}</td></tr>`).join('')}</tbody></table><ul>${D.tips.map(t => `<li>${t}</li>`).join('')}</ul><div class="ends">${Object.entries(D.ends).map(([k, e]) => found[id].includes(k) ? `<span class="got">${e[0]}</span>` : '<span>아직 못 본 엔딩</span>').join('')}</div></section>`; }).join('');
   dropKeys(); $('guide').showModal(); $('guide').scrollTop = 0;
 }
 $('seek').onclick = () => { seek(nextOf(target)); line(CATS[target].seek[3]); };
@@ -336,7 +357,12 @@ function walk(dt) {
     const c = cats[id], d = Math.hypot(c.x - me.x, c.z - me.z), see = d < 9 && clearView(me.x, me.z, c.x, c.z);
     if (d < nd) { nd = d; near = c; }
     if (!see || now < grace) continue;
-    if (d < 7 && !c.seen) { c.seen = true; line({ tux: '저 화분… 방금 귀가 움직였다. 살금살금 가 보자.', button: target === 'button' ? '비를 피하던 단추가 이쪽을 본다. 정확히는 우산을 본다.' : '삼색 고양이가 도도하게 앉아 있다. 어, 하늘이 흐려진다.' }[id] || '찾았다! 천천히 다가가자.'); }
+    if (d < 7 && !c.seen) { c.seen = true; line({ tux: '저 화분… 방금 귀가 움직였다. 살금살금 가 보자.', button: target === 'button' ? '비를 피하던 단추가 이쪽을 본다. 정확히는 우산을 본다.' : '삼색 고양이가 도도하게 앉아 있다. 어, 하늘이 흐려진다.', mist: '저 끝에 회색 그림자가 앉아 있다. 소리가 하나도 안 난다.' }[id] || '찾았다! 천천히 다가가자.'); }
+    if (id === 'mist' && !c.ghost && d < 5) {               // 다 왔다 싶으면 사라져서 등 뒤에 앉아 있다
+      const X = cellOf(me.x), Y = cellOf(me.z), fx = c.x - me.x, fz = c.z - me.z;
+      const b = CELLS.filter(([i, j]) => { const u = mid(i) - me.x, v = mid(j) - me.z, l = Math.hypot(u, v); return Math.abs(i - X) + Math.abs(j - Y) <= 2 && l > 2.6 && l < 6 && (u * fx + v * fz) / (l * d) < -.3 && clearView(me.x, me.z, mid(i), mid(j)) && !Object.values(cats).some(o => o !== c && o.spot[0] === i && o.spot[1] === j); })[0];
+      c.ghost = true; if (b) { c.move(b); if (target === id) track(true); line('…사라졌다. 등 뒤가 서늘하다.', 6); continue; }
+    }
     if (running && d < 6) {
       if (id === 'tux' && !c.ran) { c.ran = true; c.pose('flee'); c.seen = false; place('tux', 5); seek('tux'); line('발소리에 놀란 점박이가 다른 화분 뒤로 순간이동했다! 이번엔 걸어가자.'); continue; }
       if (id === 'cheese' && !c.spook) { c.spook = 1; line('치즈가 뛰어오는 소리에 미간을 찌푸렸다.'); }
@@ -345,7 +371,8 @@ function walk(dt) {
   }
   track();
   if (now > meowAt) {
-    const c = Math.random() < .85 ? cats[target] : near, d = Math.hypot(c.x - me.x, c.z - me.z);
+    let c = Math.random() < .85 ? cats[target] : near; if (c.id === 'mist') c = cats[pick(IDS.filter(i => i !== 'mist'))];   // 안개는 울지 않는다
+    const d = Math.hypot(c.x - me.x, c.z - me.z);
     let a = Math.atan2(-(c.x - me.x), -(c.z - me.z)) - me.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));   // +왼쪽 / -오른쪽
     play('meow', Math.max(.06, .75 - d / 34), Math.max(-1, Math.min(1, -Math.sin(a))));
     const m = $('meow'), side = Math.abs(a) > .5; m.textContent = (side && a > 0 ? '← ' : '') + (d < 8 ? '야옹!' : d < 18 ? '야옹' : '야옹…') + (side && a < 0 ? ' →' : '');
@@ -361,7 +388,7 @@ function frame(ms) {
   requestAnimationFrame(frame);
   now = ms / 1000; const dt = Math.min(.1, now - before); before = now; const open = $('guide').open;
   if (mode === 'walk' && !open) walk(dt);
-  if (live && !open) { left -= dt; $('time').style.transform = `scaleX(${Math.max(0, left / LIMIT)})`; if (left <= 0) act(CATS[who.id].idle, true); }
+  if (live && !open) { left -= dt; $('time').style.transform = `scaleX(${Math.max(0, left / limit())})`; if (left <= 0) act(CATS[who.id].idle, true); }
   const close = who && (mode === 'meet' || mode === 'end');
   if (close) {                                             // 쪼그려 앉아 눈높이를 맞춘다
     const a = Math.atan2(me.x - who.x, me.z - who.z), R = 1.42;
@@ -385,7 +412,7 @@ Promise.all([...Object.keys(SRC).map(k => pic(SRC[k]).then(i => [k, i])), docume
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.35;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, 1, .05, 200); camP = new THREE.Vector3(me.x, EYE, me.z); camQ = new THREE.Quaternion(); camera.position.copy(camP);
   world = buildWorld(scene, im); for (const id in CATS) cats[id] = new Cat(id);
-  place('cheese', 5); place('tux', 7); place('button', 5);
+  place('cheese', 5); place('tux', 7); place('button', 5); place('mist', 5);
   // 페이지가 새 버전으로 바뀌어도 하던 데서 이어 한다
   const hot = window.claude && window.claude.hot;
   if (hot) { hot.snapshot(() => ({ me, mode, S, id: who && who.id })); hot.ready(d => { if (!d || !d.me || d.mode === 'menu') return; Object.assign(me, d.me); if (d.mode === 'meet' && d.S && CATS[d.id]) { cats[d.id].move([cellOf(me.x), cellOf(me.z)]); me.x += .9; meet(d.id, d.S); } else goWalk('다시 골목이다.'); }); }
