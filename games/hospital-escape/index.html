@@ -45,11 +45,13 @@
 <div id="mapBox" hidden><canvas id="map" width="1080" height="800"></canvas></div>
 <div id="note" hidden><article><h2></h2><p></p><button id="noteClose">접어 두기</button></article></div>
 
+<div id="pad" hidden role="dialog" aria-label="문 번호"><div><p id="padN">_ _ _</p><p id="padM"></p><div id="padB"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button></div><button id="padClose">물러나기</button></div></div>
+
 <div id="end" hidden><div id="lidA"></div><div id="lidB"></div><canvas id="endE" width="640" height="200"></canvas><p id="endT" aria-live="polite"></p><div id="endFin" hidden><h2 id="endX"></h2><p id="endM"></p><button id="endBtn">처음으로</button></div></div>
 
 <main id="menu">
   <h1>심야병동 탈출</h1>
-  <p id="lead">새벽 3시 7분. 문 닫은 병원의 병실에서 눈을 떴다. <br>열쇠 3개를 찾아 이 층에서 나가야 한다.</p>
+  <p id="lead">새벽 3시 7분. 문 닫은 병원의 병실에서 눈을 떴다. <br>무서운 게 다가오기 전에 이 층에서 나가야 한다.</p>
   <button id="cont" hidden>이어하기</button>
   <div id="kinds" role="group" aria-label="챕터 고르기"><button data-floor="0">챕터 1</button><button data-floor="1">챕터 2</button><button data-floor="2">챕터 3</button><button data-floor="3">챕터 4</button></div>
   <p id="floorHint"></p>
