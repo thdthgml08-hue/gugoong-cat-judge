@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>골목의 냥아치 3D</title>
-<meta name="claude:search" content="골목의 냥아치 3D: 1인칭으로 밤 골목을 걸으며 길고양이를 찾고, 마주치면 표정과 몸짓을 읽어 밀당하는 고양이 게임. 울음소리와 발자국을 따라가 거만한 치즈냥이와 겁쟁이 턱시도냥, 비 오는 날의 삼색 공주, 말 없는 회색 신사를 만난다. 가로등 켜진 실사풍 한국 골목, 엔딩 수첩, 3D 고양이 찾기.">
+<meta name="claude:search" content="골목의 냥아치 3D: 1인칭으로 밤 골목을 걸으며 길고양이를 찾고, 마주치면 표정과 몸짓을 읽어 밀당하는 고양이 게임. 울음소리와 발자국을 따라가 거만한 치즈냥이와 겁쟁이 턱시도냥, 비 오는 날의 삼색 공주, 말 없는 회색 신사를 만난다. 슈퍼, 만화방, 세탁소 안에도 들어가 볼 수 있다. 가로등 켜진 실사풍 한국 골목, 엔딩 수첩, 3D 고양이 찾기.">
 <meta name="description" content="오늘도 고양이를 찾는다. 밤 골목을 걷다 마주친 고양이와 밀당하는 1인칭 3D 게임.">
 <link rel="icon" href="../../assets/favicon.png" type="image/png">
 <style>
@@ -43,6 +43,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .walk .top button,#run{min-height:44px;font-size:14px;padding:4px 14px;background:#2b211dd9}
 #run{position:absolute;right:14px;bottom:calc(20px + env(safe-area-inset-bottom,0px));min-width:84px;min-height:56px;pointer-events:auto}
 #run[aria-pressed=true]{background:var(--cheese);color:#2a1606;border-color:#a65c17}
+#door{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(176px + env(safe-area-inset-bottom,0px));padding:6px 22px;pointer-events:auto;white-space:nowrap}
+#door:active:not(:disabled){transform:translate(-50%,2px)}
+.black{position:absolute;inset:0;background:#0d0a0c;opacity:0;pointer-events:none;transition:opacity .25s}
+.black.on{opacity:1}
 #line{position:absolute;left:16px;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));text-align:center;font-size:17px;text-shadow:0 1px 0 #000,0 0 10px #000,0 0 4px #000;transition:opacity .5s}
 #meow{position:absolute;top:40%;font-weight:700;font-size:20px;opacity:0;text-shadow:0 0 8px #000,0 2px 0 #000;white-space:nowrap;transform:translateX(-50%);transition:opacity .4s}
 #stick{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid #fff3df66;background:#0004}
@@ -87,9 +91,11 @@ footer a{color:inherit;padding:4px 0}
       <div class="top"><button id="seek" type="button" aria-label="찾는 고양이 바꾸기"></button><button id="note" type="button">수첩</button></div>
       <div id="meow">야옹</div>
       <p id="line" aria-live="polite"></p>
+      <button class="main" id="door" type="button" hidden></button>
       <div id="stick" hidden><i></i></div>
       <button id="run" type="button" aria-pressed="false">뛰기</button>
     </div>
+    <div class="black" id="black"></div>
     <div class="hud" id="hud" hidden>
       <div>호감도 <b id="aNum">0</b><div class="bar"><i id="aBar"></i></div></div>
       <div><span id="wLab">경계심</span> <b id="wNum">0</b><div class="bar"><i id="wBar"></i></div></div>
@@ -123,6 +129,7 @@ footer a{color:inherit;padding:4px 0}
 <script src="art-mist.js"></script>
 <script src="cats.js"></script>
 <script src="world.js"></script>
+<script src="rooms.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

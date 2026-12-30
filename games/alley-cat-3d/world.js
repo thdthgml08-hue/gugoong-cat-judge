@@ -10,8 +10,19 @@ const MAP = [
   '#.#...#.....#',
   '#.#.#####.#.#',
   '#...#.....#.#',
+  '#############',
+  '#############',
+  '#aa##bb##cc##',                                         // 여기부터 가게 안: 골목과는 문으로만 이어진다
+  '#aa##bb##cc##',
   '#############'
 ];
+const OUT = 12;                                            // 가게 안이 시작되는 줄. 그 위로 한 줄은 비워 둔다
+const ROOMS = [                                            // at: 문 앞 골목 칸, dir: 문이 있는 쪽, col: 방이 시작하는 칸
+  { id: 'shop', name: '러브선 슈퍼', at: [2, 1], dir: [0, 1], col: 1, k: 5, color: '#c9402f', say: '주인은 없고 불만 켜져 있다. 참치캔 진열이 조금 흐트러졌다.' },
+  { id: 'comic', name: '골목 만화방', at: [8, 7], dir: [0, -1], col: 5, k: 3, color: '#2f5a4b', say: '종이 냄새가 난다. 소파 가운데가 고양이 크기로 눌려 있다.' },
+  { id: 'wash', name: '보송 세탁소', at: [2, 5], dir: [0, -1], col: 9, k: 1, color: '#2f6f86', say: '따뜻하고 보송하다. 수건 위에 털이 붙어 있다.' }
+];
+const roomAt = (x, z) => cellOf(z) < OUT ? null : ROOMS.find(r => cellOf(x) === r.col || cellOf(x) === r.col + 1) || null;
 const C = 3.4;                                             // 길 한 칸 너비(m)
 const isOpen = (x, y) => !!MAP[y] && !!MAP[y][x] && MAP[y][x] !== '#';
 const cellOf = v => Math.floor(v / C), mid = i => (i + .5) * C;
@@ -20,13 +31,20 @@ const CELLS = [];
 MAP.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '#') CELLS.push([x, y]); }));
 function walkMap(x, y) {                                   // 한 칸에서 모든 칸까지의 길 거리와 온 길
   const d = { [x + ',' + y]: { n: 0, from: null, x, y } }, q = [[x, y]];
-  for (const [a, b] of q) for (const [i, j] of DIRS) { const k = (a + i) + ',' + (b + j); if (isOpen(a + i, b + j) && !d[k]) { d[k] = { n: d[a + ',' + b].n + 1, from: a + ',' + b, x: a + i, y: b + j }; q.push([a + i, b + j]); } }
+  for (const [a, b] of q) {
+    const to = DIRS.map(([i, j]) => [a + i, b + j]);
+    for (const r of ROOMS) { if (a === r.at[0] && b === r.at[1]) to.push([r.col, OUT]); if (a === r.col && b === OUT) to.push(r.at); }   // 문
+    for (const [i, j] of to) { const k = i + ',' + j; if (isOpen(i, j) && !d[k]) { d[k] = { n: d[a + ',' + b].n + 1, from: a + ',' + b, x: i, y: j }; q.push([i, j]); } }
+  }
   return d;
 }
 const wallsOf = (x, y) => DIRS.filter(([i, j]) => !isOpen(x + i, y + j));
 // 고양이가 숨는 곳: 막다른 길과 모퉁이
-const SPOTS = CELLS.filter(([x, y]) => { const w = wallsOf(x, y); return MAP[y][x] !== 'S' && (w.length === 3 || (w.length === 2 && w[0][0] * w[1][0] + w[0][1] * w[1][1] === 0)); });
+const SPOTS = CELLS.filter(([x, y]) => { const w = wallsOf(x, y); return y < OUT && MAP[y][x] !== 'S' && (w.length === 3 || (w.length === 2 && w[0][0] * w[1][0] + w[0][1] * w[1][1] === 0)); });
+const ROOM_SPOTS = ROOMS.map(r => [r.col + 1, OUT + 1]);
 function clearView(ax, az, bx, bz) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .25); for (let i = 0; i <= n; i++) if (!isOpen(cellOf(ax + (bx - ax) * i / n), cellOf(az + (bz - az) * i / n))) return false; return true; }
+
+const doorOut = r => [mid(r.at[0]) + r.dir[0] * C / 2, mid(r.at[1]) + r.dir[1] * C / 2], doorIn = r => [mid(r.col), OUT * C];
 
 const pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 function paint(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; }
@@ -58,6 +76,16 @@ function facade(im, kind, h, opt) {
         g.fillStyle = '#120e0c'; g.fillRect(x - 10, y - 10, w + 20, hh + 10); const gr = g.createLinearGradient(0, y, 0, y + hh); gr.addColorStop(0, '#fff0c4'); gr.addColorStop(1, '#e8a653');
         for (const c of [g, L]) { c.fillStyle = gr; c.fillRect(x, y, w, hh); for (let r = 0; r < 4; r++) { const sy = y + hh * (.2 + r * .22); c.fillStyle = '#5a3a22'; c.fillRect(x, sy, w, 6); for (let i = 0; i < 16; i++) { c.fillStyle = ['#c9483a', '#f2c14e', '#3f7d6e', '#f7e9d0', '#d97b3f'][(i * 3 + r) % 5]; c.fillRect(x + 6 + i * w / 16, sy - 24 - (i * 7 + r * 5) % 13, w / 16 - 5, 24 + (i * 7 + r * 5) % 13); } } c.fillStyle = '#1b1613'; for (let i = 0; i < 4; i++) c.fillRect(x + w * i / 3 - 4, y, 8, hh); }
         const sy = m(o.y + o.h + .72); for (const c of [g, L]) { c.fillStyle = c === g ? '#c9402f' : '#7d2016'; c.fillRect(x - 18, sy, w + 36, 78); c.fillStyle = '#fff3df'; c.font = "700 52px Galmuri11,'Apple SD Gothic Neo','Malgun Gothic',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('러브선 슈퍼', x + w / 2, sy + 41); }
+      } else if (o.t === 'entry') {                         // 들어갈 수 있는 집: 불 켜진 유리문과 간판
+        for (const [a, b, dr] of [[x, w, 1], [W * .05, W * .22, 0], [W * .73, W * .22, 0]]) {
+          const top = dr ? y : m(1.95), bot = dr ? H - 6 : m(.75), gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#fff0c4'); gr.addColorStop(1, '#e8a653');
+          g.fillStyle = o.c; g.fillRect(a - 12, top - 12, b + 24, bot - top + 18);
+          for (const c of [g, L]) { c.fillStyle = gr; c.fillRect(a, top, b, bot - top); c.fillStyle = c === g ? o.c : '#0a0806'; if (dr) { c.fillRect(a + b / 2 - 5, top, 10, bot - top); c.fillRect(a, bot - 62, b, 62); } else { c.fillRect(a + b / 2 - 3, top, 6, bot - top); c.fillRect(a, (top + bot) / 2, b, 6); } }
+          if (!dr) { for (const c of [g, L]) { c.fillStyle = '#5a2f14b0'; for (let i = 0; i < 6; i++) c.fillRect(a + 5 + i * b / 6, bot - 34 - (i * 17) % 23, b / 6 - 5, 34 + (i * 17) % 23); if (a > W / 2) { c.fillStyle = '#20140e'; c.beginPath(); c.ellipse(a + b * .72, bot - 26, 20, 30, 0, 0, 7); c.fill(); c.beginPath(); c.arc(a + b * .72, bot - 64, 17, 0, 7); c.fill(); c.beginPath(); for (const e of [-1, 1]) { c.moveTo(a + b * .72 + e * 16, bot - 90); c.lineTo(a + b * .72 + e * 17, bot - 62); c.lineTo(a + b * .72 + e * 3, bot - 78); } c.fill(); } } }
+          if (dr) { for (const c of [g, L]) { c.fillStyle = o.c; c.font = "700 30px Galmuri11,'Apple SD Gothic Neo','Malgun Gothic',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; [...'영업'].forEach((s, i) => c.fillText(s, a + b * .25, top + 70 + i * 36)); [...'중'].forEach(s => c.fillText(s, a + b * .75, top + 88)); }
+            g.fillStyle = '#e8c878'; g.fillRect(a + b / 2 - 22, top + 150, 9, 52); g.fillRect(a + b / 2 + 13, top + 150, 9, 52); }
+        }
+        const sy = m(3.05); for (const c of [g, L]) { c.fillStyle = c === g ? o.c : '#1a1210'; c.fillRect(W * .06, sy, W * .88, 92); c.fillStyle = '#fff3df'; c.font = "700 58px Galmuri11,'Apple SD Gothic Neo','Malgun Gothic',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.name, W / 2, sy + 48); }
       } else if (o.t === 'pipe') { g.fillStyle = '#5b5148'; g.fillRect(x, 0, 15, H); g.fillStyle = '#8a7c6d'; g.fillRect(x + 3, 0, 4, H); }
     }
     const s = g.createLinearGradient(0, m(.9), 0, H); s.addColorStop(0, '#0000'); s.addColorStop(1, '#0008'); g.fillStyle = s; g.fillRect(0, 0, W, H);
@@ -68,7 +96,7 @@ function facade(im, kind, h, opt) {
 function buildWorld(scene, im) {
   scene.fog = new THREE.FogExp2(0x1c2846, .042);
   scene.add(new THREE.HemisphereLight(0x7f9be0, 0x4a3524, 1));
-  const wide = [MAP[0].length * C, MAP.length * C];
+  const wide = [MAP[0].length * C, (OUT - 1) * C];
 
   // 하늘: 사진처럼 파란 초저녁, 언덕 위 타워
   const sky = paint(2048, 1024, (g, W, H) => {
@@ -103,11 +131,17 @@ function buildWorld(scene, im) {
   const dark = new THREE.MeshLambertMaterial({ color: 0x2a2b33 });
   const giwa = new THREE.MeshLambertMaterial({ map: tex(paint(512, 128, (g, W, H) => { g.fillStyle = '#23252d'; g.fillRect(0, 0, W, H); for (let i = 0; i < 8; i++) { g.fillStyle = '#3a3e4b'; g.fillRect(i * 64 + 14, 0, 36, H); g.fillStyle = '#e6dccb'; g.beginPath(); g.arc(i * 64 + 32, H - 34, 21, 0, 7); g.fill(); g.fillStyle = '#b9ab98'; g.beginPath(); g.arc(i * 64 + 32, H - 34, 11, 0, 7); g.fill(); } })) });
   MAP.forEach((r, y) => [...r].forEach((c, x) => {
-    if (c !== '#') return;
-    const edge = x === 0 || y === 0 || x === r.length - 1 || y === MAP.length - 1;
-    let k = (x * 7 + y * 13 + x * y * 3) % 5; if (edge && k === 4) k = 1; if (x === 2 && y === 2) k = 5;
+    if (c !== '#' || y >= OUT - 1) return;
+    const edge = x === 0 || y === 0 || x === r.length - 1 || y === OUT - 2, shop = ROOMS.find(o => o.at[0] + o.dir[0] === x && o.at[1] + o.dir[1] === y);
+    let k = (x * 7 + y * 13 + x * y * 3) % 5; if (edge && k === 4) k = 1; if (shop) k = shop.k;
     const { h, m } = K[k], b = new THREE.Mesh(new THREE.BoxGeometry(C, h, C), [m, m, dark, dark, m, m]);
     b.position.set(mid(x), h / 2, mid(y)); scene.add(b);
+    if (shop) {                                            // 문이 있는 벽 한 면과, 골목 양쪽에서 보이는 돌출 간판
+      const [i, j] = shop.dir, f = new THREE.Mesh(new THREE.PlaneGeometry(C, h), facade(im, ['', 'plaster', '', 'brick', '', 'brick'][k], h, [{ t: 'entry', x: .345, y: 0, w: .31, h: 2.1, c: shop.color, name: shop.name }, { t: 'win', x: .3, y: 3.5, w: .4, h: .8, lit: 1 }]));
+      f.position.set(mid(x) - i * (C / 2 + .012), h / 2, mid(y) - j * (C / 2 + .012)); f.rotation.y = Math.atan2(-i, -j); scene.add(f);
+      const [a, bb] = shop.name.split(' '), t = tex(paint(192, 192, g => { g.fillStyle = shop.color; g.fillRect(0, 0, 192, 192); g.strokeStyle = g.fillStyle = '#fff3df'; g.lineWidth = 6; g.strokeRect(9, 9, 174, 174); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "700 52px Galmuri11,'Apple SD Gothic Neo','Malgun Gothic',sans-serif"; g.fillText(a, 96, 66); g.fillText(bb, 96, 130); }));
+      const s = new THREE.Mesh(new THREE.BoxGeometry(.12, .62, .62), new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .6 })); s.position.set(mid(x) - 1.25, 2.75, mid(y) - j * (C / 2 + .4)); scene.add(s);
+    }
     if (k === 2 || k === 4) {
       const cap = new THREE.Mesh(new THREE.BoxGeometry(C + .34, .3, C + .34), [giwa, giwa, dark, dark, giwa, giwa]); cap.position.set(mid(x), h + .1, mid(y)); scene.add(cap);
       const hip = new THREE.Mesh(new THREE.CylinderGeometry(.5, (C + .4) * .7071, .55, 4), dark); hip.rotation.y = Math.PI / 4; hip.position.set(mid(x), h + .5, mid(y)); scene.add(hip);
@@ -117,7 +151,7 @@ function buildWorld(scene, im) {
   // 가로등: 진짜 조명은 가까운 다섯 개만 켠다
   const glow = tex(paint(128, 128, g => { const a = g.createRadialGradient(64, 64, 2, 64, 64, 64); a.addColorStop(0, '#fff2cc'); a.addColorStop(.12, '#ffc668'); a.addColorStop(.4, 'rgba(255,150,50,.28)'); a.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = a; g.fillRect(0, 0, 128, 128); }));
   const lamps = [], far = walkMap(1, 1), poleM = new THREE.MeshLambertMaterial({ color: 0x7a6d60 });
-  CELLS.filter(([x, y]) => far[x + ',' + y].n % 3 === 1).forEach(([x, y]) => {
+  CELLS.filter(([x, y]) => y < OUT && far[x + ',' + y].n % 3 === 1).forEach(([x, y]) => {
     if (lamps.some(l => Math.abs(l.cx - x) + Math.abs(l.cy - y) < 3)) return;
     const w = wallsOf(x, y)[0]; if (!w) return;
     const px = mid(x) + w[0] * C * .43 + w[1] * C * .3, pz = mid(y) + w[1] * C * .43 + w[0] * C * .3, lx = px - w[0] * .7, lz = pz - w[1] * .7;
@@ -137,8 +171,9 @@ function buildWorld(scene, im) {
   const pots = [], potM = new THREE.MeshLambertMaterial({ map: tex(im.pot), alphaTest: .45, side: THREE.DoubleSide }), blob = tex(paint(64, 64, g => { const a = g.createRadialGradient(32, 32, 4, 32, 32, 32); a.addColorStop(0, '#000b'); a.addColorStop(1, '#0000'); g.fillStyle = a; g.fillRect(0, 0, 64, 64); }));
   const shadow = (x, z, w, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .012, z); m.renderOrder = -1; scene.add(m); return m; };
   CELLS.forEach(([x, y], i) => {
-    const w = wallsOf(x, y)[wallsOf(x, y).length - 1]; if (!w || i % 3 !== 1) return;
+    const w = wallsOf(x, y)[wallsOf(x, y).length - 1]; if (!w || i % 3 !== 1 || y >= OUT) return;
     const s = .62 + rnd() * .3, h = s * im.pot.height / im.pot.width, off = (rnd() - .5) * 1.4, px = mid(x) + w[0] * 1.22 + Math.abs(w[1]) * off, pz = mid(y) + w[1] * 1.22 + Math.abs(w[0]) * off;
+    if (ROOMS.some(r => r.at[0] === x && r.at[1] === y && r.dir[0] === w[0] && r.dir[1] === w[1])) return;   // 문 앞은 비워 둔다
     const g = new THREE.PlaneGeometry(s, h); g.translate(0, h / 2 - .02, 0); const n = g.attributes.normal; for (let k = 0; k < n.count; k++) n.setXYZ(k, 0, .7, .7);
     const m = new THREE.Mesh(g, potM); m.position.set(px, 0, pz); scene.add(m); pots.push({ m, s: shadow(px, pz, s * 1.1, s * .8), x: px, z: pz, cell: x + ',' + y });
   });
@@ -148,8 +183,13 @@ function buildWorld(scene, im) {
   let paws = null;
   const trail = (path, color) => {
     if (paws) { scene.remove(paws); paws.geometry.dispose(); paws.material.dispose(); paws.dispose(); }
-    const P = path.map(k => k.split(',').map(v => mid(+v))), list = [];
-    for (let i = 0; i < P.length - 1; i++) for (let s = 0; s < 7; s++) { const t = s / 7, a = P[i], b = P[i + 1], yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), o = (s % 2 ? .09 : -.09); list.push([a[0] + (b[0] - a[0]) * t + Math.cos(yaw) * o, a[1] + (b[1] - a[1]) * t - Math.sin(yaw) * o, yaw]); }
+    const cell = k => k.split(',').map(v => mid(+v)), legs = [], list = [];
+    for (let i = 0; i < path.length - 1; i++) {
+      const a = cell(path[i]), b = cell(path[i + 1]), R = Math.hypot(a[0] - b[0], a[1] - b[1]) > C * 1.1 && ROOMS.find(r => [path[i], path[i + 1]].includes(r.at.join()) && [path[i], path[i + 1]].includes(r.col + ',' + OUT));
+      if (!R) { legs.push([a, b, 7]); continue; }
+      const o = doorOut(R), n = doorIn(R), go = path[i] === R.at.join(); legs.push([a, go ? o : n, 4], [go ? n : o, b, 4]);   // 문 앞까지, 그리고 문 안쪽부터
+    }
+    for (const [a, b, N] of legs) for (let s = 0; s < N; s++) { const t = s / N, yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), o = (s % 2 ? .09 : -.09); list.push([a[0] + (b[0] - a[0]) * t + Math.cos(yaw) * o, a[1] + (b[1] - a[1]) * t - Math.sin(yaw) * o, yaw]); }
     const g = new THREE.PlaneGeometry(.17, .17); g.rotateX(-Math.PI / 2);
     const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ map: pawT, transparent: true, depthWrite: false, opacity: .8, color }), Math.max(1, list.length)), o = new THREE.Object3D();
     list.forEach(([x, z, r], i) => { o.position.set(x, .015, z); o.rotation.y = r; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.count = list.length; m.frustumCulled = false; scene.add(m); paws = m;
@@ -159,16 +199,19 @@ function buildWorld(scene, im) {
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(drop, 3));
   const rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xbfd4ff, transparent: true, opacity: .38, fog: false, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
   let wet = 0;
+  const rooms = buildRooms(scene, lamps);
   const weather = (on, dt, x, z) => {
-    wet += ((on ? 1 : 0) - wet) * Math.min(1, dt * 1.5); rain.visible = wet > .03; rain.material.opacity = .6 * wet; dome.material.color.setScalar(1 - .5 * wet);
+    wet += ((on ? 1 : 0) - wet) * Math.min(1, dt * 1.5); rain.visible = wet > .03 && !roomAt(x, z); rain.material.opacity = .6 * wet; dome.material.color.setScalar(1 - .5 * wet);
     floor.material.specular.setRGB(.9 * wet, .72 * wet, .5 * wet); floor.material.color.setScalar(1 - .42 * wet); scene.fog.density = .042 + .016 * wet;
     if (rain.visible) { seedR.forEach((d, i) => { d.y -= d.v * dt; if (d.y < 0) d.y += 6; const px = x + Math.cos(d.a) * d.r, pz = z + Math.sin(d.a) * d.r; drop.set([px, d.y, pz, px + .03, d.y + .3, pz], i * 6); }); rg.attributes.position.needsUpdate = true; }
   };
   return {
-    weather, shadow, trail, lamps, pots, fill,
+    rooms, weather, shadow, trail, lamps, pots, fill,
     update(x, z) {
       dome.position.set(x, 0, z);
-      lamps.map(l => [Math.hypot(l.x - x, l.z - z), l]).sort((a, b) => a[0] - b[0]).slice(0, 5).forEach(([d, l], i) => { bulbs[i].position.set(l.x, 3.1, l.z); bulbs[i].intensity = 34 * Math.max(0, Math.min(1, (19 - d) / 6)); });
+      const R = roomAt(x, z); for (const r of rooms.list) r.G.visible = !!R && r.id === R.id;
+      for (const b of bulbs) b.intensity = 0;
+      lamps.filter(l => (l.room || null) === R).map(l => [Math.hypot(l.x - x, l.z - z), l]).sort((a, b) => a[0] - b[0]).slice(0, 5).forEach(([d, l], i) => { bulbs[i].position.set(l.x, l.y || 3.1, l.z); bulbs[i].color.setHex(l.c || 0xffbe82); bulbs[i].intensity = (l.p || 34) * Math.max(0, Math.min(1, (19 - d) / 6)); });
       for (const p of pots) p.m.rotation.y = Math.atan2(x - p.x, z - p.z);
     }
   };

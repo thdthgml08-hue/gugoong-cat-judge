@@ -31,10 +31,10 @@ function play(k, vol = .6, pan = 0) {
   playing.add(s); s.onended = () => playing.delete(s); s.start();
 }
 let rainS = null, rainG = null;
-function patter(on) {                                      // 빗소리: 잔잔한 잡음을 걸러 만든다
+function patter(on, far) {                                      // 빗소리: 잔잔한 잡음을 걸러 만든다
   if (!ac) return;
   if (on && !rainS) { const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; rainS = ac.createBufferSource(); rainS.buffer = b; rainS.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = .5; rainG = ac.createGain(); rainG.gain.value = 0; rainS.connect(f); f.connect(rainG); rainG.connect(ac.destination); rainS.start(); }
-  if (rainG) rainG.gain.setTargetAtTime(on && sound ? .07 : 0, ac.currentTime, .5);
+  if (rainG) rainG.gain.setTargetAtTime(on && sound ? (far ? .022 : .07) : 0, ac.currentTime, .5);
 }
 function hush() { for (const s of playing) try { s.stop(); } catch (e) {} playing.clear(); }
 
@@ -226,9 +226,11 @@ function line(t, sec = 4.5) { if (!t || (t === lastSay && $('line').style.opacit
 function place(id, minD = 6) {
   const d = walkMap(cellOf(me.x), cellOf(me.z)), others = Object.values(cats).filter(c => c.id !== id && c.spot);
   const apart = n => SPOTS.filter(([x, y]) => !others.some(c => Math.abs(c.spot[0] - x) + Math.abs(c.spot[1] - y) < n) && !(cats[id].spot && cats[id].spot[0] === x && cats[id].spot[1] === y) && d[x + ',' + y].n >= 2);
+  // 가게 안에도 숨는다. 단추는 비 오는 골목 담당이라 밖에만 있다
+  const inn = id === 'button' ? [] : ROOM_SPOTS.filter(([x, y]) => !others.some(c => c.spot[0] === x && c.spot[1] === y) && !(cats[id].spot && cats[id].spot.join() === x + ',' + y) && d[x + ',' + y].n >= minD);
   const free = [4, 3, 2, 1].map(apart).find(f => f.length);
   let far = free.filter(([x, y]) => d[x + ',' + y].n >= minD); if (!far.length) far = free.sort((a, b) => d[b[0] + ',' + b[1]].n - d[a[0] + ',' + a[1]].n).slice(0, 2);
-  cats[id].move(pick(far)); cats[id].pose(id === 'tux' ? 'spy' : 'idle'); if (id === target) track(true);
+  cats[id].move(pick(inn.length && Math.random() < (others.some(c => c.spot[1] >= OUT) ? .2 : .6) ? inn : far)); cats[id].pose(id === 'tux' ? 'spy' : 'idle'); if (id === target) track(true);
 }
 /* 발자국은 지금 찾는 고양이 것만, 내 발밑에서 고양이까지 이어진다. 길을 벗어나면 다시 찍힌다. */
 const IDS = Object.keys(CATS), nextOf = id => IDS[(IDS.indexOf(id) + 1) % IDS.length];
@@ -240,10 +242,32 @@ function track(force) {
 }
 function seek(id) { target = id; track(true); $('seek').textContent = `${CATS[id].seek[0]} 찾는 중 · ${CATS[id].seek[1]} 발자국`; }
 function ui(m) {
+  if (m !== 'walk') $('door').hidden = true;
   mode = m; $('walk').hidden = m !== 'walk'; $('menu').hidden = $('cover').hidden = m !== 'menu' && m !== 'end'; $('play').hidden = $('hud').hidden = m !== 'meet';
   if (m !== 'walk') dropKeys();
 }
 function goWalk(t, id = target) { ui('walk'); seek(id); who = null; S = null; grace = now + 1.5; meowAt = now + 1.8; line(t); }
+
+/* ---------- 문: 앞에 서면 버튼이 뜬다 ---------- */
+let gate = null, passing = false;
+function doors() {
+  const R = roomAt(me.x, me.z), near = ([x, z]) => Math.hypot(x - me.x, z - me.z) < 2.3;
+  const g = R ? (near(doorIn(R)) ? R : null) : ROOMS.find(r => cellOf(me.x) === r.at[0] && cellOf(me.z) === r.at[1] && near(doorOut(r))) || null;
+  if (g === gate && $('door').hidden === !g) return;
+  gate = g; $('door').hidden = !g; if (!g) return;
+  $('door').textContent = R ? '골목으로 나가기' : `${g.name} 들어가기`;
+  const i = trailOf.indexOf(cellOf(me.x) + ',' + cellOf(me.z)); if (!R && i >= 0 && trailOf[i + 1] === g.col + ',' + OUT) line(`발자국이 ${g.name} 안으로 이어진다.`);
+}
+function pass() {
+  if (!gate || passing || mode !== 'walk') return; const r = gate, out = !!roomAt(me.x, me.z); passing = true; dropKeys(); $('door').hidden = true; $('black').classList.add('on');
+  setTimeout(() => {
+    const [x, z] = out ? doorOut(r) : doorIn(r);
+    if (out) { me.x = x - r.dir[0] * .95; me.z = z - r.dir[1] * .95; me.yaw = Math.atan2(r.dir[0], r.dir[1]); } else { me.x = x; me.z = z + .95; me.yaw = Math.PI + .5; }
+    me.pitch = 0; camera.position.set(me.x, EYE, me.z); camera.quaternion.setFromEuler(eul.set(0, me.yaw, 0)); gate = null; passing = false; grace = now + .7; track(true);
+    $('black').classList.remove('on'); line(out ? '다시 골목이다.' : r.say);
+  }, 280);
+}
+$('door').onclick = pass;
 
 /* ---------- 마주침 ---------- */
 function meet(id, resume) {
@@ -252,7 +276,7 @@ function meet(id, resume) {
   const again = !!who.saved; who.saved = null;
   $('acts').innerHTML = Object.entries(D.acts).map(([k, v]) => `<button type="button" id="act-${k}" data-a="${k}">${v}</button>`).join('');
   $('wLab').textContent = D.meter || '경계심'; lock(true); ui('meet'); hud(); who.pose(id === 'tux' ? 'peek' : 'idle'); $('time').style.transform = 'scaleX(1)';
-  $('say').textContent = again ? '다시 찾았다! 점박이가 "어떻게 알았지" 하는 얼굴이다.' : (who.spook ? '뛰어온 발소리에 이미 표정이 안 좋다. ' : '') + D.meet;
+  $('say').textContent = again ? '다시 찾았다! 점박이가 "어떻게 알았지" 하는 얼굴이다.' : (who.spook ? '뛰어온 발소리에 이미 표정이 안 좋다. ' : '') + (D.meetIn && roomAt(who.x, who.z) ? D.meetIn : D.meet);
   if (id !== 'tux' && id !== 'mist') play('meow', .5);
   later(next, 2300);
 }
@@ -324,7 +348,7 @@ $('snd').onclick = () => { sound = !sound; wake(); if (!sound) hush(); try { loc
 /* ---------- 조작 ---------- */
 const keys = {}, touch = { move: null, look: null, mx: 0, my: 0 };
 function dropKeys() { for (const k in keys) keys[k] = false; touch.move = touch.look = null; touch.mx = touch.my = 0; $('stick').hidden = true; }
-addEventListener('keydown', e => { if (mode === 'walk' && !$('guide').open) { keys[e.code] = true; if (/Arrow|Space/.test(e.code) && e.target.tagName !== 'BUTTON') e.preventDefault(); } });
+addEventListener('keydown', e => { if (mode === 'walk' && !$('guide').open) { keys[e.code] = true; if (e.code === 'KeyF' && !e.repeat) pass(); if (/Arrow|Space/.test(e.code) && e.target.tagName !== 'BUTTON') e.preventDefault(); } });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', dropKeys);
 $('run').onclick = () => { runOn = !runOn; $('run').setAttribute('aria-pressed', runOn); };
 const pad = $('cv');
@@ -343,7 +367,7 @@ const lift = e => { if (touch.move && touch.move.id === e.pointerId) { touch.mov
 pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
 
 /* ---------- 걷기 ---------- */
-const fits = (x, z) => { const r = .38; return isOpen(cellOf(x - r), cellOf(z - r)) && isOpen(cellOf(x + r), cellOf(z - r)) && isOpen(cellOf(x - r), cellOf(z + r)) && isOpen(cellOf(x + r), cellOf(z + r)) && !world.pots.some(p => p.m.visible && Math.hypot(p.x - x, p.z - z) < .55); };
+const fits = (x, z) => { const r = .38; return isOpen(cellOf(x - r), cellOf(z - r)) && isOpen(cellOf(x + r), cellOf(z - r)) && isOpen(cellOf(x - r), cellOf(z + r)) && isOpen(cellOf(x + r), cellOf(z + r)) && !world.rooms.solids.some(b => x > b[0] - .3 && x < b[2] + .3 && z > b[1] - .3 && z < b[3] + .3) && !world.pots.some(p => p.m.visible && Math.hypot(p.x - x, p.z - z) < .55); };
 function walk(dt) {
   if (keys.ArrowLeft || keys.KeyQ) me.yaw += dt * 2.1; if (keys.ArrowRight || keys.KeyE) me.yaw -= dt * 2.1;
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - touch.my, s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.mx;
@@ -369,11 +393,12 @@ function walk(dt) {
     }
     if (d < 2.3) { c.seen = c.ran = false; return meet(id); }
   }
-  track();
+  track(); doors();
   if (now > meowAt) {
-    let c = Math.random() < .85 ? cats[target] : near; if (c.id === 'mist') c = cats[pick(IDS.filter(i => i !== 'mist'))];   // 안개는 울지 않는다
-    const d = Math.hypot(c.x - me.x, c.z - me.z);
-    let a = Math.atan2(-(c.x - me.x), -(c.z - me.z)) - me.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));   // +왼쪽 / -오른쪽
+    let c = Math.random() < .85 ? cats[target] : near; if (c.id === 'mist') c = cats[pick(IDS.filter(i => i !== 'mist'))];   // 달빛이는 울지 않는다
+    const R = roomAt(me.x, me.z), Q = roomAt(c.x, c.z), [hx, hz] = R === Q ? [c.x, c.z] : R ? doorIn(R) : Q ? doorOut(Q) : [c.x, c.z];   // 벽 너머 소리는 문 쪽에서 들린다
+    const d = Math.hypot(hx - me.x, hz - me.z) + (R === Q ? 0 : 9);
+    let a = Math.atan2(-(hx - me.x), -(hz - me.z)) - me.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));   // +왼쪽 / -오른쪽
     play('meow', Math.max(.06, .75 - d / 34), Math.max(-1, Math.min(1, -Math.sin(a))));
     const m = $('meow'), side = Math.abs(a) > .5; m.textContent = (side && a > 0 ? '← ' : '') + (d < 8 ? '야옹!' : d < 18 ? '야옹' : '야옹…') + (side && a < 0 ? ' →' : '');
     m.style.left = side ? (a > 0 ? '16%' : '84%') : '50%'; m.style.opacity = d < 8 ? 1 : d < 18 ? .8 : .55; setTimeout(() => { m.style.opacity = 0; }, 1500);
@@ -387,7 +412,7 @@ const eul = new THREE.Euler(0, 0, 0, 'YXZ'), look = new THREE.Matrix4(), up = ne
 function frame(ms) {
   requestAnimationFrame(frame);
   now = ms / 1000; const dt = Math.min(.1, now - before); before = now; const open = $('guide').open;
-  if (mode === 'walk' && !open) walk(dt);
+  if (mode === 'walk' && !open && !passing) walk(dt);
   if (live && !open) { left -= dt; $('time').style.transform = `scaleX(${Math.max(0, left / limit())})`; if (left <= 0) act(CATS[who.id].idle, true); }
   const close = who && (mode === 'meet' || mode === 'end');
   if (close) {                                             // 쪼그려 앉아 눈높이를 맞춘다
@@ -396,7 +421,8 @@ function frame(ms) {
   } else { const sway = mode === 'menu' && !calm.matches ? Math.sin(now * .25) * .12 : 0; camP.set(me.x, EYE + Math.sin(me.bob) * .025, me.z); eul.set(me.pitch, me.yaw + sway, 0); camQ.setFromEuler(eul); }
   const k = close || now < grace ? 1 - Math.exp(-dt * 5) : 1; camera.position.lerp(camP, k); camera.quaternion.slerp(camQ, k);
   for (const id in cats) cats[id].update(dt, who === cats[id] && close);
-  const raining = close ? who.id === 'button' && who.mood !== 'end_hidden' : mode === 'walk' && target === 'button'; world.weather(raining, dt, camera.position.x, camera.position.z); patter(raining);
+  const inside = roomAt(me.x, me.z); for (const id in cats) { const c = cats[id], v = roomAt(c.x, c.z) === inside; c.g.visible = v; if (!v) c.sh.visible = false; }
+  const raining = close ? who.id === 'button' && who.mood !== 'end_hidden' : mode === 'walk' && target === 'button'; world.weather(raining && !inside, dt, camera.position.x, camera.position.z); patter(raining, inside);
   const e = who ? who.cur.red : 0; $('red').style.opacity = e;
   for (const p of world.pots) p.m.visible = p.s.visible = !Object.values(cats).some(c => c.spot && c.spot.join() === p.cell);
   world.update(camera.position.x, camera.position.z); world.fill.position.copy(camera.position); world.fill.position.y += .7; world.fill.intensity += ((close ? 5 : 0) - world.fill.intensity) * Math.min(1, dt * 4);
