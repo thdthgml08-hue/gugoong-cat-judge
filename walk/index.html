@@ -143,11 +143,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
     <span class="rec"><i></i>REC <span id="rec-time">00:00</span></span>
     <span class="sp"></span>
     <span id="loot" class="pill" style="display:none"></span>
+    <span id="love" class="pill" style="display:none"></span>
     <span id="carry" class="pill" style="display:none">🌭 <b id="carry-n">0</b></span>
     <button id="btn-book" class="pill" type="button">탐험 <b id="book-count">0/8</b></button>
     <button id="btn-sound" class="ico" type="button" aria-label="소리 켜기/끄기">🔊</button>
   </div>
   <div id="cold" class="cold"><span>🐾 발 시림</span><div class="bar"><i id="cold-bar"></i></div></div>
+  <div id="fightbox" class="cold on" style="display:none; top: calc(env(safe-area-inset-top) + 192px); background: rgba(120,20,20,0.6)"><span>😾 대장냥과 대결</span><div class="bar"><i id="fight-bar" style="background:#ff6b6b"></i></div></div>
   <div id="eat" class="cold eat"><span id="eat-text">🌭</span></div>
   <div id="toast" class="toast"></div>
   <div id="caption" class="caption"></div>
@@ -185,6 +187,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
         🐶 동네 강아지 일곱 마리가 졸졸… 귀찮으면 <b>냥펀치</b><br>
         🏪 냥이네 편의점: 알바생이 폰 볼 때 츄르·참치캔 <b>물기</b><br>
         🍪 쫓기면 진열대 앞에서 <b>과자 툭!</b> → 알바생 꽈당<br>
+        😾 담장 앞 <b>나비</b>(암코양이)를 지키는 대장냥과 <b>냥냥펀치</b> 연타 대결<br>
+        💕 이기면 츄르·참치 선물로 호감 100% → <b>데이트</b><br>
         🌭 길에 떨어진 소시지를 주워 강아지한테 <b>던지면</b> 30초 동안 못 잇아와<br>
         ⌨️ WASD/방향키 · C 살금살금 · M 울기 · L 눕기 · E 킁킁 · F 냥펀치 · T 소시지
       </div>
@@ -858,6 +862,7 @@ const sfx = {
       const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + du);
       o.connect(f); f.connect(g); g.connect(audio.master); o.start(t); o.stop(t + du + 0.02);
     }); },
+  hiss(vol = 1) { noiseBurst({ dur: 0.7, freq: 4200, q: 0.6, gain: 0.22 * vol, type: 'bandpass' }); noiseBurst({ dur: 0.5, freq: 7000, q: 0.5, gain: 0.08 * vol, type: 'highpass', delay: 0.05 }); },
   swat() { noiseBurst({ dur: 0.12, freq: 2500, q: 0.5, gain: 0.12, type: 'highpass' }); noiseBurst({ dur: 0.05, freq: 400, q: 1, gain: 0.3, type: 'lowpass', delay: 0.16 }); },
   chime() { const c = ac(); if (!c) return; const t = c.currentTime;
     [[0, 784], [0.28, 659]].forEach(([st, f]) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = c.createGain();
@@ -1729,6 +1734,188 @@ function updateStore(dt, T) {
   c.icon.material.map = c.icons[phone ? 'phone' : c.mode === 'counter' ? 'watch' : c.mode === 'return' ? 'back' : fall ? 'fall' : st ? 'stumble' : 'chase'];
 }
 
+/* ───────────── 길고양이: 대장냥(수컷) · 나비(암컷) ───────────── */
+function makeCat(o) {
+  const M1 = dogMat(o.main), M2 = dogMat(o.second), M3 = o.patch ? dogMat(o.patch) : M1;
+  const eyeM = new THREE.MeshStandardMaterial({ color: o.eye, roughness: 0.1, emissive: o.eye, emissiveIntensity: 0.15 });
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.scale.setScalar(o.s);
+  pm(sphG, M1, [0, 0.2, 0.02], [0.085, 0.085, 0.19], body);           // 몸통
+  pm(sphG, M2, [0, 0.17, -0.08], [0.065, 0.07, 0.08], body);           // 가슴
+  if (o.patch) pm(sphG, M3, [0.03, 0.25, 0.06], [0.06, 0.04, 0.09], body); // 얼룩
+  const head = new THREE.Group(); head.position.set(0, 0.32, -0.17); body.add(head);
+  pm(sphG, M1, [0, 0, 0], [0.075, 0.068, 0.07], head);
+  pm(sphG, M2, [0, -0.025, -0.05], [0.04, 0.03, 0.03], head);         // 주둥이
+  pm(sphG, new THREE.MeshStandardMaterial({ color: 0xe8909a, roughness: 0.5 }), [0, -0.012, -0.077], [0.011, 0.008, 0.006], head);
+  for (const k of [-1, 1]) {
+    pm(sphG, eyeM, [k * 0.03, 0.012, -0.06], [0.014, 0.012, 0.008], head);
+    pm(sphG, DM.nose, [k * 0.03, 0.012, -0.067], [0.004, 0.01, 0.003], head); // 세로 동공
+    const ear = pm(new THREE.ConeGeometry(0.028, 0.055, 4), k > 0 && o.patch ? M3 : M1, [k * 0.045, 0.06, 0], null, head);
+    ear.rotation.set(0, Math.PI / 4, k * -0.25);
+    if (o.scar && k > 0) pm(boxG, new THREE.MeshStandardMaterial({ color: 0x8a4a3a }), [0.032, 0.03, -0.062], [0.004, 0.03, 0.003], head);
+  }
+  const legs = [];
+  for (const [x, z] of [[-0.045, -0.12], [0.045, -0.12], [-0.045, 0.13], [0.045, 0.13]]) {
+    const l = new THREE.Group(); l.position.set(x, 0.17, z); body.add(l);
+    pm(new THREE.CylinderGeometry(0.02, 0.017, 0.17, 8), o.socks ? M2 : M1, [0, -0.085, 0], null, l);
+    pm(sphG, o.socks ? M2 : M1, [0, -0.168, -0.008], [0.022, 0.012, 0.028], l);
+    legs.push(l);
+  }
+  const tail = []; let parent = body;
+  for (let i = 0; i < 5; i++) {
+    const seg = new THREE.Group(); seg.position.set(0, i ? 0.055 : 0.24, i ? 0 : 0.2); parent.add(seg);
+    pm(new THREE.CylinderGeometry(0.016, 0.018, 0.06, 7), i === 4 && o.tip ? M2 : M1, [0, 0.03, 0], null, seg);
+    tail.push(seg); parent = seg;
+  }
+  const heart = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex('💗', 'rgba(0,0,0,0)', '#ff5c8a', 128, 128), transparent: true, depthWrite: false }));
+  heart.scale.set(0.16, 0.16, 1); heart.position.set(0, 0.55, 0); heart.visible = false; g.add(heart);
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(o.label, '#ffffffdd'), transparent: true, depthWrite: false }));
+  tag.scale.set(0.42, 0.21, 1); tag.position.set(0, 0.62, 0); g.add(tag);
+  g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  scene.add(g);
+  return { g, body, head, legs, tail, heart, tag, x: o.home[0], z: o.home[1], yaw: 0, speed: 0, phase: 0, home: o.home,
+    wx: o.home[0], wz: o.home[1], t: 0, mode: 'idle', sit: 1 };
+}
+const tom = makeCat({ main: 0xd98a3a, second: 0xf3e2c8, eye: 0xc9b21f, s: 1.25, scar: true, tip: false, home: [-15.5, 6.0], label: '😾 대장냥' });
+const nabi = makeCat({ main: 0xf4f0ea, second: 0xffffff, patch: 0x2b2522, eye: 0x58b86a, s: 0.95, socks: true, tip: true, home: [-18.5, 6.9], label: '🐱 나비' });
+nabi.yaw = Math.PI;
+const romance = { aff: 0, beaten: false, fight: null, greetCd: 0, dateT: -1, lostCd: 0, lieSaid: false };
+function catWalk(c, tx, tz, sp, dt, turn = 6) {
+  const vx = tx - c.x, vz = tz - c.z, L = Math.hypot(vx, vz);
+  c.speed = damp(c.speed, L > 0.08 ? sp : 0, 5, dt);
+  if (L > 0.05) c.yaw += wrapA(Math.atan2(-vx, -vz) - c.yaw) * Math.min(1, dt * turn);
+  c.x += -Math.sin(c.yaw) * c.speed * dt; c.z += -Math.cos(c.yaw) * c.speed * dt;
+  pushOut(c, 0.15);
+  return L;
+}
+function faceTo(c, x, z, dt) { c.yaw += wrapA(Math.atan2(-(x - c.x), -(z - c.z)) - c.yaw) * Math.min(1, dt * 6); }
+function startFight() {
+  romance.fight = { power: 0.5, t: 0, hitT: 1.2, flash: 0 };
+  tom.mode = 'fight'; tom.speed = 0;
+  caption('대장냥: 하아악!! (여긴 내 구역이다냥)', 'yellow', 2.2); sfx.hiss();
+  toast('😾 싸움 시작! <b>🐾 냥냥펀치</b>를 연타해!', 2.8);
+}
+function fightHit() {
+  const f = romance.fight; if (!f) return;
+  f.power = Math.min(1, f.power + 0.075); S.swatT = 0; sfx.swat(); f.flash = 0.15;
+  tom.body.position.z = 0.04; // 맞고 움찔
+}
+function endFight(win) {
+  const f = romance.fight; romance.fight = null;
+  if (win) {
+    romance.beaten = true; tom.mode = 'flee'; tom.t = 0;
+    caption('대장냥: 냐앙… 기억해 두겠다냥!! (도망)', 'yellow', 2.4); sfx.yelp(1.6);
+    setTimeout(() => { find('fight'); caption('나비가 이쪽을 쳐다본다…', '', 2.0); }, 1500);
+  } else {
+    tom.mode = 'idle'; romance.lostCd = 5;
+    const a = Math.atan2(S.x - tom.x, S.z - tom.z); S.x += Math.sin(a) * 1.2; S.z += Math.cos(a) * 1.2;
+    caption('졌다… 털 좀 고르고 다시 도전!', 'blue', 2.4); sfx.yelp(1.3);
+  }
+}
+function nabiAct() {
+  if (romance.dateT >= 0) return;
+  if (!romance.beaten) {
+    if (tom.mode !== 'flee' && romance.lostCd <= 0) startFight(); else caption('나비는 대장냥 눈치만 본다…', '', 2.0);
+    return;
+  }
+  if (romance.aff >= 1) { // 데이트 시작
+    romance.dateT = 0; nabi.mode = 'date'; nabi.heart.visible = true; sfx.meow(0.8, 0.5); sfx.purr(2);
+    caption('나비: 같이 산책할래냥? 💕', 'yellow', 2.4); toast('💕 나비랑 데이트 중! 같이 걷거나, 나란히 누워 봐', 3.2); return;
+  }
+  const kind = S.loot.churu > 0 ? 'churu' : S.loot.tuna > 0 ? 'tuna' : null;
+  if (kind) {
+    S.loot[kind]--; updateLoot(); sfx.pop();
+    romance.aff = Math.min(1, romance.aff + (kind === 'churu' ? 0.4 : 0.3));
+    nabi.heart.visible = true; nabi.heartT = 1.6;
+    caption(kind === 'churu' ? '나비: 할짝할짝… 츄르 최고냥 💗' : '나비: 냠냠… 참치 맛있다냥 💗', '', 2.2);
+  } else if (romance.greetCd <= 0) {
+    romance.greetCd = 6; romance.aff = Math.min(1, romance.aff + 0.08); sfx.meow(0.8, 0.4);
+    caption('나비가 눈을 천천히 깜빡였다 (고양이식 "좋아해")', '', 2.4);
+  } else caption('나비: …선물은 없냥? (편의점 츄르가 좋대)', '', 2.0);
+  if (romance.aff >= 1) setTimeout(() => caption('나비가 꼬리를 바짝 세우고 다가온다 💕 데이트 가능!', 'yellow', 2.6), 1200);
+}
+function poseCat(c, dt, T) {
+  c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.yaw;
+  c.phase += c.speed * dt * 11;
+  const sw = Math.sin(c.phase) * 0.6 * clamp(c.speed / 0.6, 0, 1);
+  const sitK = c.speed < 0.05 && c.mode !== 'fight' ? c.sit : 0;
+  c.sitV = damp(c.sitV || 0, sitK, 4, dt);
+  c.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3 ? sw : -sw) + (i > 1 ? -1.1 * c.sitV : 0); });
+  c.body.rotation.x = -0.45 * c.sitV; c.body.position.y = -0.04 * c.sitV;
+  const angry = c.mode === 'fight' || c.mode === 'guard';
+  c.tail.forEach((s, i) => {
+    s.rotation.x = angry ? -0.15 : (i === 0 ? -0.5 - 0.6 * c.sitV : 0.25) + Math.sin(T * 2 + i) * 0.08;
+    s.rotation.z = angry ? Math.sin(T * 18 + i) * 0.05 : Math.sin(T * 1.5 - i * 0.6) * 0.18;
+    if (i === 0) s.scale.set(angry ? 1.5 : 1, 1, angry ? 1.5 : 1); // 화나면 꼬리털 펑
+  });
+  c.body.scale.y = angry ? 1.12 + Math.sin(T * 20) * 0.01 : 1; // 등 부풀리기
+  c.head.rotation.x = c === nabi && c.mode === 'date' ? Math.sin(T * 1.3) * 0.1 : 0;
+}
+function updateCats(dt, T) {
+  romance.greetCd -= dt; romance.lostCd -= dt;
+  const dN = Math.hypot(S.x - nabi.x, S.z - nabi.z), dT = Math.hypot(S.x - tom.x, S.z - tom.z);
+  // 대장냥
+  const f = romance.fight;
+  if (tom.mode === 'idle') {
+    if ((tom.t -= dt) <= 0 || Math.hypot(tom.wx - tom.x, tom.wz - tom.z) < 0.1) { tom.wx = nabi.x + rr(-1.5, 3); tom.wz = clamp(nabi.z + rr(-1.4, 0.6), 5.4, 7.9); tom.t = rr(3, 6); }
+    catWalk(tom, tom.wx, tom.wz, 0.3, dt, 3);
+    if (!romance.beaten && dN < 2.6 && romance.lostCd <= 0 && !S.lying) { tom.mode = 'guard'; caption('대장냥이 앞을 막아선다… 으르렁', '', 1.8); sfx.hiss(0.5); }
+  } else if (tom.mode === 'guard') {
+    const gx = (S.x + nabi.x) / 2, gz = (S.z + nabi.z) / 2;
+    const L = catWalk(tom, gx, gz, 1.2, dt);
+    if (L < 0.5 || dT < 0.75) startFight();
+    if (dN > 4.5) tom.mode = 'idle';
+  } else if (tom.mode === 'fight' && f) {
+    f.t += dt; f.hitT -= dt; f.flash -= dt;
+    // 서로 마주보고 대치
+    faceTo(tom, S.x, S.z, dt);
+    const a = Math.atan2(-(tom.x - S.x), -(tom.z - S.z)); S.yaw += wrapA(a - S.yaw) * Math.min(1, dt * 6);
+    if (dT > 0.7) catWalk(tom, S.x, S.z, 0.6, dt); else tom.speed = 0;
+    f.power -= dt * 0.1;
+    if (f.hitT <= 0) { // 대장냥 반격
+      f.hitT = rr(0.8, 1.4); f.power -= 0.06; S.fightShake = 0.25; sfx.swat(); tom.body.position.z = -0.05;
+      if (rnd() < 0.4) caption(['대장냥: 냥!', '대장냥: 캬악!', '대장냥: 하악!'][Math.floor(rnd() * 3)], '', 0.8);
+    }
+    tom.body.position.z = damp(tom.body.position.z, 0, 8, dt);
+    if (rnd() < dt * 6) { tmpF.set((S.x + tom.x) / 2, 0.25, (S.z + tom.z) / 2); puff.emit(tmpF, 2); } // 털 날림
+    if (f.power >= 1) endFight(true); else if (f.power <= 0) endFight(false);
+  } else if (tom.mode === 'flee') {
+    tom.t += dt; catWalk(tom, -26, 4.4, 3.2, dt);
+    if (tom.t > 6) { tom.mode = 'sulk'; tom.x = -25; tom.z = 6.5; }
+  } else if (tom.mode === 'sulk') { tom.speed = 0; tom.yaw = Math.PI / 2; }
+  // 나비
+  if (nabi.mode === 'idle') {
+    if ((nabi.t -= dt) <= 0) { nabi.wx = nabi.home[0] + rr(-1, 1); nabi.wz = nabi.home[1] + rr(-0.6, 0.4); nabi.t = rr(5, 9); }
+    catWalk(nabi, nabi.wx, nabi.wz, 0.22, dt, 3);
+    if (dN < 2.5 && nabi.speed < 0.05) faceTo(nabi, S.x, S.z, dt);
+  } else if (nabi.mode === 'date') {
+    romance.dateT += dt;
+    const sx = S.x + Math.cos(S.yaw) * 0.38 - Math.sin(S.yaw) * 0.1, sz = S.z - Math.sin(S.yaw) * 0.38 - Math.cos(S.yaw) * 0.1; // 구공이 옆자리
+    const L = catWalk(nabi, sx, sz, Math.min(2.2, 0.4 + Math.hypot(sx - nabi.x, sz - nabi.z) * 2), dt);
+    if (L < 0.12) nabi.yaw += wrapA(S.yaw - nabi.yaw) * Math.min(1, dt * 4);
+    nabi.sit = S.lying ? 1.6 : 1;
+    if (S.lying && L < 0.6 && !romance.lieSaid) { romance.lieSaid = true; caption('나란히 누워서 햇볕 쬐기… 💕', 'yellow', 2.6); sfx.purr(3); }
+    if (romance.dateT > 50) {
+      nabi.mode = 'idle'; romance.dateT = -1; nabi.heart.visible = false; nabi.sit = 1;
+      caption('나비: 오늘 즐거웠다냥 💗 또 놀자!', 'yellow', 2.6); sfx.meow(0.8, 0.5); find('date');
+    }
+  }
+  if (nabi.heartT > 0) { nabi.heartT -= dt; if (nabi.heartT <= 0 && nabi.mode !== 'date') nabi.heart.visible = false; }
+  nabi.heart.position.y = 0.55 + Math.sin(T * 3) * 0.03;
+  // 서로·고양이와 겹치지 않게
+  for (const c of [tom, nabi]) {
+    if (c.mode === 'sulk') continue;
+    const d = Math.hypot(S.x - c.x, S.z - c.z), m = 0.3;
+    if (d < m && d > 1e-4) { c.x = S.x - (S.x - c.x) / d * m; c.z = S.z - (S.z - c.z) / d * m; }
+  }
+  poseCat(tom, dt, T); poseCat(nabi, dt, T);
+  // 호감도 표시
+  const showLove = dN < 3.5 || romance.dateT >= 0;
+  ui.love.style.display = showLove ? '' : 'none';
+  if (showLove) ui.love.textContent = romance.dateT >= 0 ? `💕 데이트 ${Math.max(0, Math.ceil(50 - romance.dateT))}초` : `💗 나비 호감 ${Math.round(romance.aff * 100)}%`;
+  ui.fight.style.display = f ? '' : 'none';
+  if (f) ui.fightBar.style.width = (clamp(f.power, 0, 1) * 100).toFixed(0) + '%';
+}
+
 /* ───────────── 탐험 도감 ───────────── */
 const SPOTS = [
   { id: 'sun', e: '☀️', n: '햇살 명당', h: '주차된 차 옆에서 눕기' },
@@ -1747,6 +1934,8 @@ const SPOTS = [
   { id: 'store', e: '🏪', n: '편의점 구경', h: '냥이네 편의점 자동문으로 들어가기' },
   { id: 'heist', e: '😼', n: '츄르 슬쩍', h: '츄르나 참치캔을 물고 무사히 빠져나오기' },
   { id: 'slip', e: '🍪', n: '알바생 꽈당', h: '쫓길 때 진열대 과자를 툭 떨어뜨려 미끄러뜨리기' },
+  { id: 'fight', e: '😾', n: '대장냥 이기기', h: '나비 곁을 지키는 대장냥과 냥냥펀치 대결' },
+  { id: 'date', e: '💕', n: '나비랑 데이트', h: '츄르·참치로 호감 100% 채우고 같이 산책' },
 ];
 
 /* ───────────── 상태 ───────────── */
@@ -1769,7 +1958,7 @@ const S = {
 
 /* ───────────── UI ───────────── */
 const ui = {
-  lids: $('lids'), warm: $('warm'), caption: $('caption'), toast: $('toast'), cold: $('cold'), coldBar: $('cold-bar'), rec: $('rec-time'), count: $('book-count'),
+  love: $('love'), fight: $('fightbox'), fightBar: $('fight-bar'), lids: $('lids'), warm: $('warm'), caption: $('caption'), toast: $('toast'), cold: $('cold'), coldBar: $('cold-bar'), rec: $('rec-time'), count: $('book-count'),
   sniff: $('btn-sniff'), swat: $('btn-swat'), throwBtn: $('btn-throw'),
   carry: $('carry'), carryN: $('carry-n'), loot: $('loot'), eat: $('eat'), eatText: $('eat-text'), sniffLabel: $('sniff-label'), lieLabel: $('lie-label'), stick: $('stick'), knob: $('knob'), hint: $('hint'),
 };
@@ -1833,7 +2022,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') meow();
   if (e.code === 'KeyL') toggleLie();
   if (e.code === 'KeyE') sniff();
-  if (e.code === 'KeyF' && !S.lying) swat(false);
+  if (e.code === 'KeyF' && romance.fight) fightHit();
+  else if (e.code === 'KeyF' && !S.lying) swat(false);
   if (e.code === 'KeyT' && !S.lying) throwSausage();
 });
 addEventListener('keyup', (e) => input.keys.delete(e.code));
@@ -1843,7 +2033,7 @@ $('btn-meow').addEventListener('click', () => meow());
 $('btn-lie').addEventListener('click', () => toggleLie());
 $('btn-sniff').addEventListener('click', () => sniff());
 $('btn-throw').addEventListener('click', () => { if (S.started && !S.paused && !S.lying) throwSausage(); });
-$('btn-swat').addEventListener('click', () => { if (S.started && !S.paused && !S.lying) swat(false); });
+$('btn-swat').addEventListener('click', () => { if (!S.started || S.paused) return; if (romance.fight) fightHit(); else if (!S.lying) swat(false); });
 $('btn-book').addEventListener('click', () => { renderBook(); $('book').classList.remove('hidden'); S.paused = true; });
 $('btn-book-close').addEventListener('click', () => { $('book').classList.add('hidden'); S.paused = false; });
 $('btn-continue').addEventListener('click', () => { $('done').classList.add('hidden'); S.paused = false; });
@@ -1902,6 +2092,7 @@ function sniffTarget() {
     if (Math.hypot(S.x - 19.65, S.z - 6.2) < 0.55) return 'tuna';
     if ((S.z < 6.3 && S.x < 20.6) || (S.z > 6.9 && S.z < 7.75)) return 'shelf';
   }
+  if (Math.hypot(S.x - nabi.x, S.z - nabi.z) < 1.1 && romance.dateT < 0 && !romance.fight) return 'nabi';
   if (S.mouseNear) return 'mouse';
   if (S.nearPigeon) return 'pigeon';
   if (rectDist(FLOWER, S.x, S.z) < 1.4) return 'flower';
@@ -1914,6 +2105,7 @@ function sniff() {
   if (!S.started || S.paused || S.sniffT >= 0 || S.lying) return;
   const t = sniffTarget(); if (!t) return;
   if (t === 'mouse') { pounce(); return; }
+  if (t === 'nabi') { nabiAct(); return; }
   S.sniffT = 0; S.sniffTarget = t; sfx.sniff();
   if (t === 'churu' || t === 'tuna') grabItem(t);
   else if (t === 'shelf') knockSnack();
@@ -2026,6 +2218,7 @@ function update(dt, T) {
 
   const busy = S.shakeT >= 0 || S.sniffT >= 0;
   if (S.lying) { S.lieTime += dt; if (S.lieTime > 0.8 && (Math.abs(fx) > 0.3 || Math.abs(tx) > 0.5)) S.lying = false; fx = 0; tx = 0; }
+  if (romance.fight) { fx = 0; tx = 0; }
   if (busy) { fx *= 0.15; }
 
   // 둘러보기
@@ -2103,12 +2296,15 @@ function update(dt, T) {
   updateDogs(dt, T);
   updateSausages(dt, T);
   updateStore(dt, T);
+  updateCats(dt, T);
   if (S.swatT >= 0) { S.swatT += dt; if (S.swatT > 0.5) S.swatT = -1; }
-  ui.swat.classList.toggle('hidden', !S.dogNear || S.swatT >= 0 || S.lying);
+  ui.swat.classList.toggle('hidden', romance.fight ? false : (!S.dogNear || S.swatT >= 0 || S.lying));
+  const swLabel = romance.fight ? '🐾 냥냥펀치' : '🐾 냥펀치'; if (ui.swat.textContent !== swLabel) ui.swat.textContent = swLabel;
 
   // 킁킁 버튼
   const st = sniffTarget();
-  const label = { churu: '츄르 물기', tuna: '참치캔 물기', shelf: '과자 툭!', mouse: '덮치기', pigeon: '인사', flower: '꽃냄새', clover: '풀 감상', snowman: '눈사람', car: '타이어' }[st] || '';
+  const nabiLabel = !romance.beaten ? '나비한테 가기' : romance.aff >= 1 ? '💕 데이트' : S.loot.churu ? '🎁 츄르 주기' : S.loot.tuna ? '🎁 참치 주기' : '인사';
+  const label = { nabi: nabiLabel, churu: '츄르 물기', tuna: '참치캔 물기', shelf: '과자 툭!', mouse: '덮치기', pigeon: '인사', flower: '꽃냄새', clover: '풀 감상', snowman: '눈사람', car: '타이어' }[st] || '';
   if (label !== S.lastNear) { S.lastNear = label; ui.sniff.classList.toggle('hidden', !st); ui.sniffLabel.textContent = label; }
   ui.lieLabel.textContent = S.lying ? '일어나기' : '눕기';
 
@@ -2140,6 +2336,8 @@ function pose(dt, T) {
   // 일어날 때 기지개: 앞으로 쭈욱 숙였다가 → 엉덩이 들고 → 원래대로
   if (S.stretchT >= 0) { const s = Math.sin(clamp(S.stretchT / 1.8, 0, 1) * Math.PI);
     pitch = lerp(pitch, -0.55, s); camY = lerp(camY, 0.12, s); camZ -= 0.08 * s; camRoll += Math.sin(S.stretchT * 3) * 0.04 * s; }
+  if (S.fightShake > 0) { S.fightShake -= dt; camRoll += (Math.random() - 0.5) * 0.12; pitch += (Math.random() - 0.5) * 0.06; camZ += 0.03; }
+  if (romance.fight) { pitch = lerp(pitch, -0.05, 0.6); camY += 0.04; } // 등 세우고 대치
   camHolder.position.set(0, camY, camZ);
   camera.rotation.set(pitch, 0, camRoll);
 
