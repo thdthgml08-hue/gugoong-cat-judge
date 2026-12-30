@@ -1250,11 +1250,17 @@ function updateDogs(dt, T) {
       else {
         const rad = 0.22 + 0.2 * d.s, tx = th.tx + Math.sin(d.eatAng) * rad, tz = th.tz + Math.cos(d.eatAng) * rad;
         const vx = tx - d.x, vz = tz - d.z, L = Math.hypot(vx, vz);
-        d.speed = damp(d.speed, L > 0.06 ? Math.min(d.maxSp, L * 2.5) : 0, 5, dt);
-        const face = L > 0.12 ? Math.atan2(-vx, -vz) : Math.atan2(-(th.tx - d.x), -(th.tz - d.z));
-        d.yaw += wrapA(face - d.yaw) * Math.min(1, dt * 6);
-        d.x += -Math.sin(d.yaw) * d.speed * dt; d.z += -Math.cos(d.yaw) * d.speed * dt;
-        d.munch = L < 0.18;
+        // 도착하면 자리 잡고(살짝 밀려도 그대로) 소시지만 바라보며 먹기 → 빙글빙글 도는 떨림 방지
+        if (d.settled ? L > 0.45 : L < 0.16) d.settled = !d.settled;
+        if (d.settled) {
+          d.speed = 0;
+          d.yaw += wrapA(Math.atan2(-(th.tx - d.x), -(th.tz - d.z)) - d.yaw) * Math.min(1, dt * 3);
+        } else {
+          d.speed = damp(d.speed, Math.min(d.maxSp, 0.3 + L * 2.5), 5, dt);
+          d.yaw += wrapA(Math.atan2(-vx, -vz) - d.yaw) * Math.min(1, dt * 6);
+          d.x += -Math.sin(d.yaw) * d.speed * dt; d.z += -Math.cos(d.yaw) * d.speed * dt;
+        }
+        d.munch = d.settled;
       }
     } else if (d.mode === 'hit') {
       d.t += dt; d.speed = 0; d.x += d.kx * dt; d.z += d.kz * dt; d.kx *= Math.exp(-4 * dt); d.kz *= Math.exp(-4 * dt);
@@ -1389,7 +1395,7 @@ function updateSausages(dt, T) {
       if (th.eatT <= 0) {
         scene.remove(th.m); S.thrown = null; ui.eat.classList.remove('on');
         if (dogs.some((d) => d.mode === 'eat')) caption('다 먹었다… 다시 쫓아온다!', '', 2.2);
-        dogs.forEach((d) => { if (d.mode === 'eat') { d.mode = 'follow'; d.angT = 0; } });
+        dogs.forEach((d) => { d.settled = false; if (d.mode === 'eat') { d.mode = 'follow'; d.angT = 0; } });
       }
     }
   }
