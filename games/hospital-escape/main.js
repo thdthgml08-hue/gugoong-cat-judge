@@ -62,7 +62,7 @@
   // ---------- 상태 ----------
   const store = { get: k => { try { return localStorage.getItem('simya-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('simya-' + k, v); } catch (e) {} } };
   const P = { x: 4, z: 3.6, eye: 1.62, yaw: 0, pitch: 0, vx: 0, vz: 0, bob: 0, crouch: false, light: true, batt: 1, stam: 1, tired: false, breathS: 1, breath: false, hide: null, sawHide: false };
-  let mode = 'menu', hard = false, keys = 0, items = [], time = 0, clock = 0, target = null, unlock = 0, ev = {}, sayT = 0, shake = 0, glitch = 0, dead = 0, wonT = 0, flash = 0, nextFlash = 14, black = 0, amb = 20, voice = 4, heart = 0, sens = +(store.get('sens') || 1), set = { vol: +(store.get('vol') || 1), vib: store.get('vib') !== '0', soft: store.get('soft') === '1', floor: Math.max(0, Math.min(3, +(store.get('floor') || 0) | 0)) }, saveT = 0, chairMove = 0;
+  let mode = 'menu', hard = false, keys = 0, items = [], time = 0, clock = 0, target = null, unlock = 0, ev = {}, sayT = 0, knockT = 6, cryT = 25, cryN = 0, shake = 0, glitch = 0, dead = 0, wonT = 0, flash = 0, nextFlash = 14, black = 0, amb = 20, voice = 4, heart = 0, sens = +(store.get('sens') || 1), set = { vol: +(store.get('vol') || 1), vib: store.get('vib') !== '0', soft: store.get('soft') === '1', floor: Math.max(0, Math.min(3, +(store.get('floor') || 0) | 0)) }, saveT = 0, chairMove = 0;
   const say = (t, s = 3.6) => { $('say').textContent = t; $('say').style.opacity = 1; sayT = s; };
   const buzz = p => { try { set.vib && navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
   const rnd = n => Math.random() * n;
@@ -88,7 +88,7 @@
   function restore(s) { begin(s.hard, s); }
   function begin(h, sv, st = set.floor, carry) {
     stage = sv ? sv.stage || 0 : st; full = sv ? !!sv.full : carry ? carry.full : st === 0; stare = stareCd = dizzy = 0; mirOn = false; mirUp = frost = 0; $('bMir').hidden = stage !== 3; W.setFloor(stage); lives = h ? 1 : sv ? sv.lives || LIVES : LIVES; W.setWake(stage, h ? 0 : lives === 1 ? 6 : LIVES - lives); $('lives').textContent = h ? '' : '기회 ' + lives; scene.fog.color.setHex(FL[stage].fog); $('floorT').textContent = FL[stage].short; set.floor = stage; store.set('floor', stage); floorUi();
-    hard = h; keys = 0; time = 0; clock = 0; bpT = sv && sv.woke ? 2 : 14; bpN = sv && sv.woke ? 6 : 0; unlock = 0; ev = {}; dead = wonT = 0; black = 0; flash = 0; glitch = .8; chairMove = 0; amb = 22; items.forEach(i => { scene.remove(i.m); W.acts.splice(W.acts.indexOf(i), 1); }); items = [];
+    hard = h; keys = 0; time = 0; clock = 0; bpT = sv && sv.woke ? 2 : 14; bpN = sv && sv.woke ? 6 : 0; unlock = 0; ev = {}; dead = wonT = 0; black = 0; flash = 0; glitch = .8; chairMove = 0; amb = 22; knockT = 6; cryT = 20 + rnd(14); cryN = rnd(2) | 0; items.forEach(i => { scene.remove(i.m); W.acts.splice(W.acts.indexOf(i), 1); }); items = [];
     Object.assign(P, { x: FL[stage].start[0], z: FL[stage].start[1], yaw: FL[stage].start[2], pitch: 0, vx: 0, vz: 0, crouch: false, light: true, batt: 1, stam: 1, tired: false, breathS: 1, breath: false, hide: null, eye: .5 });
     W.doors.forEach(d => { d.want = 0; d.open = 0; }); W.locks.forEach(l => l.visible = true); W.chairG.position.set(16.5, 0, 8.3); benchSecond(); ghost.unseal(); inv = { seal: 0, bell: 0, map: 0 }; clocks.forEach(c => scene.remove(c.m)); clocks = []; ghost.state = 'off'; ghost.root.visible = false; ghost.scream.visible = false; ghost.root.rotation.set(0, 0, 0); ghost.root.scale.setScalar(1); faceL.intensity = 0; faceL.position.set(0, -5, 0);
     // 열쇠: 위층쪽·가운데·아래쪽에서 하나씩
@@ -221,7 +221,7 @@
     const sp = P.hide ? 0 : run ? 3.9 : P.crouch ? 1.05 : 2.0, c = Math.cos(P.yaw), s = Math.sin(P.yaw), k = Math.min(1, dt * 9); P.vx += ((mx * c + mz * s) * sp - P.vx) * k; P.vz += ((mz * c - mx * s) * sp - P.vz) * k;
     if (!P.hide) { const ox = P.x, oz = P.z; P.x += P.vx * dt; P.z += P.vz * dt; W.collide(P, .25); const mv = Math.hypot(P.x - ox, P.z - oz), b = Math.floor(P.bob); P.bob += mv / (run ? 1.05 : .78); if (Math.floor(P.bob) !== b) { SND.step(run ? .5 : P.crouch ? .05 : .22); if (!P.crouch) hearAll(P.x, P.z, run ? (hard ? 12 : 9.5) : (hard ? 3.6 : 2.4)); } }
     // 멀리서 들리는 심장 모니터 소리: 기회가 줄수록 느려진다
-    bpT -= dt; if (bpT < 0) { if (bpN <= 0) bpN = 5; bpN--; SND.beep(ghost.state === 'chase' ? .012 : [.022, .03, .038, .05][stage], .94); bpT = bpN ? hard ? 1.3 : 1 + (LIVES - lives) * .24 : 24 + rnd(16); }
+    bpT -= dt; if (bpT < 0) { if (bpN <= 0) bpN = 5; bpN--; SND.beep(ghost.state === 'chase' ? .02 : [.035, .045, .06, .08][stage], .94); bpT = bpN ? hard ? 1.3 : 1 + (LIVES - lives) * .24 : 24 + rnd(16); }
     if (stage > 1 && !ev.fam && keys > 0 && clock - clock0 > 40 && ghost.state !== 'chase' && !P.hide) { ev.fam = 1; SND.whisper({ x: P.x + Math.sin(P.yaw) * 1.5, z: P.z + Math.cos(P.yaw) * 1.5 }); say(stage === 2 ? '“…제발… 일어나…”  누가 우는 것 같다.' : '“…손이 따뜻해요. 분명히 듣고 있을 거예요…”', 5); }
     // 숨 참기
     const wb = P.hide && (holdBreath || K.Space); if (wb && P.breathS > 0 && !P.gasp) { P.breath = true; P.breathS -= dt / (hard ? 7 : 11); if (P.breathS <= 0) { P.gasp = true; SND.breath(.6); } } else { P.breath = false; P.breathS = Math.min(1, P.breathS + dt / 5); if (P.breathS > .4) P.gasp = false; }
@@ -240,6 +240,10 @@
     if (r !== 'c' && r !== '.') ev['r' + r] = 1;
     if (!ev.d3 && r === 'D') { ev.d3 = 1; SND.whisper({ x: P.x - .6, z: P.z + .4 }); setTimeout(() => say(FL[stage].d), 900); }
     if (!ev.mo && r === 'P') { ev.mo = 1; setTimeout(() => SND.door({ x: 29, z: 23 }, true), 1600); }
+    // 창문 옆을 지나가면 밖에서 탁탁. 가끔 멀리서 우는 소리와 고양이
+    { const calm = ghost.state !== 'chase' || ghost.sealed > 0; knockT -= dt; cryT -= dt;
+      if (knockT < 0 && calm && !P.hide) { const r = roomOf(P.x, P.z), v = W.windows.find(q => q.r === r && Math.hypot(q.x - P.x, q.z - P.z) < 3); if (v) { knockT = 38 + rnd(30); SND.knock(v); if (!ev.knock) { ev.knock = 1; setTimeout(() => mode === 'play' && say(['누가 창문을 두드렸다. …여긴 3층인데.', '누가 창문을 두드렸다. …여긴 2층인데.', '누가 창문을 두드렸다. 밖에는 아무도 없다.', '누가 창문을 두드렸다. …여긴 지하인데.'][stage], 4), 1500); } } }
+      if (cryT < 0 && calm) { cryT = 32 + rnd(26); const a = rnd(6.3), l = 5 + rnd(3), p = { x: Math.max(1, Math.min(W.W - 1, P.x + Math.cos(a) * l)), z: Math.max(1, Math.min(W.D - 1, P.z + Math.sin(a) * l)) }; amb = Math.max(amb, 8); cryN++ % 2 ? SND.sob(p) : SND.meow(p, rnd(1) < .4); } }
     amb -= dt; if (amb < 0) { amb = 14 + rnd(22); const a = rnd(6.3), p = { x: P.x + Math.cos(a) * 5, z: P.z + Math.sin(a) * 5 }; [() => SND.door(p, true), () => SND.whisper(p), () => SND.door(p), () => SND.ghostStep(p, true)][rnd(4) | 0](); }
     // 귀신
     clocksTick(dt);
