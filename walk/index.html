@@ -384,7 +384,7 @@ const sun = new THREE.DirectionalLight(0xfff1dc, 3.0);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 const sc = sun.shadow.camera; sc.left = -9; sc.right = 9; sc.top = 9; sc.bottom = -9; sc.near = 1; sc.far = 80;
-sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.015;
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.035;
 scene.add(sun, sun.target);
 
 /* ───────────── 월드 ───────────── */
@@ -1383,8 +1383,8 @@ const store = { doorOpen: 0, wasNear: false, doors: [], labels: [] };
 {
   const wallM = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.85 });
   const bandM = new THREE.MeshStandardMaterial({ color: 0xf08a24, roughness: 0.6 });
-  const navyM = new THREE.MeshStandardMaterial({ color: 0x1f2f5a, roughness: 0.6 });
-  const glassM = new THREE.MeshPhysicalMaterial({ color: 0xcfe4f0, roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false });
+  const navyM = new THREE.MeshStandardMaterial({ color: 0x34477a, roughness: 0.75 });
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0xa9cfe2, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.42, depthWrite: false });
   const metalM = new THREE.MeshStandardMaterial({ color: 0xd9dcdf, roughness: 0.5, metalness: 0.3 });
   const { x0, x1, z0, z1, doorX } = STORE, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W2 = x1 - x0, D2 = z1 - z0;
   // 바닥 타일
@@ -1398,9 +1398,16 @@ const store = { doorOpen: 0, wasNear: false, doors: [], labels: [] };
   // 앞면: 아래 띠 + 유리 + 위 띠, 가운데 자동문
   const segs = [[x0, doorX - 0.5], [doorX + 0.5, x1]];
   for (const [a, b] of segs) {
-    box(b - a, 0.35, 0.12, navyM, (a + b) / 2, 0.175, z0 + 0.06, { collide: true });
+    const kick = box(b - a, 0.35, 0.12, navyM, (a + b) / 2, 0.175, z0 + 0.06, { collide: true, cast: false }); kick.receiveShadow = false;
     box(b - a, 2.05, 0.04, glassM, (a + b) / 2, 1.375, z0 + 0.06, { cast: false });
+    // 유리창 틀: 위·아래 가로대 + 세로 기둥
+    box(b - a, 0.05, 0.08, metalM, (a + b) / 2, 0.375, z0 + 0.06, { cast: false });
+    box(b - a, 0.05, 0.08, metalM, (a + b) / 2, 2.4, z0 + 0.06, { cast: false });
+    const n = Math.max(1, Math.round((b - a) / 1.0));
+    for (let i = 0; i <= n; i++) box(0.06, 2.05, 0.08, metalM, a + (b - a) * i / n, 1.375, z0 + 0.06, { cast: false });
   }
+  // 가게 앞 보도블록 (풀밭 대신)
+  plane(W2 + 0.6, 0.5, new THREE.MeshStandardMaterial({ color: 0xc9c6c0, roughness: 0.9 }), cx, z0 - 0.15, 0.006);
   box(W2, 0.6, 0.14, bandM, cx, 2.7, z0 + 0.06);
   for (const s of [-1, 1]) {
     const d = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.3, 0.03), glassM); d.position.set(doorX + s * 0.25, 1.15, z0 + 0.02); scene.add(d);
