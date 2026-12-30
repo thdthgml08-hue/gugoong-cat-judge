@@ -1258,6 +1258,11 @@ function updateDogs(dt, T) {
       if (ed < m && ed > 1e-4) { const p = (m - ed) / 2; d.x += ex / ed * p; d.z += ez / ed * p; e.x -= ex / ed * p; e.z -= ez / ed * p; }
     }
     pushOut(d, r);
+    // 강아지는 편의점 안에 못 들어감: 문 앞에서 기다리기
+    if (d.x > STORE.x0 - r && d.x < STORE.x1 + r && d.z > STORE.z0 - r - 0.05) {
+      d.z = STORE.z0 - r - 0.05;
+      if (!S.dogWaitSaid && inStore(S.x, S.z)) { S.dogWaitSaid = true; caption('강아지들은 문 앞에서 기다린다 (출입금지 🐶)', '', 2.2); }
+    }
 
     // 자세
     d.g.position.set(d.x, 0, d.z); d.g.rotation.y = d.yaw;
