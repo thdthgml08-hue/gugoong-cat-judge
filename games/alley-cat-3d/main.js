@@ -308,7 +308,7 @@ function seek(id) { target = id; track(true); clearWay(); $('seek').textContent 
 function ui(m) {
   if (m !== 'walk') { $('door').hidden = $('shh').hidden = $('chat').hidden = true; BOT.talking = BOT.near = false; }
   mode = m; $('walk').hidden = m !== 'walk'; $('menu').hidden = $('cover').hidden = m !== 'menu' && m !== 'end'; $('play').hidden = $('hud').hidden = m !== 'meet';
-  if (m !== 'walk') dropKeys();
+  $('shot').hidden = m !== 'end'; $('cover').classList.toggle('photo', m === 'end'); if (m !== 'walk') dropKeys();
 }
 function goWalk(t, id = target) { ui('walk'); seek(id); who = null; S = null; grace = now + 1.5; meowAt = now + 1.8; line(t); }
 
@@ -391,6 +391,8 @@ function end(k) {
   if (fresh) { found[c.id].push(k); try { localStorage.setItem(KEY[c.id], JSON.stringify(found[c.id])); } catch (e) {} }
   c.pose('end_' + k); S = null; ui('end'); $('damp').style.opacity = k === 'soaked' ? 1 : 0;
   $('cTitle').textContent = E[0]; $('cText').textContent = E[1]; $('cSub').textContent = E[2] + (fresh ? ' · 새 엔딩 발견!' : '');
+  try { snap(c.id, k, $('photo')); $('photo').setAttribute('aria-label', E[0] + ' 추억 사진'); } catch (e) { $('shot').hidden = true; }
+  $('photo').style.animation = 'none'; void $('photo').offsetWidth; $('photo').style.animation = ''; $('shot').style.paddingBottom = $('cover').offsetHeight - 30 + 'px';
   $('start').textContent = '다시 골목 걷기'; showMenu(); $('start').focus({ preventScroll: true });
   if (k === 'hiss' && c.id !== 'mist') play('meow', .6); else if (['lap', 'hidden', 'butler', 'pal', 'sock', 'queen', 'maid', 'friend', 'pocket', 'follow'].includes(k)) play('purr', .7);
 }

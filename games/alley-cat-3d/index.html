@@ -23,7 +23,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffd99c;outline-offset:2p
 button.main{background:var(--cheese);color:#2a1606;border-color:#a65c17;font-weight:700}
 .app{height:100%;display:flex;flex-direction:column;background:var(--wall)}
 .stage{position:relative;flex:1 1 0;min-height:180px;overflow:hidden;background:#141a2c;touch-action:none;-webkit-user-select:none;user-select:none}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .red{position:absolute;inset:0;background:#b51a08;opacity:0;pointer-events:none}
 .damp{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .6s;background:radial-gradient(ellipse at 50% 45%,#0000 45%,#3f74b8b0 100%)}
 .hud{position:absolute;inset:0 0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 26px;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:14px;background:linear-gradient(#17161fe0,#17161f00);pointer-events:none}
@@ -50,6 +50,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #chat{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);max-width:420px;margin:0 auto;padding:16px;border-radius:14px;background:#fff3df;color:#2b211d;pointer-events:auto}
 #chat p{margin:6px 0 14px;font-size:17px}
 #chat button{width:100%}
+.shot{position:absolute;inset:0;background:#1b1412f2;display:flex;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 0}
+.shot canvas{display:block;max-width:100%;max-height:100%;border:8px solid #fff3df;border-bottom-width:22px;border-radius:4px;box-shadow:0 8px 26px #000a;transform:rotate(-1.2deg);animation:snap .45s ease-out}
+.shot+.black+.hud+.claw+.pop+.cover.photo{background:linear-gradient(#2b211d00,#2b211d 44px);padding-top:44px}
+@media(max-height:480px) and (orientation:landscape){.shot{left:56%;padding:10px 14px 10px 0!important}.cover.photo{right:44%;background:#2b211d!important;top:0;padding-top:16px!important}.cover.photo h1{font-size:28px}}
+@keyframes snap{0%{opacity:0;transform:rotate(3deg) scale(1.12)}}
 .black{position:absolute;inset:0;background:#0d0a0c;opacity:0;pointer-events:none;transition:opacity .25s}
 .black.on{opacity:1}
 #line{position:absolute;left:16px;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));text-align:center;font-size:17px;text-shadow:0 1px 0 #000,0 0 10px #000,0 0 4px #000;transition:opacity .5s}
@@ -83,7 +88,7 @@ dialog button{width:100%;margin-top:16px}
 footer{font-size:13px;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
 footer a{color:inherit;padding:4px 0}
 @media(max-height:620px){#say{font-size:15px}button{min-height:44px}.panel{gap:7px;padding-top:8px}}
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+@media(prefers-reduced-motion:reduce){.shot canvas{animation:none}.bar i{transition:none}}
 </style>
 </head>
 <body>
@@ -102,6 +107,7 @@ footer a{color:inherit;padding:4px 0}
       <div id="stick" hidden><i></i></div>
       <button id="run" type="button" aria-pressed="false">뛰기</button>
     </div>
+    <div class="shot" id="shot" hidden><canvas id="photo" role="img"></canvas></div>
     <div class="black" id="black"></div>
     <div class="hud" id="hud" hidden>
       <div>호감도 <b id="aNum">0</b><div class="bar"><i id="aBar"></i></div></div>
@@ -139,6 +145,7 @@ footer a{color:inherit;padding:4px 0}
 <script src="world.js"></script>
 <script src="rooms.js"></script>
 <script src="bot.js"></script>
+<script src="scenes.js"></script>
 <script src="main.js"></script>
 </body>
 </html>
