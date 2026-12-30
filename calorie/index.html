@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>칼로리 계산기</title>
-<meta name="claude:search" content="휴대폰에서 눌러서 쓰는 칼로리 계산기. 먹은 음식 버튼을 누르면 오늘 칼로리가 둥근 게이지에 쌓이고, 목표보다 많이 먹으면 걷기·자전거·달리기를 몇 분 하면 되는지 막대로 알려준다. 음식을 직접 추가하고 몸무게와 목표를 바꿀 수 있다. 식단 기록, 다이어트 앱.">
+<meta name="claude:search" content="휴대폰에서 눌러서 쓰는 칼로리 계산기. 먹은 음식 버튼을 누르면 오늘 칼로리가 둥근 게이지에 쌓이고, 목표보다 많이 먹으면 걷기·자전거·달리기를 몇 분 하면 되는지 막대로 알려준다. 음식 사진을 올리면 무슨 음식인지와 대략적인 칼로리를 찾아준다. 음식을 직접 추가하고 몸무게와 목표를 바꿀 수 있다. 식단 기록, 다이어트 앱.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -51,6 +51,13 @@ input{font:16px "Gowun Dodum",sans-serif;height:48px;border:2px solid var(--line
 .bar em{font-style:normal;text-align:right}
 .note{font-size:13px;color:var(--soft);margin-top:10px}
 .reset{background:none;border:0;color:var(--soft);text-decoration:underline;font:14px "Gowun Dodum",sans-serif;cursor:pointer;min-height:44px}
+.pick{display:flex;align-items:center;justify-content:center;min-height:64px;border:2px dashed var(--main);border-radius:16px;color:var(--main);font:20px Jua,sans-serif;cursor:pointer;text-align:center;padding:10px}
+#photo{position:absolute;opacity:0;width:1px;height:1px}
+.pick:has(+#photo:focus-visible){outline:3px solid var(--main);outline-offset:2px}
+#preview{display:block;max-width:100%;max-height:260px;margin:12px auto 0;border-radius:12px}
+#preview[hidden],[hidden]{display:none!important}
+#aiList{margin:12px 0}
+.plus{width:44px;height:44px;border:0;border-radius:12px;background:var(--main);color:#fff;font-size:22px;cursor:pointer}
 @media (prefers-reduced-motion:no-preference){.ring circle{transition:stroke-dashoffset .5s}.bar i{transition:width .4s}}
 </style>
 </head>
@@ -67,6 +74,18 @@ input{font:16px "Gowun Dodum",sans-serif;height:48px;border:2px solid var(--line
 </div></header>
 
 <main class="band">
+  <section id="photoSec" hidden>
+    <h2>사진으로 찾기</h2>
+    <div class="move">
+      <label class="pick" for="photo">음식 사진 찍기 / 고르기</label>
+      <input id="photo" type="file" accept="image/*">
+      <img id="preview" alt="고른 음식 사진" hidden>
+      <p id="aiMsg" class="note">사진을 올리면 Claude가 무슨 음식인지, 대략 몇 kcal인지 알려줘.</p>
+      <ul class="list" id="aiList" hidden></ul>
+      <button class="add" id="aiAll" type="button" hidden>모두 오늘 기록에 넣기</button>
+    </div>
+  </section>
+
   <section>
     <h2>먹은 음식 누르기</h2>
     <div class="foods" id="foods"></div>
@@ -173,8 +192,81 @@ $('newFood').addEventListener('submit', e => {
   s.extra.push([n, k]); $('fname').value = ''; $('fkcal').value = ''; save(); draw();
 });
 
+// ---------- 사진 분석 ----------
+let found = [];
+
+function shrink(file){
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const r = Math.min(1, 1024 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? ok(b) : fail(), 'image/jpeg', 0.85);
+    };
+    img.onerror = fail;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function drawFound(){
+  $('aiList').hidden = !found.length;
+  $('aiAll').hidden = !found.length;
+  $('aiList').innerHTML = found.map((f,i)=>
+    `<li><b>${esc(f[0])}</b><span class="k">${f[1]} kcal</span><button class="plus" type="button" data-a="${i}" aria-label="${esc(f[0])} 넣기">+</button></li>`).join('');
+}
+
+async function startPhoto(){
+  const sample = await window.claude?.use?.('sample');
+  if (!sample) return;
+  try { const lim = await sample.limits(); if (!lim.images) return; } catch(e) { return; }
+  $('photoSec').hidden = false;
+
+  $('photo').addEventListener('change', async e => {
+    const file = e.target.files[0]; if (!file) return;
+    $('preview').src = URL.createObjectURL(file); $('preview').hidden = false;
+    found = []; drawFound();
+    $('aiMsg').textContent = '사진 보는 중이야… 잠깐만 🔍';
+    try {
+      const blob = await shrink(file);
+      const ans = await sample.json(
+        '이 사진에 있는 음식을 찾아서 각각 대략적인 칼로리를 알려줘. ' +
+        '사진에 보이는 양을 기준으로 추정해. 음식 이름은 짧은 한국어로, 양도 함께 적어 (예: "김치찌개 1그릇"). ' +
+        '음식이 없으면 items를 빈 배열로 해. ' +
+        '이 JSON 형식으로만 답해: {"items":[{"name":"음식 이름","kcal":숫자}],"note":"한 줄 설명"}',
+        {images:[blob]}
+      );
+      const items = Array.isArray(ans?.items) ? ans.items : [];
+      found = items
+        .map(it => [String(it.name || '').slice(0, 30), Math.round(Number(it.kcal))])
+        .filter(f => f[0] && f[1] > 0 && f[1] < 5000);
+      drawFound();
+      $('aiMsg').textContent = found.length
+        ? '이렇게 보여! 대략적인 값이니까 참고만 해줘. ' + String(ans?.note || '').slice(0, 120)
+        : '음식을 못 찾았어 😢 좀 더 가까이서 찍어볼래?';
+    } catch(err) {
+      $('aiMsg').textContent = err?.code === 'rate_limited'
+        ? '지금 너무 많이 물어봤대. 조금 있다가 다시 해줘.'
+        : '분석이 안 됐어. 다시 한 번 해볼래?';
+    }
+    e.target.value = '';
+  });
+
+  $('aiList').addEventListener('click', e => {
+    const b = e.target.closest('.plus'); if (!b) return;
+    s.eaten.push(found[b.dataset.a]); found.splice(b.dataset.a, 1);
+    save(); draw(); drawFound();
+  });
+  $('aiAll').addEventListener('click', () => {
+    s.eaten.push(...found); found = []; save(); draw(); drawFound();
+    $('aiMsg').textContent = '오늘 기록에 넣었어! 👍';
+  });
+}
+
 window.claude?.hot?.snapshot?.(() => s);
 draw();
+startPhoto();
 }
 </script>
 </body>
