@@ -9,9 +9,9 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const KEY = { cheese: 'alleycat.ends', tux: 'alleycat.ends.tux', button: 'alleycat.ends.button', mist: 'alleycat.ends.mist', kkami: 'alleycat.ends.kkami' }, found = {};
 let sound = true;
 for (const c in CATS) { try { found[c] = JSON.parse(localStorage.getItem(KEY[c]) || '[]').filter(k => CATS[c].ends[k]); } catch (e) { found[c] = []; } }
-try { sound = localStorage.getItem('alleycat.snd') !== '0'; } catch (e) {}
+try { sound = localStorage.getItem('alleycat.snd') !== '0'; BOT.on = localStorage.getItem('alleycat.bot') !== '0'; } catch (e) {}
 const total = () => { const n = f => Object.keys(CATS).reduce((s, c) => s + f(c), 0); return `엔딩 ${n(c => found[c].length)}/${n(c => Object.keys(CATS[c].ends).length)}`; };
-function showMenu() { $('found').textContent = total(); $('snd').textContent = sound ? '소리 켬' : '소리 끔'; }
+function showMenu() { $('found').textContent = total(); $('snd').textContent = sound ? '소리 켬' : '소리 끔'; $('botOn').textContent = BOT.on ? '방해꾼 켬' : '방해꾼 끔'; }
 
 /* ---------- 소리: 가까울수록 크게, 고양이가 있는 쪽에서 ---------- */
 let ac = null; const buf = {}, playing = new Set();
@@ -278,6 +278,7 @@ function place(id, minD = 6) {
 const IDS = Object.keys(CATS), nextOf = id => IDS[(IDS.indexOf(id) + 1) % IDS.length];
 let target = IDS.reduce((a, b) => found[b].length < found[a].length ? b : a), trailOf = [];
 function track(force) {
+  if (BOT.fake) { if (!force) return; BOT.fake = 0; }     // 가짜 발자국이 찍혀 있는 동안
   const at = cellOf(me.x) + ',' + cellOf(me.z); if (!force && trailOf.includes(at)) return;
   const c = cats[target], d = walkMap(cellOf(me.x), cellOf(me.z)); trailOf = []; let k = c.spot.join(); while (k) { trailOf.unshift(k); k = d[k].from; }
   world.trail(trailOf, CATS[target].seek[2]);
@@ -288,7 +289,7 @@ function clearWay() {
 }
 function seek(id) { target = id; track(true); clearWay(); $('seek').textContent = `${CATS[id].seek[0]} 찾는 중 · ${CATS[id].seek[1]} 발자국`; }
 function ui(m) {
-  if (m !== 'walk') $('door').hidden = true;
+  if (m !== 'walk') { $('door').hidden = $('shh').hidden = $('chat').hidden = true; BOT.talking = BOT.near = false; }
   mode = m; $('walk').hidden = m !== 'walk'; $('menu').hidden = $('cover').hidden = m !== 'menu' && m !== 'end'; $('play').hidden = $('hud').hidden = m !== 'meet';
   if (m !== 'walk') dropKeys();
 }
@@ -305,7 +306,7 @@ function doors() {
   const i = trailOf.indexOf(cellOf(me.x) + ',' + cellOf(me.z)); if (!R && i >= 0 && trailOf[i + 1] === g.col + ',' + OUT) line(`발자국이 ${g.name} 안으로 이어진다.`);
 }
 function pass() {
-  if (!gate || passing || mode !== 'walk') return; const r = gate, out = !!roomAt(me.x, me.z); passing = true; dropKeys(); $('door').hidden = true; $('black').classList.add('on');
+  if (!gate || passing || BOT.talking || mode !== 'walk') return; const r = gate, out = !!roomAt(me.x, me.z); passing = true; dropKeys(); $('door').hidden = true; $('black').classList.add('on');
   setTimeout(() => {
     const [x, z] = out ? doorOut(r) : doorIn(r);
     if (out) { me.x = x - r.dir[0] * .95; me.z = z - r.dir[1] * .95; me.yaw = Math.atan2(r.dir[0], r.dir[1]); } else { me.x = x; me.z = z + .95; me.yaw = Math.PI + .5; }
@@ -313,7 +314,8 @@ function pass() {
     $('black').classList.remove('on'); line(out ? '다시 골목이다.' : r.say);
   }, 280);
 }
-$('door').onclick = pass;
+$('door').onclick = pass; $('shh').onclick = () => BOT.hush(); $('chatX').onclick = () => BOT.bye();
+$('botOn').onclick = () => { BOT.on = !BOT.on; if (!BOT.on) BOT.quit(); try { localStorage.setItem('alleycat.bot', BOT.on ? '1' : '0'); } catch (e) {} showMenu(); };
 
 /* ---------- 마주침 ---------- */
 function meet(id, resume) {
@@ -384,7 +386,7 @@ $('start').onclick = () => {
 /* ---------- 수첩 ---------- */
 function openGuide() {
   const ids = Object.keys(CATS).sort((a, b) => (who && who.id === b ? 1 : 0) - (who && who.id === a ? 1 : 0));
-  $('gBody').innerHTML = `<p>${total()}. 열두 번 안에 호감도 100을 채우면 완전 승리. 시간 안에 못 고르면 가만히 있는 걸로 친다.</p>` + ids.map(id => { const D = CATS[id]; return `<section><h3>${D.name} ${D.star}</h3><p>${D.about}</p><table><tbody>${Object.values(D.moves).filter(m => m.sign).map(m => `<tr><td>${m.sign}</td><td>${D.acts[m.ok]}</td></tr>`).join('')}</tbody></table><ul>${D.tips.map(t => `<li>${t}</li>`).join('')}</ul><div class="ends">${Object.entries(D.ends).map(([k, e]) => found[id].includes(k) ? `<span class="got">${e[0]}</span>` : '<span>아직 못 본 엔딩</span>').join('')}</div></section>`; }).join('');
+  $('gBody').innerHTML = `<p>${total()}. 열두 번 안에 호감도 100을 채우면 완전 승리. 시간 안에 못 고르면 가만히 있는 걸로 친다.</p>` + '<p>방해꾼 척척봇은 네모난 가짜 발자국을 찍고 수다를 건다. 가까이 왔을 때 쉿! 하면 잠든다. 뛰면 따돌릴 수 있다. 세 번 재우면 무슨 일이 생긴다.</p>' + ids.map(id => { const D = CATS[id]; return `<section><h3>${D.name} ${D.star}</h3><p>${D.about}</p><table><tbody>${Object.values(D.moves).filter(m => m.sign).map(m => `<tr><td>${m.sign}</td><td>${D.acts[m.ok]}</td></tr>`).join('')}</tbody></table><ul>${D.tips.map(t => `<li>${t}</li>`).join('')}</ul><div class="ends">${Object.entries(D.ends).map(([k, e]) => found[id].includes(k) ? `<span class="got">${e[0]}</span>` : '<span>아직 못 본 엔딩</span>').join('')}</div></section>`; }).join('');
   dropKeys(); $('guide').showModal(); $('guide').scrollTop = 0;
 }
 $('seek').onclick = () => { seek(nextOf(target)); line(CATS[target].seek[3]); };
@@ -394,12 +396,12 @@ $('snd').onclick = () => { sound = !sound; wake(); if (!sound) hush(); try { loc
 /* ---------- 조작 ---------- */
 const keys = {}, touch = { move: null, look: null, mx: 0, my: 0 };
 function dropKeys() { for (const k in keys) keys[k] = false; touch.move = touch.look = null; touch.mx = touch.my = 0; $('stick').hidden = true; }
-addEventListener('keydown', e => { if (mode === 'walk' && !$('guide').open) { keys[e.code] = true; if (e.code === 'KeyF' && !e.repeat) pass(); if (/Arrow|Space/.test(e.code) && e.target.tagName !== 'BUTTON') e.preventDefault(); } });
+addEventListener('keydown', e => { if (mode === 'walk' && !$('guide').open) { keys[e.code] = true; if (e.code === 'KeyF' && !e.repeat) pass(); if (e.code === 'KeyG' && !e.repeat) BOT.hush(); if (/Arrow|Space/.test(e.code) && e.target.tagName !== 'BUTTON') e.preventDefault(); } });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', dropKeys);
 $('run').onclick = () => { runOn = !runOn; $('run').setAttribute('aria-pressed', runOn); };
 const pad = $('cv');
 pad.addEventListener('pointerdown', e => {
-  if (mode !== 'walk') return; const r = pad.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (mode !== 'walk' || BOT.talking) return; const r = pad.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   try { pad.setPointerCapture(e.pointerId); } catch (_) {}
   if (e.pointerType !== 'mouse' && x < r.width / 2 && !touch.move) { touch.move = { id: e.pointerId, x: e.clientX, y: e.clientY }; const s = $('stick'); s.hidden = false; s.style.left = x + 'px'; s.style.top = y + 'px'; s.firstChild.style.transform = ''; }
   else if (!touch.look) touch.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -458,7 +460,7 @@ const eul = new THREE.Euler(0, 0, 0, 'YXZ'), look = new THREE.Matrix4(), up = ne
 function frame(ms) {
   requestAnimationFrame(frame);
   now = ms / 1000; const dt = Math.min(.1, now - before); before = now; const open = $('guide').open;
-  if (mode === 'walk' && !open && !passing) walk(dt);
+  if (mode === 'walk' && !open && !passing && !BOT.talking) { walk(dt); if (mode === 'walk') BOT.step(dt); } BOT.draw();
   if (live && !open) { left -= dt; $('time').style.transform = `scaleX(${Math.max(0, left / limit())})`; if (left <= 0) act(CATS[who.id].idle, true); }
   const close = who && (mode === 'meet' || mode === 'end');
   if (close) {                                             // 쪼그려 앉아 눈높이를 맞춘다
@@ -485,7 +487,7 @@ Promise.all([...Object.keys(SRC).map(k => pic(SRC[k]).then(i => [k, i])), docume
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.35;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, 1, .05, 200); camP = new THREE.Vector3(me.x, EYE, me.z); camQ = new THREE.Quaternion(); camera.position.copy(camP);
   world = buildWorld(scene, im); for (const id in CATS) cats[id] = new Cat(id);
-  place('cheese', 5); place('tux', 7); place('button', 5); place('mist', 5); place('kkami', 5);
+  BOT.build(); place('cheese', 5); place('tux', 7); place('button', 5); place('mist', 5); place('kkami', 5);
   // 페이지가 새 버전으로 바뀌어도 하던 데서 이어 한다
   const hot = window.claude && window.claude.hot;
   if (hot) { hot.snapshot(() => ({ me, mode, S, id: who && who.id })); hot.ready(d => { if (!d || !d.me || d.mode === 'menu') return; Object.assign(me, d.me); if (d.mode === 'meet' && d.S && CATS[d.id]) { cats[d.id].move([cellOf(me.x), cellOf(me.z)]); me.x += .9; meet(d.id, d.S); } else goWalk('다시 골목이다.'); }); }

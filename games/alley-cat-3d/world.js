@@ -180,8 +180,9 @@ function buildWorld(scene, im) {
 
   // 고양이 발자국
   const pawT = tex(paint(64, 64, g => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(32, 42, 13, 11, 0, 0, 7); g.fill(); for (const [a, b] of [[14, 27], [25, 15], [39, 15], [50, 27]]) { g.beginPath(); g.ellipse(a, b, 5.5, 7.5, 0, 0, 7); g.fill(); } }));
+  const botT = tex(paint(64, 64, g => { g.fillStyle = '#fff'; g.fillRect(14, 30, 36, 24); for (const a of [14, 28, 42]) g.fillRect(a, 12, 8, 13); }));   // 척척봇의 네모 발자국
   let paws = null;
-  const trail = (path, color) => {
+  const trail = (path, color, fake) => {
     if (paws) { scene.remove(paws); paws.geometry.dispose(); paws.material.dispose(); paws.dispose(); }
     const cell = k => k.split(',').map(v => mid(+v)), legs = [], list = [];
     for (let i = 0; i < path.length - 1; i++) {
@@ -191,7 +192,7 @@ function buildWorld(scene, im) {
     }
     for (const [a, b, N] of legs) for (let s = 0; s < N; s++) { const t = s / N, yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), o = (s % 2 ? .09 : -.09); list.push([a[0] + (b[0] - a[0]) * t + Math.cos(yaw) * o, a[1] + (b[1] - a[1]) * t - Math.sin(yaw) * o, yaw]); }
     const g = new THREE.PlaneGeometry(.17, .17); g.rotateX(-Math.PI / 2);
-    const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ map: pawT, transparent: true, depthWrite: false, opacity: .8, color }), Math.max(1, list.length)), o = new THREE.Object3D();
+    const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ map: fake ? botT : pawT, transparent: true, depthWrite: false, opacity: .8, color }), Math.max(1, list.length)), o = new THREE.Object3D();
     list.forEach(([x, z, r], i) => { o.position.set(x, .015, z); o.rotation.y = r; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.count = list.length; m.frustumCulled = false; scene.add(m); paws = m;
   };
   // 비: 우산 밖에서만 내리는 빗줄기
