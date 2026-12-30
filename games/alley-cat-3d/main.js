@@ -41,7 +41,7 @@ function hush() { for (const s of playing) try { s.stop(); } catch (e) {} playin
 /* ---------- 고양이 그림: 사진을 부분부분 휘어 표정을 만든다 ---------- */
 // 좌표는 모두 원본 사진의 픽셀 기준
 const LOOK = {
-  cheese: { tex: 'cat', size: [685, 941], piv: [380, 560], foot: 830, mid: 380, u: .00098, e1: [353, 204, .12], e2: [446, 171, .5], es: 1, neck: [390, 330], hd: [0, 230, 390, 0, 1], face: [400, 205, 105], a: [290, 170, 245, 140], b: [432, 112, 436, 62], er: 60, limb: [120, 745, 40, 150], nose: [420, 218], body: [380, 560] },
+  cheese: { tex: 'cat', size: [685, 941], piv: [380, 560], foot: 841, mid: 380, u: .00098, e1: [353, 204, .12], e2: [446, 171, .5], es: 1, neck: [390, 330], hd: [0, 230, 390, 0, 1], face: [400, 205, 105], a: [290, 170, 245, 140], b: [432, 112, 436, 62], er: 60, limb: [120, 745, 40, 150], nose: [420, 218], body: [380, 560] },
   tux: { tex: 'tux', size: [700, 840], piv: [330, 560], foot: 806, mid: 230, u: .00088, e1: [396, 228, -.6], e2: [495, 297, -.6], es: 1.45, neck: [330, 330], hd: [0, 90, 230, -.76, .65], face: [450, 262, 120], a: [430, 110, 437, 58], b: [572, 218, 628, 194], er: 58, limb: [268, 600, 45, 165], nose: [408, 322], body: [230, 420] },
   button: { tex: 'calico', size: [960, 1001], piv: [410, 640], foot: 965, mid: 490, u: .00086, e1: [402, 257, .1], e2: [563, 229, .3], es: 1.75, neck: [490, 440], hd: [0, 320, 490, 0, 1], face: [500, 290, 135], a: [340, 190, 292, 128], b: [600, 180, 612, 110], er: 72, limb: [845, 775, 75, 260], nose: [498, 300], body: [400, 620] },
   mist: { tex: 'mist', size: [720, 900], piv: [430, 560], foot: 868, mid: 414, u: .00096, e1: [506, 160, -.1], e2: [601, 171, -.1], es: .88, neck: [540, 290], hd: [0, 215, 335, 0, 1], face: [551, 185, 95], a: [500, 112, 470, 66], b: [636, 124, 664, 88], er: 46, limb: [70, 785, 45, 175], nose: [551, 214], body: [441, 585] }
@@ -173,13 +173,20 @@ const POSE = {
     }
   }
 };
+// 바닥에 닿는 자리 [사진 x, 사진 y, 너비, 진하기]: 발마다 그림자를 붙여 떠 보이지 않게 한다
+const TOUCH = {
+  cheese: [[320, 795, 520, .55], [335, 832, 120, 1], [435, 822, 110, 1], [195, 808, 230, .9], [490, 790, 90, .8]],
+  tux: [[-320, 770, 760, .8], [-320, 796, 560, 1], [108, 796, 130, 1]],
+  button: [[390, 915, 620, .55], [455, 958, 150, 1], [340, 925, 125, 1], [560, 920, 140, 1], [160, 938, 260, .9]],
+  mist: [[420, 832, 480, .55], [515, 857, 95, 1], [600, 854, 90, 1], [400, 844, 150, 1], [130, 824, 220, .9]]
+};
 class Cat {
   constructor(id) {
     const L = LOOK[id]; Object.assign(this, { id, L, g: new THREE.Group(), cur: { ...BASE }, mood: 'idle', since: 0, saved: null, x: 0, z: 0, spook: 0 });
     this.skin = sheet(L.tex, L, 1); this.g.add(this.skin); this.skin.renderOrder = 2; this.kids = [];
     if (id === 'tux') {
       this.x0 = -600;
-      this.pot = sheet('pot', L, 0, [1080, 900]); this.pot.material.uniforms.pos.value.set(-860, 0); this.pot.position.z = .05; this.pot.renderOrder = 3; this.g.add(this.pot);
+      this.pot = sheet('pot', L, 0, [1080, 900]); this.pot.material.uniforms.pos.value.set(-860, -56); this.pot.position.z = .05; this.pot.renderOrder = 3; this.g.add(this.pot);
       this.item = new THREE.Group(); this.toy = sheet('toy', L, 0, [470, 311]); this.toy.material.uniforms.org.value.set(180, 140, L.u); this.item.add(this.toy); this.toy.renderOrder = 5;
       const rod = new THREE.Mesh(new THREE.CylinderGeometry(.0085, .012, 1.3, 8), new THREE.MeshBasicMaterial({ color: 0x17120f, fog: false, transparent: true })); rod.rotation.z = Math.PI / 2 - .25; rod.position.set(.245 + .625, -.058 - .163, 0); rod.renderOrder = 4; this.item.add(rod);
       this.ih = [420, 770];
@@ -192,7 +199,9 @@ class Cat {
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(.135, .17, 1.2, 14), new THREE.MeshBasicMaterial({ color: 0x14151b, fog: false, transparent: true })); arm.rotation.z = .87; arm.position.set(.875, -.8, 0); arm.renderOrder = 4; this.item.add(arm);
       [[-330, .3], [-190, .27], [30, .32], [190, .28], [330, .3]].forEach(([x, s], i) => { const k = sheet(L.tex, L, 1); k.userData = { x, s, i }; k.position.z = .3 + (i % 2) * .08; k.visible = false; k.renderOrder = 6 + i % 2; this.g.add(k); this.kids.push(k); });
     }
-    this.item.position.z = .16; this.g.add(this.item); this.parts = []; this.g.traverse(m => { if (m.isMesh) this.parts.push(m); }); scene.add(this.g); this.sh = world.shadow(0, 0, .85, .6);
+    this.item.position.z = .16; this.g.add(this.item); this.parts = []; this.g.traverse(m => { if (m.isMesh) this.parts.push(m); }); scene.add(this.g); this.sh = new THREE.Group(); scene.add(this.sh);
+    const kit = this.kids.map(k => [380 + k.userData.x, 824, 420 * k.userData.s, 1, k.position.z]);
+    for (const t of [...TOUCH[id], ...kit]) { const m = world.shadow(0, 0, 1, 1); m.material.opacity = t[3]; m.renderOrder = .5; m.userData = t; this.sh.add(m); }
   }
   pose(k) { this.mood = k; this.since = now; }
   move(spot) { this.spot = spot; this.x = mid(spot[0]); this.z = mid(spot[1]); this.g.position.set(this.x, 0, this.z); this.g.visible = true; this.spook = 0; }
@@ -213,8 +222,13 @@ class Cat {
     if (this.arm) { this.arm.visible = close && c.x > -300; this.arm.position.z = c.z * .5; this.towel.visible = close && c.tw > .05; this.towel.material.opacity = c.tw; c.ix = -70 * c.um; c.iy = 46 * c.um - 700 * (1 - c.item); }
     this.item.position.set((this.ih[0] + c.ix + off - L.mid) * L.u, (L.foot - this.ih[1] - c.iy) * L.u, .16 + c.z); this.item.rotation.z = -c.ir + c.um * .1; if (this.arm) this.item.position.z = c.z - .02;
     for (const m of this.kids) { m.visible = this.mood === 'end_hidden'; const v = m.material.uniforms, D = m.userData; v.tr.value.set(D.s, 0, 0); v.pos.value.set(D.x, 270 * (1 - D.s)); v.hr.value = Math.sin(now * 2 + D.i * 2) * .12; v.eye.value = D.i === 2 ? 3 : -.3; }
-    const f = Math.sin(this.g.rotation.y), g = Math.cos(this.g.rotation.y); this.sh.position.set(this.x + f * c.z + g * c.x * L.u, .013, this.z + g * c.z - f * c.x * L.u); this.sh.visible = this.skin.visible;
-    if (this.pot) this.sh.position.set(this.x - g * .5, .013, this.z + f * .5);
+    // 사진은 살짝 위에서 찍혀 뒷발과 꼬리가 더 높이 있다. 카메라에서 그 점을 지나 바닥에 닿는 곳에 그림자를 놓는다
+    const f = Math.sin(this.g.rotation.y), g = Math.cos(this.g.rotation.y), eye = camera.position.y; this.sh.visible = this.skin.visible || !!this.pot;
+    for (const m of this.sh.children) {
+      const [tx, ty, tw, , kz] = m.userData, pot = this.pot && tx < 0, z = pot ? .05 : c.z + (kz || 0), D = Math.max(.3, d - z), h = Math.max(0, (L.foot - ty) * L.u), k = eye / Math.max(.2, eye - h), x = (tx + (pot || kz ? 0 : c.x) - L.mid) * L.u * k, back = z - D * (k - 1), w = tw * L.u * k * 1.35;
+      m.position.set(this.x + f * back + g * x, c.tw > .05 ? .026 : .013, this.z + g * back - f * x); m.rotation.z = this.g.rotation.y; m.scale.set(w, Math.min(w, .2 + w * .3) * (close ? 2.1 : 1), 1);
+      m.visible = kz ? this.mood === 'end_hidden' : pot || this.skin.visible;
+    }
   }
 }
 
