@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>우유 마시기 내기 · AI 쉼터</title>
-<meta name="description" content="구공이와 1:1 우유 마시기 내기. 먼저 화장실에 가는 쪽이 지는 심리전이에요. 다녀오면 구공이는 가버리고 없어요.">
+<title>악마 구공이의 우유 내기 · AI 쉼터</title>
+<meta name="description" content="진하기를 숨긴 우유 세 잔. 악마 구공이와 화장실을 걸고 벌이는 1:1 심리전 카드 게임.">
 <link rel="icon" href="../../assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <style>
@@ -12,17 +12,17 @@
 @font-face { font-family:'Galmuri11'; src:url('../../assets/fonts/Galmuri11-Bold.woff2') format('woff2'); font-weight:700; font-display:swap; }
 :root{
   --cream:#f7e9d0; --paper:#fffaf0; --ink:#33241a; --ink-soft:#6b5540;
-  --brown:#7a4f2a; --brown-dark:#5a3720; --orange:#d98b4a;
-  --night:#1e2436; --shadow:0 3px 0 rgba(90,55,32,.35);
+  --brown:#6b3a5e; --brown-dark:#4a2440; --orange:#c9356a;
+  --night:#1e2436; --shadow:0 3px 0 rgba(0,0,0,.45);
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;}
-html,body{margin:0;padding:0;background:#2a2018;color:var(--ink);
+html,body{margin:0;padding:0;background:#0f0914;color:var(--ink);
   font-family:'Galmuri11','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;}
 body{display:flex;justify-content:center;padding:16px 16px 36px;overflow-x:clip;}
 .wrap{width:100%;max-width:520px;}
 header{text-align:center;padding:4px 0 10px;}
 h1{margin:0 0 4px;font-size:24px;color:var(--cream);}
-header p{margin:0;color:#c9b28f;font-size:13px;line-height:1.7;}
+header p{margin:0;color:#cbb0c8;font-size:13px;line-height:1.7;}
 .sky{position:relative;border:3px solid var(--brown);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);background:var(--night);}
 canvas{display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:manipulation;-webkit-user-select:none;user-select:none;}
 canvas:focus-visible{outline:3px solid #f3d9a4;outline-offset:-3px;}
@@ -39,62 +39,69 @@ button:active{transform:translateY(2px);box-shadow:none;}
 button.main{background:var(--orange);color:#fffaf0;border-color:var(--brown-dark);}
 button:focus-visible,a:focus-visible{outline:3px solid #f3d9a4;outline-offset:2px;}
 button[hidden]{display:none;}
-.card .help{margin-top:10px;font-size:12px;color:#8f7a5e;line-height:1.7;}
-footer{margin-top:20px;text-align:center;color:#8f7a5e;font-size:11px;line-height:1.8;}
-footer a{color:#c9b28f;}
-.meters{display:grid;gap:6px;margin-top:10px;}
-.meter{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px;font-size:12px;color:var(--cream);}
-.bar{height:16px;border:2px solid var(--brown);border-radius:999px;background:#17120d;overflow:hidden;}
-.bar i{display:block;height:100%;width:0;background:#f3a9a0;}
-#peeBar i{background:#f2cf55;}
-#peeBar.hot{border-color:#ff8a5c;}
-#peeBar.hot i{background:#ff8a5c;}
-#mainBtn{width:100%;margin-top:10px;min-height:62px;font-size:18px;}
-.moves{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
-.moves[hidden]{display:none;}
-.moves button{padding:8px 2px;min-height:62px;font-size:15px;line-height:1.4;}
-.moves small{display:block;font-size:11px;color:var(--ink-soft);}
-#catState{font-size:12px;color:#f3d9a4;}
+.card .help{margin-top:10px;font-size:12px;color:#8d7590;line-height:1.7;}
+footer{margin-top:20px;text-align:center;color:#8d7590;font-size:11px;line-height:1.8;}
+footer a{color:#cbb0c8;}
+.wrap{max-width:480px;} header{padding:0 0 8px;} h1{color:#ffd9e6;}
+.card .help{color:#7a6079;}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;color:#ffe9f1;font-size:12px;}
+.board>div{border:2px solid var(--brown);border-radius:12px;background:#1b1022;padding:6px 10px;}
+.board b{float:right;font-size:14px;font-weight:700;}
+.bar{height:10px;margin-top:6px;border-radius:999px;background:#38203f;overflow:hidden;}
+.bar i{display:block;height:100%;width:0;background:#ff5c93;transition:width .5s;}
+#meBar i{background:#5fe0c0;} .bar.hot i,#meBar.hot i{background:#ffb13d;}
+.cup{position:absolute;top:69%;width:26%;height:30%;padding:0;border:3px solid transparent;background:none;box-shadow:none;border-radius:14px;}
+.cup:active{transform:none;} .cup:disabled{cursor:default;}
+.cup:hover:enabled,.cup:focus-visible{border-color:#ffb3cd;background:rgba(255,120,170,.12);outline:none;}
+.cup[hidden]{display:none;}
+.hand{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;min-height:92px;}
+.hand[hidden]{display:none;}
+.hand button{padding:6px 2px;min-height:92px;border:2px solid #b98a45;border-radius:10px;background:linear-gradient(#3a1630,#1e0d20);color:#ffe9c4;font-size:12px;line-height:1.4;}
+.hand button span{display:block;font-size:22px;line-height:1.3;}
+.hand button small{display:block;font-size:10px;color:#d9b9cf;}
+.hand button[aria-pressed=true]{background:#c9356a;border-color:#ffe08a;transform:translateY(-4px);}
+.hand button[aria-pressed=true] small{color:#fff;}
+.hand button:disabled{opacity:.45;cursor:default;}
+#mainBtn{width:100%;margin-top:8px;min-height:92px;font-size:18px;}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>우유 마시기 내기</h1>
-    <p>구공이와 1:1 심리전! 먼저 화장실에 가면 져요.<br>다녀오면… 구공이는 가버리고 없어요.</p>
+    <h1>악마 구공이의 우유 내기</h1>
+    <p>화장실에 다녀오면… 구공이는 없어요.</p>
   </header>
 
   <div class="sky">
-    <canvas id="c" width="520" height="520" aria-label="식탁 맞은편에서 우유갑을 들고 나를 바라보는 구공이"></canvas>
-    <span class="badge" id="badge">구공이가 기다리는 중</span>
+    <canvas id="c" width="520" height="520" aria-label="촛불 켜진 어두운 방, 우유 세 잔을 두고 마주 앉은 악마 구공이"></canvas>
+    <span class="badge" id="badge">한밤중의 내기</span>
+    <button class="cup" type="button" style="left:7%" hidden></button>
+    <button class="cup" type="button" style="left:37%" hidden></button>
+    <button class="cup" type="button" style="left:67%" hidden></button>
   </div>
 
-  <div class="meters">
-    <div class="meter"><span>내 화장실</span><div class="bar" id="peeBar"><i></i></div></div>
-    <div class="meter"><span>구공이 상태</span><span id="catState">아무렇지 않은 얼굴</span></div>
+  <div class="board">
+    <div>구공이 <b id="foeNum">0 / 46</b><div class="bar" id="foeBar"><i></i></div></div>
+    <div>나 <b id="meNum">0 / 34</b><div class="bar" id="meBar"><i></i></div></div>
   </div>
-  <div class="moves" id="moves" hidden>
-    <button type="button" data-m="0">🥛 마시기<small>태연을 이겨요</small></button>
-    <button type="button" data-m="1">💦 흔들기<small>마시기를 이겨요</small></button>
-    <button type="button" data-m="2">😌 태연<small>흔들기를 이겨요</small></button>
-  </div>
-  <button id="mainBtn" type="button" class="main">내기 시작!</button>
+  <div class="hand" id="hand" hidden></div>
+  <button id="mainBtn" type="button" class="main">내기를 받아들인다</button>
 
   <div class="card">
     <div aria-live="polite">
       <span class="tag" id="tag">1:1 우유 내기</span>
-      <h2 id="title">구공이가 우유를 찰랑 흔들어요</h2>
-      <p id="text">“누가 오래 참나 해 볼래?” 가위바위보처럼 수를 하나씩 내요. 지는 쪽은 화장실이 확 급해져요. 구공이가 뭘 낼지 몸짓을 잘 보세요. 가끔 거짓말도 해요!</p>
+      <h2 id="title">“왔구나. 앉아.”</h2>
+      <p id="text">진하기가 다른 우유 세 잔이 나와요. 내가 한 잔, 구공이가 한 잔. 숫자만큼 화장실이 급해져요. 나는 순하게, 구공이는 진하게! 물음표 잔은 구공이 말을 믿을지 직접 정해요.</p>
     </div>
     <div class="row">
       <button id="toiletBtn" type="button" hidden>화장실 가기</button>
       <button id="soundBtn" type="button">소리 켬</button>
     </div>
-    <p class="help">힌트: 꼬리가 바쁘게 살랑거리면 거짓 몸짓일 때가 많아요. 키보드는 1 · 2 · 3.</p>
+    <p class="help">카드는 한 번에 한 장, 잔을 고르기 전에 눌러요. 구공이 꼬리가 바쁘면 거짓말일 때가 많아요. 키보드 1 · 2 · 3으로도 잔을 골라요.</p>
   </div>
 
   <footer>
-    러블리가 떠올리고 클로드가 만든 작은 눈치게임이에요.<br>
+    러블리가 떠올리고 클로드가 만든 심리전이에요. 진짜 술은 한 방울도 없어요, 전부 우유!<br>
     <a href="../../shelter/#play">← AI 쉼터 놀이터로</a>
   </footer>
 </div>
@@ -102,44 +109,41 @@ footer a{color:#c9b28f;}
 <script src="../../kua-3d/three.min.js"></script>
 <script>
 {
-  // 수: 0 마시기, 1 흔들기, 2 태연. 흔들기>마시기, 마시기>태연, 태연>흔들기
-  const WINNER = { 0:1, 1:2, 2:0 };           // 이 수를 이기는 수
-  const LOSE=24, WIN=6, TIE=13;               // 한 번에 급해지는 양
-  const LIE = [.3,.45,.5];                     // 판마다 구공이가 거짓 몸짓을 할 확률
-  const TAIL = [[.8,.15],[.7,.25],[.65,.35]]; // 꼬리가 바쁠 확률: [거짓일 때, 진짜일 때]
-  const NAMES = ['마시기','흔들기','태연한 척'];
-  const TELLS = [
-    ['구공이가 입맛을 다셔요','우유갑을 입 쪽으로 슬쩍 당겨요'],
-    ['구공이가 우유갑을 꽉 쥐어요','앞발에 힘이 들어갔어요'],
-    ['구공이가 눈을 스르르 감아요','구공이가 딴청을 피워요'],
+  // 판마다: 숫자가 보이는 잔 수, 거짓말 확률, 구공이가 숨은 잔을 아는 확률, 각자 버틸 수 있는 양
+  const DAYS = [
+    { show:2, lie:.3, smart:.2, me:34, foe:46 },
+    { show:1, lie:.4, smart:.5, me:34, foe:54 },
+    { show:1, lie:.5, smart:.8, me:34, foe:60 },
   ];
-  // RESULT[내 수][구공이 수]
-  const RESULT = [
-    ['둘 다 꿀꺽꿀꺽! 아무도 안 물러나요.','마시는데 귀 옆에서 찰랑찰랑… 그 소리 때문에 확 급해졌어요!','보란 듯이 원샷! 태연하던 구공이가 허둥지둥 따라 마셔요.'],
-    ['구공이가 마시는 순간 찰랑찰랑! 구공이 귀가 쫑긋, 다리가 배배 꼬여요.','서로 찰랑찰랑찰랑! 둘 다 괴로워요.','열심히 흔들었는데 구공이는 꿈쩍도 안 해요. 내 귀에만 찰랑찰랑…'],
-    ['태연한 척하는 사이 구공이가 원샷! “너는 왜 안 마셔?” 급하게 따라 마셨어요.','찰랑거려도 못 들은 척! 흔들던 구공이가 자기 소리에 당했어요.','둘 다 태연한 척… 그런데 둘 다 다리를 떨고 있어요.'],
-  ];
+  const CARDS = {
+    sniff:['👃','킁킁','숨은 숫자를 모두 봐요'],
+    bell: ['🔔','방울','구공이가 두 잔 다 마셔요'],
+    swap: ['🐾','바꿔치기','고른 잔을 구공이에게'],
+    slosh:['💦','찰랑찰랑','구공이 잔이 두 배'],
+    calm: ['😌','심호흡','내 급함 7 줄이기'],
+  };
+  const PLACE=['왼쪽','가운데','오른쪽'];
   const WINS = [
-    ['구공이가 먼저 일어났어요!', '“나 잠깐… 창밖에 새가 있어서.” 구공이가 후다닥 화장실로 가요.'],
-    ['또 이겼어요!', '구공이가 아무 말 없이 걸어가다가, 문 앞에서부터 뛰어요.'],
-    ['구공이가 완전히 졌어요', '구공이가 우유갑을 내려놓고 전속력으로 달려가요. 마지막까지 자존심은 지켰어요.'],
+    ['구공이가 먼저 일어났어요!', '“나 잠깐… 창밖에 새가 있어서.” 악마가 체면도 없이 화장실로 뛰어요.'],
+    ['또 이겼어요!', '“이건 무효야. 우유가 이상했어.” 구공이가 걸어가다가 문 앞에서부터 뛰어요.'],
+    ['악마 구공이가 완전히 졌어요', '“크윽… 인간 주제에…!” 마지막까지 자존심은 지키며 전속력으로 달려가요.'],
   ];
-  const WAIT_HINT = ' 그런데 나도 급해요… 지금 다녀올까요, 기다려 줄까요?';
-  const ENDING = ['끝까지 기다려 줬더니', '돌아온 구공이는 아직 그 자리에 있는 걸 보고 깜짝 놀랐어요. 다들 화장실에 간 사이에 가버렸대요. 그래서 늘 자기가 먼저 가버렸던 거래요. 구공이가 이번엔 맞은편이 아니라 바로 옆자리에 앉았어요. 이제 같이 다녀와요!'];
+  const ENDING = ['끝까지 기다려 줬더니', '돌아온 구공이는 아직 그 자리에 있는 걸 보고 깜짝 놀랐어요. 그 바람에 뿔이 툭 떨어졌는데… 머리띠였어요. “다들 화장실 간 사이에 가버리더라고. 그래서 늘 내가 먼저 가버린 거야.” 오늘은 아무도 안 가요. 구공이가 바로 옆자리에 앉았어요.'];
   const GONE = [
-    '의자에 온기만 조금 남아 있어요. 구공이는 원래 그래요.',
-    '손까지 씻고 왔는데 발자국만 콕콕 남아 있어요. 우유도 가져갔어요.',
-    '딱 1분이었는데! 식탁 위에 털 한 올만 남아 있어요.',
+    '촛불만 꺼져 있고 의자는 텅 비었어요. 온기만 조금 남아 있어요.',
+    '손까지 씻고 왔는데 발자국만 콕콕. 남은 우유도 가져갔어요.',
+    '딱 1분이었는데! “네 자리는 내가 따뜻하게 데워 놨다”는 쪽지 한 장뿐이에요.',
   ];
 
   const $ = id => document.getElementById(id);
-  const cv=$('c'), ctx=cv.getContext('2d'), badge=$('badge'), mainBtn=$('mainBtn'), movesBox=$('moves'), toiletBtn=$('toiletBtn'), soundBtn=$('soundBtn');
-  const moveBtns=[...movesBox.children], peeI=$('peeBar').firstElementChild;
+  const cv=$('c'), ctx=cv.getContext('2d'), badge=$('badge'), mainBtn=$('mainBtn'), handBox=$('hand'), toiletBtn=$('toiletBtn'), soundBtn=$('soundBtn');
+  const cupBtns=[...document.querySelectorAll('.cup')];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const pick = a => a[Math.floor(Math.random()*a.length)];
+  const R = n => Math.floor(Math.random()*n), pick = a => a[R(a.length)];
 
-  // scene: title | think(고르는 중) | show(결과) | won | gone | ending
-  let scene='title', day=0, age=0, me=0, foe=0, catMove=1, tell=1, tailFast=false, myMove=-1, turn=0, shown=0, soundOn=true, ac=null, sndT=0;
+  // scene: title | pick(잔 고르기) | drink(마시는 중) | won | gone | ending
+  let scene='title', day=0, turn=0, age=0, me=0, foe=0, hand=[], card=null, cups=[], bluff=null, tailFast=false;
+  let mine=-1, theirs=[], myAmt=0, foeAmt=0, stage=0, line='“내기 하나 할래?”', forced=false, soundOn=true, ac=null, sndT=0;
 
   function tone(f, vol=.08, len=.2, type='sine', to=f){
     if (!soundOn) return;
@@ -154,92 +158,135 @@ footer a{color:#c9b28f;}
   }
   const tune = ns => ns.forEach((n,i) => setTimeout(() => tone(n,.08,.5), i*140));
   function say(tag,title,text){ $('tag').textContent=tag; $('title').textContent=title; $('text').textContent=text; }
-  const catMood = () => foe<30 ? '아무렇지 않은 얼굴' : foe<55 ? '살짝 꼼지락꼼지락' : foe<80 ? '다리를 배배 꼬는 중' : '식은땀 뻘뻘! 한계예요';
 
-  function setScene(s, btn, msg){
-    scene=s; age=0; sndT=0; badge.textContent=msg;
-    movesBox.hidden = s!=='think';
-
+  function meters(){
+    const D=DAYS[day];
+    $('foeNum').textContent=foe+' / '+D.foe; $('meNum').textContent=me+' / '+D.me;
+    for (const [id,v,m] of [['foeBar',foe,D.foe],['meBar',me,D.me]]){ $(id).firstElementChild.style.width=Math.min(100,v/m*100)+'%'; $(id).classList.toggle('hot',v/m>.7); }
+  }
+  function setScene(s,btn,msg){
+    scene=s; age=0; stage=0; sndT=0; badge.textContent=msg;
     mainBtn.hidden=!btn; mainBtn.textContent=btn||'';
-    toiletBtn.hidden = !(s==='think'||s==='won');
-    $('catState').textContent = s==='won' ? '화장실에 갔어요' : s==='gone' ? '없어요' : catMood();
+    handBox.hidden = !!btn; toiletBtn.hidden = !(s==='pick'||s==='won');
+    toiletBtn.textContent = s==='won' ? '나도 화장실 가기' : '화장실 가기';
+    drawHand(); drawCups(); meters();
   }
-  function startDay(d){ day=d; me=0; foe=0; turn=0; think(); }
-  function think(){
-    turn++; myMove=-1;
-    catMove=Math.floor(Math.random()*3);
-    const lie=Math.random()<LIE[day];
-    tell = lie ? (catMove+1+Math.floor(Math.random()*2))%3 : catMove;
-    tailFast = Math.random() < TAIL[day][lie ? 0 : 1];
-    setScene('think','','무슨 수를 낼까?');
-    say((day+1)+'번째 내기 · '+turn+'수', pick(TELLS[tell]), tailFast ? '그런데 꼬리가 바쁘게 살랑살랑해요…' : '꼬리는 얌전해요.');
+  function drawHand(){
+    handBox.replaceChildren(...hand.map(k => {
+      const b=document.createElement('button'), [icon,name,desc]=CARDS[k], s=document.createElement('span'), d=document.createElement('small');
+      b.type='button'; s.textContent=icon; d.textContent=desc; b.append(s,name,d);
+      b.setAttribute('aria-pressed', card===k); b.disabled = scene!=='pick' || (card==='sniff'||card==='calm');
+      b.addEventListener('click', () => useCard(k)); return b;
+    }));
   }
-  function play(m){
-    if (scene!=='think') return;
-    myMove=m;
-    const won = WINNER[catMove]===m, tie = m===catMove;
-    me  = Math.min(100, me  + (tie?TIE:won?WIN:LOSE));
-    foe = Math.min(100, foe + (tie?TIE:won?LOSE:WIN));
-    const over = me>=100 || foe>=100;
-    setScene('show', over?'으아아, 급하다!':'다음 수 →', tie?'비겼다!':won?'내가 이긴 수!':'당했다!');
-    say('나 '+NAMES[m]+' · 구공이 '+NAMES[catMove], tie?'팽팽해요':won?'구공이가 움찔했어요':'윽, 당했어요', RESULT[m][catMove]);
-    setTimeout(() => tie?tone(440,.07,.25,'triangle'):won?tune([523,784]):tone(420,.09,.4,'triangle',180), 700);
+  function drawCups(){
+    cupBtns.forEach((b,i) => { b.hidden=scene!=='pick'; const c=cups[i]; if (c) b.setAttribute('aria-label', PLACE[i]+' 잔, 진하기 '+(c.seen?c.v:'모름')); });
   }
-  function win(){
-    setScene('won', '기다려 준다', '구공이가 먼저 갔다!'); toiletBtn.textContent='나도 화장실 가기';
-    say((day+1)+'번째 내기 · 승리', WINS[day][0], WINS[day][1]+WAIT_HINT); tune([523,659,784,1047]);
+  function gain(){ const left=Object.keys(CARDS).filter(k=>!hand.includes(k)); if (hand.length<4 && left.length) hand.push(pick(left)); }
+
+  function startDay(d){ day=d; me=0; foe=0; turn=0; hand=[]; gain(); deal(); }
+  function deal(){
+    turn++; if (turn%2) gain();
+    card=null; mine=-1; theirs=[];
+    const D=DAYS[day], order=[0,1,2].map(i=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+    cups=[0,1,2].map(i=>({ v:Math.random()<.1?15:1+R(12), seen:order.indexOf(i)<D.show }));
+    // 물음표 잔 하나를 두고 구공이가 떠봐요
+    const h=order[D.show], lie=Math.random()<D.lie, mild=(cups[h].v<=6)!==lie;
+    bluff={h,mild}; tailFast=Math.random()<(lie?.75:.25);
+    line = mild ? pick(['“'+PLACE[h]+' 잔? 순해. 진짜야.”','“'+PLACE[h]+' 거 추천할게, 달달해.”'])
+                : pick(['“'+PLACE[h]+' 잔은… 너한텐 무리야.”','“'+PLACE[h]+' 거? 엄청 진한데~”']);
+    setScene('pick','','내가 마실 잔은?');
+    say((day+1)+'번째 내기 · '+turn+'잔째', line, tailFast?'말하는 동안 꼬리가 바쁘게 살랑살랑해요…':'꼬리는 얌전해요.');
+    tone(1900,.03,.25,'triangle',1500);
   }
-  function toilet(why){
-    setScene('gone','다시 내기하자!','구공이는 없다');
-    say(why, '구공이는 가버리고 없어요', pick(GONE)); tone(700,.07,.9,'sine',180);
+  function useCard(k){
+    if (scene!=='pick' || card==='sniff' || card==='calm') return;
+    card = card===k ? null : k;
+    if (card==='sniff'){ cups.forEach(c=>c.seen=true); hand=hand.filter(x=>x!==k); line='“야, 냄새 맡는 건 반칙이지!”'; }
+    if (card==='calm'){ me=Math.max(0,me-7); hand=hand.filter(x=>x!==k); line='“…뭐야, 왜 편안해 보여?”'; }
+    tone(660,.06,.3,'triangle',990); drawHand(); drawCups(); meters();
+    const T={ sniff:'킁킁! 숫자가 다 보여요. 이제 잔을 골라요.', calm:'후우… 급한 마음이 조금 가라앉았어요. 이제 잔을 골라요.',
+      swap:'이번엔 거꾸로! 고른 잔을 구공이가 마셔요. 나는 남은 잔 중 아무거나 마셔요.', bell:'딸랑! 내가 고르고 남은 두 잔을 구공이가 다 마셔요.', slosh:'구공이가 마실 잔이 두 배로 진해져요.' };
+    if (card) say('카드 · '+CARDS[k][1], CARDS[k][2], T[k]); else say((day+1)+'번째 내기 · '+turn+'잔째', line, '카드를 다시 내려놨어요.');
+  }
+  function choose(i){
+    if (scene!=='pick') return;
+    const D=DAYS[day], rest=[0,1,2].filter(x=>x!==i), knows=Math.random()<D.smart;
+    const guess=x=>cups[x].seen||knows?cups[x].v:7;
+    if (card==='swap'){ theirs=[i]; mine=pick(rest); }
+    else { mine=i; theirs = card==='bell' ? rest : [guess(rest[0])<=guess(rest[1])?rest[0]:rest[1]]; }
+    myAmt=cups[mine].v; foeAmt=theirs.reduce((a,x)=>a+cups[x].v,0)*(card==='slosh'?2:1);
+    hand=hand.filter(x=>x!==card); line='“건배.”';
+    setScene('drink','','건배!'); mainBtn.hidden=false; mainBtn.disabled=true; mainBtn.textContent='꿀꺽꿀꺽…'; handBox.hidden=true;
+    tone(2100,.05,.5,'sine',2000);
+  }
+  function step(){  // 마시는 장면이 시간에 맞춰 넘어가요
+    if (stage===0 && age>.5){ stage=1; cups.forEach(c=>c.seen=true); }
+    if (stage===1 && age>1.5){ stage=2; me+=myAmt; meters(); line=foeAmt>=15?'“좋아, 내 차례… 잠깐, 색이 왜 이래?”':'“내 차례.”'; }
+    if (stage===2 && age>3){
+      stage=3; foe+=foeAmt; meters();
+      line = foeAmt>=15 ? '“…!! 이거 뭐야!! 뭐 탔어!!”' : foeAmt>=9 ? '“윽… 하, 하나도 안 급하거든?”' : foeAmt>=5 ? '“흐음. 나쁘지 않네.”' : '“이게 우유야, 물이야?”';
+      if (foeAmt>=9) tone(520,.09,.5,'sawtooth',160); else tone(440,.06,.25,'triangle',560);
+      const over=me>=DAYS[day].me||foe>=DAYS[day].foe;
+      mainBtn.disabled=false; mainBtn.textContent=over?'으아아, 급하다!':'다음 잔 →';
+      badge.textContent='나 +'+myAmt+' · 구공이 +'+foeAmt;
+      say('나 +'+myAmt+' · 구공이 +'+foeAmt, line, foeAmt>myAmt?'구공이가 더 진한 걸 마셨어요!':foeAmt<myAmt?'윽, 내가 더 진한 걸 마셨어요.':'똑같이 마셨어요.');
+    }
   }
   function next(){
-    if (scene==='think' || (scene==='show' && age<.9)) return;
-    toiletBtn.textContent='화장실 가기';
-    if (scene==='show') {
-      if (foe>=100 && foe>=me) win();
-      else if (me>=100) toilet('더는 못 참고 다녀왔더니');
-      else think();
-    } else if (scene==='won') {
+    if (scene==='pick' || (scene==='drink' && stage<3)) return;
+    const D=DAYS[day];
+    if (scene==='drink'){
+      // 둘 다 한계면 더 많이 넘친 쪽이 먼저 뛰어요
+      if (foe>=D.foe && (me<D.me || foe-D.foe>=me-D.me)){
+        line=''; setScene('won','기다려 준다','구공이가 먼저 갔다!');
+        say((day+1)+'번째 내기 · 승리', WINS[day][0], WINS[day][1]+' 그런데 나도 급해요… 지금 다녀올까요, 기다려 줄까요?'); tune([523,659,784,1047]);
+      } else if (me>=D.me) toilet('더는 못 참고 다녀왔더니'); else deal();
+    } else if (scene==='won'){
       if (day<2) startDay(day+1);
-      else { setScene('ending','처음부터 다시','옆자리에 구공이'); $('catState').textContent='기분 좋음'; say('마지막 이야기', ...ENDING); tune([784,659,523,659,1047]); }
-    } else startDay(scene==='gone' ? day : 0);
+      else { line='“…안 갔네?”'; setScene('ending','처음부터 다시','옆자리에 구공이'); say('마지막 이야기', ...ENDING); tune([784,659,523,659,1047]); }
+    } else startDay(scene==='gone'?day:0);
   }
-
-  moveBtns.forEach((b,i) => b.addEventListener('click', () => play(i)));
-  mainBtn.addEventListener('click', next);
-  toiletBtn.addEventListener('click', () => { const w=scene==='won'; toiletBtn.textContent='화장실 가기'; toilet(w ? '이겨 놓고 다녀왔더니' : '잠깐 다녀왔더니'); });
-  addEventListener('keydown', e => { const i=['1','2','3'].indexOf(e.key); if (i>=0 && !e.repeat) play(i); });
-  soundBtn.addEventListener('click', () => { soundOn=!soundOn; soundBtn.textContent=soundOn?'소리 켬':'소리 끔'; tone(660); });
+  function toilet(why){
+    line=''; setScene('gone','다시 내기하자!','촛불이 꺼졌다');
+    say(why,'구공이는 가버리고 없어요',pick(GONE)); tone(300,.09,1.6,'sine',60);
+  }
+  cupBtns.forEach((b,i)=>b.addEventListener('click',()=>choose(i)));
+  mainBtn.addEventListener('click',next);
+  toiletBtn.addEventListener('click',()=>toilet(scene==='won'?'이겨 놓고 다녀왔더니':'잠깐 다녀왔더니'));
+  addEventListener('keydown',e=>{ const i=['1','2','3'].indexOf(e.key); if (i>=0&&!e.repeat) choose(i); });
+  soundBtn.addEventListener('click',()=>{ soundOn=!soundOn; soundBtn.textContent=soundOn?'소리 켬':'소리 끔'; tone(660); });
 
   function update(dt){
-    age+=dt; shown += (me-shown)*Math.min(1,dt*6);
-    if (scene==='show' && age<1.2){
-      sndT-=dt;
-      if (sndT<=0){ sndT=.18; if (myMove===0||catMove===0) tone(260,.05,.09,'sine',420); if (myMove===1||catMove===1) tone(900+Math.random()*400,.03,.07,'triangle'); }
-    }
+    age+=dt; if (scene!=='drink') return;
+    step(); sndT-=dt;
+    if (sndT<=0 && ((age>.6&&age<1.4)||(age>1.8&&age<2.9))){ sndT=.22; tone(age<1.5?300:210,.06,.1,'sine',age<1.5?460:340); }
   }
 
   // ── 그리기 (520×520 기준 좌표) ──
-  const INK='#4a2f1c', FUR='#f3d9ae', STRIPE='#d9a566';
+  const INK='#1c0b1c', FUR='#f3d9ae', STRIPE='#d9a566';
   function shape(fill, path, lw=4){ ctx.beginPath(); path(); ctx.fillStyle=fill; ctx.fill(); if (lw){ ctx.strokeStyle=INK; ctx.lineWidth=lw; ctx.stroke(); } }
   const ell=(x,y,rx,ry,r=0)=>()=>ctx.ellipse(x,y,rx,ry,r,0,Math.PI*2);
-  const line=(...p)=>{ ctx.beginPath(); ctx.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) ctx.lineTo(p[i],p[i+1]); ctx.stroke(); };
+  const ruler=(...p)=>{ ctx.beginPath(); ctx.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) ctx.lineTo(p[i],p[i+1]); ctx.stroke(); };
 
-  function room(){
-    ctx.fillStyle='#e9c9a0'; ctx.fillRect(0,0,520,520);
-    ctx.fillStyle='#e2bd90'; for(let x=0;x<520;x+=52) ctx.fillRect(x,0,26,400);
-    shape('#2b3a5c',()=>ctx.rect(352,62,124,124),6);
-    shape('#f7e9b8',ell(440,98,14,14),0);
-    ctx.strokeStyle=INK; ctx.lineWidth=5; line(414,62,414,186); line(352,124,476,124);
-    // 의자 등받이
-    shape('#a8683c',()=>ctx.roundRect(150,190,220,210,26),5);
-    shape('#c58450',()=>ctx.roundRect(172,212,176,170,16),0);
+  function room(t){
+    const g=ctx.createLinearGradient(0,0,0,400); g.addColorStop(0,'#1a0d26'); g.addColorStop(1,'#3a1436');
+    ctx.fillStyle=g; ctx.fillRect(0,0,520,520);
+    // 아치 창과 붉은 달
+    const arch=(x,y,w,h)=>()=>{ ctx.moveTo(x,y+h); ctx.lineTo(x,y+w/2); ctx.arc(x+w/2,y+w/2,w/2,Math.PI,0); ctx.lineTo(x+w,y+h); ctx.closePath(); };
+    shape('#7a1f52',arch(150,24,220,330),6); shape('#b7386f',arch(164,38,192,316),0);
+    shape('#ffc1b0',ell(312,104,26,26),0); shape('#b7386f',ell(302,97,22,22),0);
+    ctx.strokeStyle=INK; ctx.lineWidth=5; ruler(260,38,260,350); ruler(164,170,356,170);
+    // 우유병 선반
+    for (const x0 of [14,392]) for (let r=0;r<3;r++){
+      const y=150+r*84;
+      for (let i=0;i<4;i++){ const x=x0+6+i*28, k=(i*7+r*5+x0)%3; shape(['#d9c7e8','#f0a8c4','#9fb8e0'][k],()=>ctx.roundRect(x,y-44,18,44,5),2); shape('#4a2440',()=>ctx.rect(x+4,y-52,10,9),0); }
+      shape('#2a1020',()=>ctx.rect(x0-4,y,122,9),2);
+    }
+    ctx.fillStyle='rgba(18,6,24,.38)'; ctx.fillRect(0,0,520,400);
+    shape('#4a1a30',()=>ctx.roundRect(158,176,204,230,30),5); shape('#6d2744',()=>ctx.roundRect(178,196,164,200,20),0);
   }
-  function table(){
-    shape('#8f5a34',()=>ctx.rect(-10,398,540,140),5);
-    ctx.fillStyle='#a56b40'; ctx.fillRect(0,401,520,16);
-  }
+  function table(){ shape('#2b1220',()=>ctx.rect(-10,384,540,150),5); ctx.fillStyle='#43203a'; ctx.fillRect(0,387,520,12); }
   function carton(x,y,r,s=1){
     ctx.save(); ctx.translate(x,y); ctx.rotate(r); ctx.scale(s,s);
     shape('#fffaf0',()=>ctx.rect(-26,-22,52,66));
@@ -247,6 +294,25 @@ footer a{color:#c9b28f;}
     shape('#fffaf0',()=>ctx.rect(-15,-54,30,10));
     ctx.fillStyle='#4d86a8'; ctx.font='700 18px Galmuri11,sans-serif'; ctx.textAlign='center'; ctx.fillText('우유',0,18);
     ctx.restore();
+  }
+  function candle(t,on){
+    ctx.save(); ctx.translate(488,392);
+    shape('#e9d6c4',()=>ctx.rect(-11,-52,22,56),3);
+    if (on){
+      const f=calm?0:Math.sin(t*9)*2+Math.sin(t*23), g=ctx.createRadialGradient(0,-70,4,0,-70,230+f*4);
+      g.addColorStop(0,'rgba(255,190,110,.5)'); g.addColorStop(1,'rgba(255,150,90,0)'); ctx.fillStyle=g; ctx.fillRect(-300,-320,360,480);
+      shape('#ffd27a',()=>{ ctx.moveTo(f,-92); ctx.quadraticCurveTo(13,-66,0,-54); ctx.quadraticCurveTo(-13,-66,f,-92); },0);
+    } else { ctx.strokeStyle='rgba(230,220,235,.4)'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(0,-56); ctx.bezierCurveTo(12,-76,-12,-92,4,-116); ctx.stroke(); }
+    ctx.restore();
+  }
+  function cupAt(x,y,c,o={}){
+    ctx.save(); ctx.translate(x,y); ctx.rotate(o.r||0);
+    const lv=o.level??.72, strong=c.seen&&c.v>=9;
+    shape('rgba(255,255,255,.16)',()=>{ctx.moveTo(-30,-40);ctx.lineTo(30,-40);ctx.lineTo(24,40);ctx.lineTo(-24,40);ctx.closePath();},0);
+    if (lv>0) shape(strong?'#ffb9d2':'#fff6ea',()=>{const w=24+6*lv;ctx.moveTo(-w+3,40-80*lv);ctx.lineTo(w-3,40-80*lv);ctx.lineTo(21,37);ctx.lineTo(-21,37);ctx.closePath();},0);
+    ctx.beginPath(); ctx.moveTo(-30,-40);ctx.lineTo(30,-40);ctx.lineTo(24,40);ctx.lineTo(-24,40);ctx.closePath(); ctx.strokeStyle='#ffe3ee'; ctx.lineWidth=3; ctx.stroke();
+    ctx.restore();
+    if (o.num!==false) word(c.seen?String(c.v):'?',x,y-50,c.seen?34:38,!c.seen?'#ff8fb6':c.v>=9?'#ff5c78':'#fff6ea');
   }
   // ── 3D 구공이 (assets/gugoong-3d.glb) ──
   // undefined: 불러오는 중 · null: 3D를 못 쓰는 기기(그림 구공이로 대신) · 객체: 준비됨
@@ -261,8 +327,8 @@ footer a{color:#c9b28f;}
   function buildCat3(parts){
     const T=THREE, scene3=new T.Scene(), root=new T.Group(), gl=new T.WebGLRenderer({alpha:true,antialias:true});
     const cam=new T.PerspectiveCamera(18,1,1,40); cam.position.set(0,2.05,15.8);
-    scene3.add(root, new T.HemisphereLight(0xfff4e0,0xb98a62,2.1));
-    const sun=new T.DirectionalLight(0xffffff,1.7); sun.position.set(-3,5,7); scene3.add(sun);
+    scene3.add(root, new T.HemisphereLight(0xffd9e8,0x5a2a5a,1.5));
+    const sun=new T.DirectionalLight(0xffd0a0,1.7); sun.position.set(6,3,7); const rim=new T.DirectionalLight(0xff3d8c,2.4); rim.position.set(-6,4,-2); scene3.add(sun,rim);
     const joint=(parent,x,y,z)=>{ const g=new T.Group(); g.position.set(x,y,z); g.userData.at=new T.Vector3(x,y,z); parent.add(g); return g; };
     const head=joint(root,0,1.5,0), arm=joint(root,.35,1.4,0), tail=joint(root,-.42,.95,-.18), box=new T.Group();
     box.position.set(.05,.43,.46); box.userData.at=new T.Vector3(.4,1.83,.46); arm.add(box);
@@ -283,16 +349,28 @@ footer a{color:#c9b28f;}
       if (eye){ mesh.position.set(...mid); (m.name==='Eye white'?whites:m.name==='Eye dark'?darks:m.name==='Eye highlight'?lights:lids).push(mesh); }
       g.add(mesh);
     }
+    // 악마 뿔 (사실은 머리띠)
+    const horns=new T.Group(), hm=new T.MeshStandardMaterial({color:0x3a1230,roughness:.5});
+    for (const k of [-1,1]) for (let i=0;i<7;i++){
+      const a=i/6, h=new T.Mesh(new T.SphereGeometry(.12*(1-a*.8),14,10),hm);
+      h.position.set(k*(.3+Math.sin(a*2.2)*.17),1.13+a*.42,.16); horns.add(h);
+    }
+    head.add(horns);
+    // 마실 때 드는 유리잔
+    const mug=new T.Group(), glassM=new T.Mesh(new T.CylinderGeometry(.17,.13,.46,20,1,true),new T.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.35,side:T.DoubleSide}));
+    const milkM=new T.Mesh(new T.CylinderGeometry(.15,.12,.3,20),new T.MeshStandardMaterial({color:0xfff6ea,roughness:.6})); milkM.position.y=-.06; mug.add(glassM,milkM); mug.position.set(0,.3,.02);
+    const darkTint=new T.Color(1,1,1), redTint=new T.Color(6,.25,.6);
     // 우유갑 글씨
     const tc=document.createElement('canvas'); tc.width=128; tc.height=128; const q=tc.getContext('2d');
     const tex=new T.CanvasTexture(tc); tex.colorSpace=T.SRGBColorSpace;
     const ink=()=>{ q.fillStyle='#fffaf0'; q.fillRect(0,0,128,128); q.fillStyle='#4d86a8'; q.font='700 58px Galmuri11,sans-serif'; q.textAlign='center'; q.fillText('우유',64,84); tex.needsUpdate=true; };
     ink(); document.fonts?.load('700 58px Galmuri11','우유').then(ink).catch(()=>{});
     const label=new T.Mesh(new T.PlaneGeometry(.26,.26),new T.MeshStandardMaterial({map:tex,roughness:.9})); label.position.set(.04,.3,.152); box.add(label);
+    const pack=new T.Group(); pack.add(...box.children); box.add(pack,mug);
 
     let turn=0, prev=0; const pose={arm:-.95,box:.95,x:0,y:0,z:0,lean:0,nod:0};
     return { draw(t,o){
-      const {x=260,back=false,eyes='half',shake=0,tail:wag=1,happy=false,hold=true,sip=false,paw=0}=o;
+      const {x=260,back=false,eyes='half',shake=0,tail:wag=1,happy=false,hold=true,sip=false,paw=0,strong=false,evil=true}=o;
       const dt=Math.min(.05,Math.max(0,t-prev)); prev=t; const e=1-Math.exp(-dt*14);
       const goal=sip?{arm:0,box:1.05,x:.12,y:-.24,z:.3,lean:0,nod:-.1}
         :{arm:-.95+.6*paw,box:.95-.6*paw,x:.08*paw,y:0,z:0,lean:happy?.1:0,nod:0};
@@ -301,7 +379,8 @@ footer a{color:#c9b28f;}
       root.position.y=calm?0:Math.sin(t*2)*.018;
       const wob=shake*Math.sin(t*34)*(calm?.3:1);
       arm.rotation.z=pose.arm+wob*.07; arm.position.set(.35+pose.x,1.4+pose.y,pose.z);
-      box.rotation.z=pose.box+wob*.2; box.visible=hold;
+      box.rotation.z=pose.box+wob*.2; box.visible=hold; pack.visible=!sip; mug.visible=sip; milkM.material.color.set(strong?0xffa8c8:0xfff6ea); horns.visible=evil;
+      darks.forEach(m=>m.material.color.copy(evil?redTint:darkTint));
       head.rotation.set(pose.nod+(calm?0:Math.sin(t*1.3)*.015), calm?0:Math.sin(t*.8)*.05, pose.lean);
       tail.rotation.z=Math.sin(t*2.4*wag)*(wag>1?.24:.1);
       const wide=eyes==='wide'&&!happy;
@@ -331,13 +410,14 @@ footer a{color:#c9b28f;}
     const tw=Math.sin(t*2.4*tail)*(tail>1?16:10);
     for (const [c,w] of [[INK,30],[FUR,22]]){ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(186,392); ctx.bezierCurveTo(110,392,118+tw,320,104+tw,282); ctx.stroke(); }
     shape(FUR,ell(260,352,82,92));
-    if (back){ ctx.strokeStyle=STRIPE; ctx.lineWidth=11; line(236,316,284,316); line(230,342,290,342); line(236,368,284,368); }
+    if (back){ ctx.strokeStyle=STRIPE; ctx.lineWidth=11; ruler(236,316,284,316); ruler(230,342,290,342); ruler(236,368,284,368); }
     for (const k of [-1,1]){
       shape(FUR,()=>{ctx.moveTo(260+k*82,178);ctx.lineTo(260+k*74,104);ctx.lineTo(260+k*22,142);ctx.closePath();});
       if(!back) shape('#eba38f',()=>{ctx.moveTo(260+k*70,152);ctx.lineTo(260+k*66,122);ctx.lineTo(260+k*42,142);ctx.closePath();},0);
     }
+    if (o.evil!==false) for (const k of [-1,1]) shape('#3a1230',()=>{ctx.moveTo(260+k*18,142);ctx.quadraticCurveTo(260+k*60,120,260+k*34,78);ctx.quadraticCurveTo(260+k*30,112,260+k*2,140);ctx.closePath();});
     shape(FUR,ell(260,206,94,76));
-    ctx.strokeStyle=STRIPE; ctx.lineWidth=9; line(260,138,260,160); line(238,142,241,160); line(282,142,279,160);
+    ctx.strokeStyle=STRIPE; ctx.lineWidth=9; ruler(260,138,260,160); ruler(238,142,241,160); ruler(282,142,279,160);
     if (!back){
       for (const k of [-1,1]){
         const ex=260+k*38, ey=204;
@@ -346,9 +426,9 @@ footer a{color:#c9b28f;}
         else {
           const wide=eyes==='wide';
           shape('#fffaf0',ell(ex,ey,17,wide?18:12)); shape(INK,ell(ex,ey+1,wide?5:8,wide?14:10),0);
-          if (!wide){ ctx.fillStyle=FUR; ctx.fillRect(ex-20,ey-17,40,13); ctx.strokeStyle=INK; ctx.lineWidth=5; line(ex-17,ey-4,ex+17,ey-4); }
+          if (!wide){ ctx.fillStyle=FUR; ctx.fillRect(ex-20,ey-17,40,13); ctx.strokeStyle=INK; ctx.lineWidth=5; ruler(ex-17,ey-4,ex+17,ey-4); }
         }
-        ctx.strokeStyle=INK; ctx.lineWidth=3; line(260+k*64,226,260+k*104,220); line(260+k*64,236,260+k*102,242);
+        ctx.strokeStyle=INK; ctx.lineWidth=3; ruler(260+k*64,226,260+k*104,220); ruler(260+k*64,236,260+k*102,242);
         shape('rgba(235,140,120,.45)',ell(260+k*58,228,12,7),0);
       }
       shape('#c9705c',()=>{ctx.moveTo(252,224);ctx.lineTo(268,224);ctx.lineTo(260,232);ctx.closePath();},2);
@@ -359,20 +439,10 @@ footer a{color:#c9b28f;}
       // 우유를 든 앞발
       const wob=shake*Math.sin(t*34), px=(sip?318:350)+wob*(calm?4:13), py=sip?298:378-paw*86;
       if (hold){
-        for (const [c,w] of [[INK,38],[FUR,30]]){ ctx.strokeStyle=c; ctx.lineWidth=w; line(308,346,px-8,py+12); }
+        for (const [c,w] of [[INK,38],[FUR,30]]){ ctx.strokeStyle=c; ctx.lineWidth=w; ruler(308,346,px-8,py+12); }
         carton(px+(sip?4:6),py-14,sip?-1.05:wob*(calm?.08:.28)); shape(FUR,ell(px-6,py+10,20,16));
       } else shape(FUR,ell(306,394,24,16));
     }
-    ctx.restore();
-  }
-  function glass(sip,t,wave=0){
-    const lv=sip ? .45+Math.sin(t*9)*.05 : .72;
-    ctx.save(); ctx.translate(150+wave*Math.sin(t*34)*(calm?3:9),428); ctx.rotate(wave*Math.sin(t*34)*(calm?.03:.12));
-    ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(-28,-46,56,92);
-    ctx.fillStyle='#fffdf6'; ctx.fillRect(-28,46-88*lv,56,88*lv);
-    ctx.strokeStyle=INK; ctx.lineWidth=4; ctx.strokeRect(-28,-46,56,92);
-    // 빨대: 마실 땐 내 쪽(아래)으로 기울어요
-    for (const [c,w] of [[INK,14],[sip?'#fffdf6':'#e58a7a',8]]){ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.lineJoin='round'; sip ? line(4,20,14,-62,56,-52,78,96) : line(4,20,14,-62,50,-76); }
     ctx.restore();
   }
   function word(s,x,y,size,color='#fffaf0',r=0){
@@ -381,43 +451,68 @@ footer a{color:#c9b28f;}
   }
   function heart(x,y,s){ shape('#e8776b',()=>{ctx.moveTo(x,y+s);ctx.bezierCurveTo(x-s*1.6,y-s*.2,x-s*.7,y-s*1.2,x,y-s*.35);ctx.bezierCurveTo(x+s*.7,y-s*1.2,x+s*1.6,y-s*.2,x,y+s);},3); }
 
-  let paw=0;
+  const CX=[104,260,416], CY=462;
+  let zoom=1, paw=0;
   function draw(t){
     const r=cv.getBoundingClientRect(), w=Math.round(r.width*Math.min(devicePixelRatio||1,2));
     if (w>0 && cv.width!==w){ cv.width=w; cv.height=w; }
-    ctx.setTransform(cv.width/520,0,0,cv.width/520,0,0);
-    room();
-    const show=scene==='show', act=show && age<1.2, teased=scene==='title'||(act&&catMove===1);
-    paw += ((teased?1:0)-paw)*.3;
+    const u=cv.width/520, drink=scene==='drink', sipping=drink&&stage===2&&age>1.7, hurt=drink&&stage===3&&foeAmt>=9;
+    // 구공이가 마실 때 얼굴로 다가가요
+    zoom+=(((sipping||(drink&&stage===3&&age<4.2))&&!calm?1.32:1)-zoom)*.09;
+    const shk=hurt&&age<3.8&&!calm?Math.sin(t*50)*5:0;
+    ctx.setTransform(u,0,0,u,0,0); ctx.save(); ctx.translate(260+shk,250); ctx.scale(zoom,zoom); ctx.translate(-260,-250);
+    room(t);
+    const D=DAYS[day], n=foe>=D.foe*.8?4:foe>=D.foe*.55?2:0, inPlay=scene==='pick'||drink;
     if (scene==='gone'){
-      if (age<.9) cat(t,{x:260+age*560,back:true});
-      table();
-      ctx.fillStyle='#5c3820';
-      for (let i=0;i<5;i++){ const x=250+i*56, y=452-(i%2)*20; ctx.beginPath(); ctx.ellipse(x,y,9,7,0,0,7); for(const k of [-1,0,1]) { ctx.moveTo(x+k*9+4,y-12+Math.abs(k)*3); ctx.arc(x+k*9,y-12+Math.abs(k)*3,4,0,7); } ctx.fill(); }
-      if (age>=.9) word('휑…',260,304,44);
+      table(); candle(t,false);
+      ctx.fillStyle='#6d3a58';
+      for (let i=0;i<5;i++){ const x=230+i*50,y=462-(i%2)*20; ctx.beginPath(); ctx.ellipse(x,y,9,7,0,0,7); for(const k of [-1,0,1]){ ctx.moveTo(x+k*9+4,y-12+Math.abs(k)*3); ctx.arc(x+k*9,y-12+Math.abs(k)*3,4,0,7); } ctx.fill(); }
+      if (age>2.4) word('휑…',260,300,44);
     } else if (scene==='won'){
-      const run=age*460;
-      if (run<420) cat(t,{x:260+run,back:true,tail:3});
-      table(); if (run>=420) word('쏴아아…',260,304,36);
-      carton(330,430,0,1.15);
-    }
-    else if (scene==='ending'){
-      cat(t,{x:210,happy:true,hold:false}); table(); carton(390,430,0,1.15);
-      heart(330,110+Math.sin(t*2)*6,18); heart(372,146+Math.sin(t*2+1)*6,11);
+      const run=age*460; if (run<420) cat(t,{x:260+run,back:true,tail:3});
+      table(); candle(t,true); if (run>=420) word('쏴아아…',260,300,36);
+    } else if (scene==='ending'){
+      cat(t,{x:214,happy:true,hold:false,evil:false}); table(); candle(t,true);
+      // 떨어진 뿔 머리띠
+      ctx.strokeStyle='#6d3a58'; ctx.lineWidth=7; ctx.beginPath(); ctx.arc(360,470,34,Math.PI,0); ctx.stroke();
+      for (const k of [-1,1]) shape('#8a3566',()=>{ctx.moveTo(360+k*10,438);ctx.quadraticCurveTo(360+k*32,428,360+k*24,402);ctx.quadraticCurveTo(360+k*46,424,360+k*27,450);ctx.closePath();},3);
+      heart(346,120+Math.sin(t*2)*6,18); heart(386,156+Math.sin(t*2+1)*6,11);
     } else {
-      const n=foe>=80?4:foe>=55?2:0, wig=n&&!calm?Math.sin(t*(foe>=80?22:12))*(foe>=80?5:2.5):0;
-      cat(t,{x:260+wig, sweat:n, paw, shake:teased?1:0, sip:act&&catMove===0, happy:show&&catMove===2&&age<1.2,
-        eyes:(show&&age>=1.2&&WINNER[catMove]===myMove)||foe>=80?'wide':'half', tail:scene==='think'&&tailFast?5:1}); table();
-      if (teased) word('찰랑찰랑',418,206,30,'#ffe9a8',calm?0:Math.sin(t*20)*.05);
-      if (act&&catMove===0) word('꿀꺽꿀꺽',420,206,28);
-      if (act&&catMove===2) word('♪~',400,190,38);
-      if (act&&myMove===1) word('찰랑찰랑',150,366,26,'#ffe9a8');
-      if (act&&myMove===2) word('흠~ 흠~',250,466,28);
+      const wig=n&&!calm?Math.sin(t*(n>2?22:12))*(n>2?4:2):0, tease=scene==='title'||(scene==='pick'&&age<1.2);
+      paw+=((tease?1:0)-paw)*.2;
+      cat(t,{x:260+wig,sweat:n,paw,shake:scene==='title'?.6:0,sip:sipping,strong:foeAmt>=9,
+        happy:drink&&stage===3&&foeAmt<5,eyes:hurt||(n>2&&!sipping)?'wide':'half',tail:scene==='pick'&&tailFast?5:1});
+      table(); candle(t,true);
     }
-    const mine=scene==='show'&&age<1.2;
-    glass(mine&&myMove===0,t,mine&&myMove===1?1:0);
-    if ((scene==='think'||show) && me>70 && !calm){ ctx.strokeStyle='rgba(255,138,92,'+(.35+.3*Math.sin(t*5))+')'; ctx.lineWidth=16; ctx.strokeRect(0,0,520,520); }
-    peeI.style.width=shown+'%'; $('peeBar').classList.toggle('hot',me>70);
+    ctx.restore();
+    if (inPlay){
+      const deal=Math.min(1,age*3);
+      cups.forEach((c,i)=>{
+        let x=CX[i], y=CY, o={};
+        if (scene==='pick'){ y+=(1-Math.min(1,Math.max(0,deal*1.6-i*.3)))*120; }
+        else {
+          const k=Math.max(0,Math.min(1,(age-.7)/.5));
+          if (i===mine){ y+=k*k*170; x+=(260-x)*k; o.num=k<.4; }
+          else if (theirs.includes(i)){ if (stage>=2) return; const q=Math.max(0,Math.min(1,(age-1)/.6)); y-=q*90; x+=(290-x)*q; ctx.globalAlpha=1-q; o.num=q<.4; }
+          else ctx.globalAlpha=.45;
+        }
+        cupAt(x,y,c,o); ctx.globalAlpha=1;
+      });
+      if (drink){
+        const pop=(s,t0,x,y,col)=>{ const a=age-t0; if (a>0&&a<1.3) word(s,x,y-Math.min(1,a*3)*26,54,col); };
+        pop('+'+myAmt,1.5,150,400,'#5fe0c0'); pop('+'+foeAmt,3,400,250,'#ff5c93');
+      }
+      if (scene==='pick'&&card&&card!=='sniff'&&card!=='calm') word(CARDS[card][1]+'!',260,382,24,'#ffe08a');
+    }
+    if (scene==='gone' && age<2.4){
+      // 어둠 속에서 두 눈만
+      ctx.fillStyle='rgba(6,2,8,'+(age<1.7?.97:.97*(1-(age-1.7)/.7))+')'; ctx.fillRect(0,0,520,520);
+      if (age>.4&&age<1.7){ const s=1+(age-.4)*.8; for (const k of [-1,1]) { shape('#ff2f5e',ell(260+k*40*s,230,20*s,11*s,k*.25),0); shape('#1c0b1c',ell(260+k*40*s,230,4*s,10*s),0); } }
+      if (age>.7&&age<1.7) word('“그럼, 이만.”',260,330,28,'#ffb3cd');
+    }
+    // 구공이 대사 (위쪽 자막)
+    if (line){ ctx.font='700 22px Galmuri11,sans-serif'; const tw=ctx.measureText(line).width+28; ctx.fillStyle='rgba(12,4,16,.82)'; ctx.beginPath(); ctx.roundRect(260-tw/2,54,tw,38,10); ctx.fill(); ctx.fillStyle='#ffd9e6'; ctx.textAlign='center'; ctx.fillText(line,260,81); }
+    if (inPlay && me/D.me>.7 && !calm){ ctx.strokeStyle='rgba(255,177,61,'+(.35+.3*Math.sin(t*5))+')'; ctx.lineWidth=14; ctx.strokeRect(0,0,520,520); }
   }
   let last=performance.now();
   function loop(now){ const dt=Math.min(.05,(now-last)/1000); last=now; update(dt); draw(now/1000); requestAnimationFrame(loop); }
