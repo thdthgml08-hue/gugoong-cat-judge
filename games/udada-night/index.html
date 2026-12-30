@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>구공이의 우다다 밤 · AI 쉼터</title>
+<meta name="description" content="생쥐를 쫓고, 로봇청소기에게 쫓기고, 츄르를 먹으면 술래가 뒤집히는 구공이의 한밤중 추격전.">
+<link rel="icon" href="../../assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<style>
+@font-face { font-family:'Galmuri11'; src:url('../../assets/fonts/Galmuri11.woff2') format('woff2'); font-weight:400; font-display:swap; }
+@font-face { font-family:'Galmuri11'; src:url('../../assets/fonts/Galmuri11-Bold.woff2') format('woff2'); font-weight:700; font-display:swap; }
+:root{
+  --cream:#f7e9d0; --paper:#fffaf0; --ink:#33241a; --ink-soft:#6b5540;
+  --brown:#7a4f2a; --brown-dark:#5a3720; --orange:#b5612a;
+  --night:#1e2436; --shadow:0 3px 0 rgba(90,55,32,.35);
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:#2a2018;color:var(--ink);
+  font-family:'Galmuri11','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;word-break:keep-all;}
+body{display:flex;justify-content:center;padding:12px 16px 36px;overflow-x:clip;}
+.wrap{width:100%;max-width:min(520px,calc((100svh - 150px) * .867));min-width:min(100%,300px);}
+header{text-align:center;padding:2px 0 8px;}
+h1{margin:0;font-size:22px;color:var(--cream);}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--cream);font-size:14px;padding:0 2px 8px;font-variant-numeric:tabular-nums;}
+.hud span{white-space:nowrap;}
+#hearts{color:#ff8f7d;letter-spacing:2px;}
+.field{position:relative;border:3px solid var(--brown);border-radius:16px;overflow:hidden;background:var(--night);}
+canvas{display:block;width:100%;height:auto;aspect-ratio:13/15;}
+canvas,.pad{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(20,22,36,.72);overflow:auto;}
+.over[hidden]{display:none;}
+.box{width:100%;max-width:380px;margin:auto;background:var(--paper);border:3px solid var(--brown);border-radius:14px;padding:16px;box-shadow:var(--shadow);}
+.box h2{margin:0 0 6px;font-size:19px;line-height:1.35;}
+.box p{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.7;}
+.box ul{margin:8px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.55;color:var(--ink-soft);}
+.box li{margin-top:5px;}
+.box li b{color:var(--ink);}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+button{font-family:inherit;font-size:15px;padding:9px 16px;min-height:44px;border-radius:12px;border:3px solid var(--brown);
+  background:var(--cream);color:var(--brown-dark);box-shadow:var(--shadow);cursor:pointer;}
+button:active{transform:translateY(2px);box-shadow:none;}
+button.main{background:var(--orange);color:#fffaf0;border-color:var(--brown-dark);}
+button:focus-visible,a:focus-visible{outline:3px solid #f3d9a4;outline-offset:2px;}
+.pad{display:none;margin-top:10px;height:112px;border:3px dashed #7d6750;border-radius:16px;color:#c9b28f;font-size:13px;align-items:center;justify-content:center;text-align:center;}
+@media (pointer:coarse){.pad{display:flex;}}
+.help{margin:10px 0 0;text-align:center;font-size:12px;color:#c9b28f;line-height:1.7;}
+footer{margin-top:16px;text-align:center;color:#a8926f;font-size:12px;line-height:1.8;}
+footer a{color:#c9b28f;}
+.row.under{justify-content:center;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>구공이의 우다다 밤</h1></header>
+  <div class="hud">
+    <span id="hearts" role="img" aria-label="하트 3개">♥♥♥</span>
+    <span id="stage">1번째 밤</span>
+    <span id="left">생쥐 5</span>
+    <span id="score">0점</span>
+  </div>
+
+  <div class="field">
+    <canvas id="c" width="520" height="600" role="img" aria-label="위에서 내려다본 밤의 집. 구공이가 생쥐를 쫓고 로봇청소기를 피해 다녀요."></canvas>
+    <div class="over" id="over">
+      <div class="box" aria-live="polite">
+        <h2 id="title"></h2>
+        <p id="text"></p>
+        <ul id="rules">
+          <li><b>생쥐</b>를 모두 잡으면 다음 밤으로 가요.</li>
+          <li><b>로봇청소기</b>에게 닿으면 하트가 하나 줄어요.</li>
+          <li><b>츄르</b>를 먹으면 7초 동안 거꾸로 청소기를 쫓아요!</li>
+          <li><b>상자</b>에 쏙 들어가면 청소기가 구공이를 놓쳐요.</li>
+        </ul>
+        <div class="row"><button id="goBtn" type="button" class="main">우다다 시작</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pad" id="pad">여기를 누른 채 밀면<br>구공이가 그쪽으로 달려요</div>
+  <div class="row under">
+    <button id="pauseBtn" type="button">잠깐 멈춤</button>
+    <button id="soundBtn" type="button" aria-pressed="true">소리 켬</button>
+  </div>
+  <p class="help">키보드는 화살표나 WASD로 달리고, P로 멈춰요. 화면을 누른 채 밀어도 돼요.</p>
+  <footer><a href="../../shelter/#play">← AI 쉼터 놀이터로</a></footer>
+</div>
+
+<script>
+{
+  // 지도: # 벽 · S 소파 · T 탁자 · P 화분 (막힘) / C 구공이 · V 청소기 · M 생쥐 · K 츄르 · B 상자 · H 쥐구멍
+  const W = 13, H = 15, T = 40;
+  const STAGES = [
+    { name:'거실', mouse:3.3, vac:2.7, extra:2, see:5, map:[
+      '#############','#M.........M#','#.SSS...TT..#','#.......TT..#','#..P........#','#.....B..SS.#','#.TT.....SS.#','#.TT..C.....#',
+      '#........P..#','#..SS.......#','#..SS..TTT..#','#...........#','#.P..K...P..#','#V.........M#','#############'],
+      win:'생쥐들이 항복! 그런데 꼬리를 흔들며 이렇게 말해요. “내일 밤엔 더 빨리 도망칠 거다, 찍.”' },
+    { name:'부엌', mouse:3.5, vac:2.95, extra:3, see:5, map:[
+      '#############','#V....M....V#','#.TTT...TTT.#','#.T.......T.#','#...P.K.P...#','#.S.......S.#','#.S..TTT..S.#','#M...TTT...M#',
+      '#.S.......S.#','#.S.P...P.S.#','#.....B.....#','#.TT.....TT.#','#.T..P.P..T.#','#M....C....M#','#############'],
+      win:'부엌 바닥에 치즈 부스러기가 한 줄로 떨어져 있어요. 생쥐들이 어디론가 부지런히 나르고 있었나 봐요.' },
+    { name:'서재', mouse:3.7, vac:3.15, extra:4, see:6, map:[
+      '#############','#H..M..K...V#','#.SS.SSS.SS.#','#...........#','#.TT.P.P.TT.#','#M.........M#','#.SS.TTT.SS.#','#B...TTT...K#',
+      '#.SS.TTT.SS.#','#M.........M#','#.TT.P.P.TT.#','#...........#','#.SS.SSS.SS.#','#V....C....H#','#############'],
+      win:'책장 뒤 쥐구멍에서 작은 종이가 나왔어요. 삐뚤빼뚤한 글씨로 ‘준비물: 치즈, 초, 구공이’라고 적혀 있어요.' },
+    { name:'다락방', mouse:3.85, vac:3.3, extra:5, see:6, map:[
+      '#############','#V...M.....V#','#.PP.SS.TTT.#','#H...SS.....#','#.TT....P.S.#','#.T..PP...S.#','#M.....K..S.#','#.SS.B..TT.M#',
+      '#.S.....TT..#','#.S..PP.....#','#K.....P.TT.#','#..TT....T.H#','#M.TT.SS...M#','#V....C.....#','#############'],
+      win:'다락방 구석에 리본이 쌓여 있어요. 청소기들도 반짝이 가루를 묻히고 있고요. 다들 뭔가 숨기는 눈치예요.' },
+    { name:'온 집 안', mouse:4.0, vac:3.5, extra:6, see:7, map:[
+      '#############','#H..M.V.M..K#','#.SS.TTT.SS.#','#.S.......S.#','#...P.B.P...#','#.TT.....TT.#','#V...SSS...V#','#M.P.SSS.P.M#',
+      '#....SSS....#','#.TT.....TT.#','#...P...P...#','#.S...B...S.#','#.SS.TTT.SS.#','#K.M..C..M.H#','#############'],
+      win:'마지막 생쥐를 잡자 불이 확 켜졌어요. 청소기들이 케이크를 싣고 나와요. 오늘은 구공이가 이 집에 온 날이래요. 밤마다 도망친 건, 깜짝파티 준비를 들킬까 봐서였어요.' },
+  ];
+  const SOLID = '#STP', DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+  const CAT = 4.6, CAT_FAST = 6.1, POWER = 7, BOX_TIME = 3, BOX_COOL = 12, CHURU_COOL = 20, FLIP = 5;
+
+  const $ = id => document.getElementById(id);
+  const cv = $('c'), ctx = cv.getContext('2d'), pad = $('pad');
+  const catImg = new Image(); catImg.src = '../../assets/gugoong-right.png';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let lv = 0, L = STAGES[0], grid = [], cat, mice = [], vacs = [], churus = [], boxes = [], holes = [], fx = [];
+  let extra = 0, nests = []; // 아직 숨어 있는 생쥐 수, 생쥐가 나오는 자리
+  let lives = 3, score = 0, stageScore = 0, power = 0, combo = 0, clock = 0, mode = 'title', beat = 0;
+  let best = 0; try { best = +localStorage.getItem('udada-best') || 0; } catch (e) {}
+
+  const solid = (x,y) => x<0 || y<0 || x>=W || y>=H || SOLID.includes(grid[y][x]);
+  const near = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+
+  // 한 칸에서 모든 칸까지의 걸음 수 (막힌 칸은 -1)
+  function steps(x, y){
+    const d = new Int16Array(W*H).fill(-1), q = [[x,y]]; d[y*W+x] = 0;
+    for (let i=0;i<q.length;i++){
+      const [a,b] = q[i];
+      for (const [dx,dy] of DIRS){
+        const nx=a+dx, ny=b+dy;
+        if (solid(nx,ny) || d[ny*W+nx] >= 0) continue;
+        d[ny*W+nx] = d[b*W+a] + 1; q.push([nx,ny]);
+      }
+    }
+    return d;
+  }
+  // 가구에 가리지 않고 보이는지
+  function sees(a, b){
+    const n = Math.ceil(near(a,b)*5);
+    for (let i=1;i<n;i++) if (solid(Math.round(a.x+(b.x-a.x)*i/n), Math.round(a.y+(b.y-a.y)*i/n))) return false;
+    return true;
+  }
+
+  function load(i){
+    lv = i; L = STAGES[i]; grid = L.map; mice = []; vacs = []; churus = []; boxes = []; holes = []; fx = [];
+    power = 0; combo = 0; stageScore = score; extra = L.extra; nests = [];
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+      const k = grid[y][x], o = {x, y, tx:x, ty:y, sx:x, sy:y};
+      if (k==='C') cat = {...o, dx:1, dy:0, face:1, safe:2, hidden:null, run:0};
+      else if (k==='M'){ nests.push([x,y]); mice.push({...o, dig:0, face:1, hue:mice.length%3}); }
+      else if (k==='V') vacs.push({...o, state:'roam', lost:0, flip:0, goal:null, a:0, id:vacs.length});
+      else if (k==='K') churus.push({x, y, cool:0});
+      else if (k==='B') boxes.push({x, y, time:BOX_TIME, cool:0});
+      else if (k==='H') holes.push({x, y});
+    }
+    hud();
+  }
+
+  // 칸에서 칸으로 걷기. 칸에 닿을 때마다 choose가 다음 칸을 골라요
+  function walk(e, speed, dt, choose){
+    let left = speed*dt;
+    for (let n=0; left>0 && n<8; n++){
+      const dx=e.tx-e.x, dy=e.ty-e.y, d=Math.hypot(dx,dy);
+      if (d > left){ e.x += dx/d*left; e.y += dy/d*left; if (dx) e.face = Math.sign(dx); e.a = Math.atan2(dy,dx); return; }
+      e.x=e.tx; e.y=e.ty; left -= d;
+      const next = choose(e);
+      if (!next) return;
+      e.tx=next[0]; e.ty=next[1];
+    }
+  }
+  const around = e => DIRS.map(d => [e.x+d[0], e.y+d[1]]).filter(p => !solid(p[0],p[1]));
+  const wander = e => { // 되돌아가지 않고 어슬렁
+    const all = around(e), fwd = all.filter(p => !(e.px===p[0] && e.py===p[1]));
+    const n = pick(fwd.length ? fwd : all); e.px=e.x; e.py=e.y; return n;
+  };
+  const toward = (e, field) => { // 걸음 수가 줄어드는 쪽, 다른 청소기와 겹치지 않게
+    let b=null, bs=1e9;
+    for (const p of around(e)){
+      const s = field[p[1]*W+p[0]] + (vacs.some(v => v!==e && !v.flip && v.tx===p[0] && v.ty===p[1]) ? 2.5 : 0);
+      if (s < bs){ bs=s; b=p; }
+    }
+    return b;
+  };
+  const away = (e, field) => {
+    let b=null, bs=-1e9;
+    for (const p of around(e)){ const s = field[p[1]*W+p[0]] + Math.random()*0.6; if (s > bs){ bs=s; b=p; } }
+    return b;
+  };
+
+  // 조작
+  const keys = new Set(); let stick = null;
+  const KEY = {ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1]};
+  function wish(){
+    let x=0, y=0;
+    for (const k of keys){ x += KEY[k][0]; y += KEY[k][1]; }
+    if (!x && !y && stick){ x = stick.dx; y = stick.dy; if (Math.hypot(x,y) < 8) x = y = 0; }
+    const d = Math.hypot(x,y); return d ? [x/d, y/d] : [0,0];
+  }
+
+  const R = 0.34;
+  const fits = (x,y) => !solid(Math.round(x-R),Math.round(y-R)) && !solid(Math.round(x+R),Math.round(y-R)) &&
+                        !solid(Math.round(x-R),Math.round(y+R)) && !solid(Math.round(x+R),Math.round(y+R));
+  function moveCat(vx, vy, dist){
+    const x0=cat.x, y0=cat.y, nx=cat.x+vx*dist, ny=cat.y+vy*dist;
+    if (fits(nx,cat.y)) cat.x=nx;
+    if (fits(cat.x,ny)) cat.y=ny;
+    // 모서리에 걸리면 빈 칸 가운데로 살짝 밀어 줘요
+    const went = Math.hypot(cat.x-x0, cat.y-y0);
+    if (went < dist*0.5){
+      const tx=Math.round(cat.x), ty=Math.round(cat.y), s=dist-went;
+      const slide = (v,to) => v + Math.max(-s, Math.min(s, to-v));
+      if (Math.abs(vx) >= Math.abs(vy)){
+        if (!solid(tx+Math.sign(vx),ty) && fits(cat.x,slide(cat.y,ty))) cat.y = slide(cat.y,ty);
+      } else if (!solid(tx,ty+Math.sign(vy)) && fits(slide(cat.x,tx),cat.y)) cat.x = slide(cat.x,tx);
+    }
+  }
+
+  function say(x, y, t, c='#fffaf0'){ fx.push({x, y, t, c, life:1}); }
+  function add(n, x, y){ score += n; say(x, y, '+'+n, '#ffd27a'); hud(); }
+
+  function step(dt){
+    clock += dt;
+    // 구공이
+    const [vx,vy] = wish();
+    if (vx || vy){
+      moveCat(vx, vy, (power>0 ? CAT_FAST : CAT)*dt);
+      cat.dx=vx; cat.dy=vy; if (Math.abs(vx) > 0.2) cat.face = Math.sign(vx); cat.run += dt;
+    }
+    cat.safe = Math.max(0, cat.safe-dt);
+    if (power > 0){ power -= dt; if (power <= 0){ power = 0; combo = 0; cat.safe = Math.max(cat.safe, 0.8); tone(330,.07,.25,'triangle'); } }
+
+    // 상자
+    cat.hidden = null;
+    for (const b of boxes){
+      if (b.cool > 0){ b.cool -= dt; if (b.cool <= 0) b.time = BOX_TIME; continue; }
+      if (near(cat,b) < 0.5){
+        b.time -= dt; cat.hidden = b;
+        if (b.time <= 0){ b.cool = BOX_COOL; cat.hidden = null; cat.safe = Math.max(cat.safe, 0.7); say(b.x,b.y,'푹!'); tone(160,.1,.15,'square'); }
+      }
+    }
+    // 츄르
+    for (const c of churus){
+      if (c.cool > 0){ c.cool -= dt; continue; }
+      if (near(cat,c) < 0.6){
+        c.cool = CHURU_COOL; power = POWER; combo = 0; say(c.x,c.y,'우다다!','#ffd27a'); meow();
+        [523,659,784,1047].forEach((f,i) => tone(f,.07,.2,'triangle',i*.07));
+      }
+    }
+
+    const field = steps(Math.round(cat.x), Math.round(cat.y));
+    const at = p => field[Math.round(p.y)*W + Math.round(p.x)];
+
+    // 생쥐: 구공이가 가까우면 도망, 쥐구멍이 있으면 쏙
+    for (const m of mice){
+      m.dig = Math.max(0, m.dig-dt);
+      const scared = at(m) <= 5 && !cat.hidden;
+      m.scared = scared;
+      walk(m, scared ? L.mouse : L.mouse*0.5, dt, e => {
+        if (scared && !e.dig && holes.length > 1){
+          const h = holes.find(o => o.x===e.x && o.y===e.y);
+          if (h){
+            const out = holes.find(o => o!==h);
+            say(h.x,h.y,'쏙!'); tone(700,.05,.12); e.x=e.tx=out.x; e.y=e.ty=out.y; e.dig=8;
+          }
+        }
+        return scared ? away(e, field) : wander(e);
+      });
+    }
+    for (const m of mice.filter(m => near(cat,m) < 0.68)){
+      mice.splice(mice.indexOf(m),1);
+      if (extra > 0){ // 숨어 있던 생쥐가 구공이에게서 가장 먼 자리에서 튀어나와요
+        extra--;
+        const n = nests.reduce((a,b) => field[b[1]*W+b[0]] > field[a[1]*W+a[0]] ? b : a);
+        mice.push({x:n[0], y:n[1], tx:n[0], ty:n[1], dig:0, face:1, hue:extra%3}); say(n[0], n[1]-0.5, '찍?');
+      }
+      say(m.x,m.y-0.5,'찍! 항복'); add(100, m.x, m.y);
+      tone(1200,.06,.09); tone(1600,.06,.12,'sine',.08);
+    }
+
+    // 청소기
+    let chased = false;
+    for (const v of vacs){
+      if (v.flip > 0){ v.flip -= dt; if (v.flip <= 0){ v.flip = 0; v.state='roam'; v.goal=null; } continue; }
+      if (power > 0){ v.state='scared'; walk(v, L.vac*0.72, dt, e => away(e, field)); }
+      else {
+        const spot = !cat.hidden && !cat.safe && near(v,cat) <= L.see && sees(v,cat);
+        if (spot){
+          if (v.state !== 'chase'){ say(v.x,v.y-0.5,'!','#ff8f7d'); tone(880,.05,.1,'square'); }
+          v.state='chase'; v.lost=2.2;
+        } else if (v.state==='chase'){
+          v.lost -= dt;
+          if (cat.hidden || v.lost <= 0){ say(v.x,v.y-0.5,'?'); v.state='roam'; v.goal=null; }
+        } else v.state='roam';
+        if (v.state==='chase'){
+          chased = true;
+          // 둘째 청소기부터는 구공이가 가는 앞쪽을 막으러 가요
+          let f = field;
+          if (v.id && at(v) > 3) for (let k=3;k>0;k--){
+            const ax=Math.round(cat.x+cat.dx*k), ay=Math.round(cat.y+cat.dy*k);
+            if (!solid(ax,ay)){ f = steps(ax,ay); break; }
+          }
+          walk(v, L.vac, dt, e => toward(e, f));
+        } else walk(v, L.vac*0.62, dt, e => {
+          if (!e.goal || (e.x===e.goal[0] && e.y===e.goal[1])){
+            // 숨은 구공이 곁은 비켜 가요
+            const open = []; for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++) if (!solid(x,y) && (!cat.hidden || field[y*W+x] > 6)) open.push([x,y]);
+            e.goal = pick(open);
+          }
+          return toward(e, steps(e.goal[0], e.goal[1]));
+        });
+      }
+      if (near(cat,v) < 0.7){
+        if (power > 0){
+          v.flip = FLIP; combo++; say(v.x,v.y-0.5,'발라당'); add(200*combo, v.x, v.y); tone(220,.09,.2,'square'); tone(140,.09,.3,'square',.12);
+        } else if (!cat.hidden && !cat.safe){ hurt(); return; }
+      }
+    }
+    if (chased){ beat -= dt; if (beat <= 0){ beat = 0.42; tone(98,.09,.12,'triangle'); } }
+
+    fx.forEach(f => { f.life -= dt*0.9; f.y -= dt*0.7; }); fx = fx.filter(f => f.life > 0);
+    if (!mice.length) clear();
+  }
+
+  function hurt(){
+    lives--; hud(); tone(300,.1,.2,'sawtooth'); tone(180,.1,.35,'sawtooth',.15);
+    if (lives <= 0){
+      save(); mode='lost';
+      show('털이 잔뜩 빨렸어요', `이번 기록은 ${score}점, 최고는 ${best}점이에요. ${lv+1}번째 밤부터 다시 달려 볼까요?`, '이 밤 다시');
+      return;
+    }
+    cat.x=cat.sx; cat.y=cat.sy; cat.safe=2.5; say(cat.x,cat.y-0.6,'위잉… 털 뽑혔다');
+    vacs.forEach(v => { v.x=v.tx=v.sx; v.y=v.ty=v.sy; v.state='roam'; v.goal=null; v.flip=0; });
+  }
+  function clear(){
+    const bonus = lives*100; score += bonus; hud(); save();
+    [523,659,784,1047].forEach((f,i) => tone(f,.08,.5,'sine',i*.13));
+    if (lv === STAGES.length-1){ mode='end'; show('깜짝파티였어요!', `${L.win} 최종 ${score}점, 최고 ${best}점.`, '첫날 밤부터 다시'); }
+    else { mode='clear'; show(`${L.name}, 정복!`, `${L.win} (남은 하트 +${bonus}점${lives<3?', 하트 하나 회복':''})`, '다음 밤으로'); }
+  }
+  function save(){ if (score > best){ best = score; try { localStorage.setItem('udada-best', best); } catch (e) {} } }
+
+  function hud(){
+    $('hearts').textContent = '♥'.repeat(lives) + '♡'.repeat(3-lives);
+    $('hearts').setAttribute('aria-label', `하트 ${lives}개`);
+    $('stage').textContent = `${lv+1}번째 밤 · ${L.name}`; $('left').textContent = `생쥐 ${mice.length+extra}`; $('score').textContent = `${score}점`;
+  }
+  function show(title, text, go){
+    keys.clear(); stick = null;
+    $('title').textContent=title; $('text').textContent=text; $('goBtn').textContent=go;
+    $('rules').hidden = mode!=='title'; $('over').hidden=false; $('goBtn').focus({preventScroll:true});
+  }
+  function go(){
+    if (mode==='title'){ load(0); meow(); }
+    else if (mode==='clear'){ lives=Math.min(3,lives+1); load(lv+1); }
+    else if (mode==='lost'){ lives=3; score=stageScore; load(lv); }
+    else if (mode==='end'){ lives=3; score=0; load(0); }
+    mode='play'; $('over').hidden=true; $('goBtn').blur();
+  }
+  function pause(){
+    if (mode==='play'){ mode='pause'; show('잠깐 쉬는 중', '구공이가 앞발을 핥고 있어요. 청소기도 얌전히 기다려 줄게요.', '이어서 달리기'); }
+    else if (mode==='pause') go();
+  }
+  $('goBtn').addEventListener('click', go);
+  $('pauseBtn').addEventListener('click', e => { pause(); if (mode==='play') e.currentTarget.blur(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && mode==='play') pause(); });
+  addEventListener('blur', () => keys.clear());
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code==='KeyP' && !e.repeat){ pause(); return; }
+    if (KEY[e.code] && mode==='play'){ keys.add(e.code); e.preventDefault(); }
+  });
+  addEventListener('keyup', e => keys.delete(e.code));
+  for (const el of [cv, pad]){
+    el.addEventListener('pointerdown', e => { if (mode!=='play' || stick) return; el.setPointerCapture(e.pointerId); stick={id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, dy:0}; });
+    el.addEventListener('pointermove', e => {
+      if (!stick || e.pointerId!==stick.id) return;
+      stick.dx=e.clientX-stick.x; stick.dy=e.clientY-stick.y;
+      const d=Math.hypot(stick.dx,stick.dy), M=36; // 멀리 밀면 기준점이 따라와서 방향을 바로 꺾을 수 있어요
+      if (d>M){ stick.x+=stick.dx*(1-M/d); stick.y+=stick.dy*(1-M/d); stick.dx*=M/d; stick.dy*=M/d; }
+    });
+    for (const t of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(t, e => { if (stick && e.pointerId===stick.id) stick=null; });
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  // 소리
+  let soundOn = true, ac = null;
+  const meowSound = new Audio('../../assets/sounds/cat-meow.mp3'); meowSound.volume = 0.45; meowSound.preload = 'auto';
+  function meow(){ if (soundOn){ meowSound.currentTime = 0; meowSound.play().catch(() => {}); } }
+  function tone(f, vol=.08, len=.3, type='sine', wait=0){
+    if (!soundOn) return;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state==='suspended') ac.resume();
+      const t=ac.currentTime+wait, o=ac.createOscillator(), g=ac.createGain();
+      o.type=type; o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+len);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+len+.05);
+    } catch (e) {}
+  }
+  $('soundBtn').addEventListener('click', e => {
+    soundOn=!soundOn; const b=e.currentTarget; b.textContent=soundOn?'소리 켬':'소리 끔'; b.setAttribute('aria-pressed',soundOn);
+    if (!soundOn) meowSound.pause(); b.blur();
+  });
+
+  // 그리기 (한 칸 = 40)
+  const LOOK = { '#':['#4a3a4c','#5d4a5e'], S:['#8c4f52','#b06a68'], T:['#80552f','#a87443'] };
+  const FLOOR = [['#cda57a','#c69d71'],['#c5ccc4','#b8c0b8'],['#b9936c','#b18a63'],['#a99a8c','#a19183'],['#cda57a','#c69d71']];
+  const rr = (x,y,w,h,r) => { ctx.beginPath(); ctx.roundRect(x,y,w,h,r); };
+  const dot = (x,y,r,c) => { ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); };
+
+  function drawRoom(){
+    const [a,b] = FLOOR[lv];
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++){ ctx.fillStyle=(x+y)%2?a:b; ctx.fillRect(x*T,y*T,T,T); }
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+      const k=grid[y][x], X=x*T, Y=y*T;
+      if (k==='P'){
+        dot(X+20,Y+24,15,'rgba(40,25,20,.25)'); dot(X+20,Y+20,14,'#a85f3b'); dot(X+20,Y+20,10,'#5a3720');
+        for (let i=0;i<6;i++){ const g=i*1.047; ctx.fillStyle=i%2?'#5f8f55':'#4b7a49'; ctx.beginPath(); ctx.ellipse(X+20+Math.cos(g)*9,Y+19+Math.sin(g)*9,9,5,g,0,7); ctx.fill(); }
+      } else if (LOOK[k]){
+        // 같은 가구끼리 이어 붙여 그려요
+        const same=(dx,dy)=>(grid[y+dy]||'')[x+dx]===k, [lo,hi]=LOOK[k], g=k==='#'?0:2;
+        const l=same(-1,0)?0:g, r=same(1,0)?0:g, t=same(0,-1)?0:g, d=same(0,1)?0:g, q=k==='#'?0:8;
+        const c=(p,s)=>p||s?0:q, rad=[c(!l,!t),c(!r,!t),c(!r,!d),c(!l,!d)];
+        ctx.fillStyle=lo; rr(X+l,Y+t,T-l-r,T-t-d,rad); ctx.fill();
+        const f=same(0,1)?0:7;
+        ctx.fillStyle=hi; rr(X+l,Y+t,T-l-r,T-t-d-f,rad); ctx.fill();
+        if (k==='S'){ ctx.strokeStyle='rgba(70,30,35,.35)'; ctx.lineWidth=2; rr(X+7,Y+7,T-14,T-14-f/2,6); ctx.stroke(); }
+        if (k==='T'){ ctx.fillStyle='rgba(90,50,20,.22)'; ctx.fillRect(X+l,Y+13,T-l-r,2); ctx.fillRect(X+l,Y+25,T-l-r,2); }
+      }
+    }
+    for (const h of holes){ const X=h.x*T+20,Y=h.y*T+20; ctx.fillStyle='rgba(30,20,25,.35)'; ctx.beginPath(); ctx.arc(X,Y+3,16,0,7); ctx.fill(); dot(X,Y,13,'#251a22'); }
+  }
+
+  function drawVac(v){
+    const X=v.x*T+20, Y=v.y*T+20;
+    ctx.save(); ctx.translate(X,Y);
+    if (!v.flip && v.state!=='scared'){ // 전조등
+      const hot=v.state==='chase', g=ctx.createRadialGradient(0,0,8,0,0,95);
+      g.addColorStop(0,hot?'rgba(255,90,70,.5)':'rgba(255,240,190,.4)'); g.addColorStop(1,'rgba(255,220,170,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,95,v.a-.45,v.a+.45); ctx.fill();
+    }
+    if (v.state==='scared' && !v.flip && !calm) ctx.translate(Math.sin(clock*45)*1.3,0);
+    dot(0,4,18,'rgba(20,15,25,.35)');
+    if (v.flip){
+      dot(0,0,17,'#8b93a3'); dot(0,0,13,'#5c6474');
+      ctx.fillStyle='#22262f'; ctx.fillRect(-12,-4,5,9); ctx.fillRect(7,-4,5,9); ctx.fillStyle='#f0d9a0'; ctx.fillRect(-5,-9,10,3);
+      ctx.fillStyle='#fffaf0'; ctx.font='bold 14px Galmuri11'; ctx.textAlign='center'; ctx.fillText('@ @',0,7);
+    } else {
+      const blue=v.state==='scared', hot=v.state==='chase';
+      dot(0,0,17.5,'#22262f'); dot(0,0,15.5,blue?'#7fa6d8':'#e9ecf2'); dot(0,0,11,blue?'#6a90c4':'#d3d8e2');
+      const ex=Math.cos(v.a)*4, ey=Math.sin(v.a)*4;
+      for (const s of [-1,1]) dot(s*5+ex,ey,blue?3.4:2.8,hot?'#c93a2b':'#22262f');
+      if (hot){ ctx.strokeStyle='#c93a2b'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-9+ex,-6+ey); ctx.lineTo(-2+ex,-3+ey); ctx.moveTo(9+ex,-6+ey); ctx.lineTo(2+ex,-3+ey); ctx.stroke(); }
+      if (blue){ ctx.strokeStyle='#22262f'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(ex,ey+9,3,3.3,6.1); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  function drawMouse(m){
+    const c=['#a9a6b3','#e8dfd3','#8d7466'][m.hue];
+    ctx.save(); ctx.translate(m.x*T+20, m.y*T+22 - (m.scared&&!calm?Math.abs(Math.sin(clock*18))*3:0)); ctx.scale(m.face||1,1);
+    ctx.strokeStyle='#d88f8f'; ctx.lineWidth=2.5; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(-9,3); ctx.quadraticCurveTo(-17,6,-17,-4); ctx.stroke();
+    ctx.fillStyle=c; ctx.strokeStyle='#3b2c2a'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(0,1,12,8.5,0,0,7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(4,-7,5,0,7); ctx.fill(); ctx.stroke(); dot(4,-7,2.6,'#e9a9a5');
+    dot(7,-1,1.8,'#241a1a'); dot(12.5,2,2,'#d88f8f');
+    if (m.scared) dot(-4,-13,2.2,'#9ed0f0');
+    ctx.restore();
+  }
+  function drawBox(b){
+    const X=b.x*T, Y=b.y*T, inside=cat.hidden===b;
+    ctx.save();
+    if (b.cool > 0){ ctx.globalAlpha=.55; ctx.fillStyle='#a87f52'; rr(X+5,Y+16,30,12,3); ctx.fill(); ctx.restore(); return; }
+    ctx.fillStyle='rgba(40,25,20,.3)'; rr(X+2,Y+8,36,31,4); ctx.fill();
+    ctx.fillStyle='#c9965c'; ctx.strokeStyle='#5a3720'; ctx.lineWidth=2; rr(X+3,Y+5,34,30,3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#4d3120'; ctx.fillRect(X+7,Y+9,26,13);
+    if (inside){
+      ctx.fillStyle='#f0cf9f'; ctx.beginPath(); ctx.moveTo(X+9,Y+22); ctx.lineTo(X+10,Y+3); ctx.lineTo(X+17,Y+10); ctx.lineTo(X+23,Y+10); ctx.lineTo(X+30,Y+3); ctx.lineTo(X+31,Y+22); ctx.fill();
+      dot(X+15,Y+16,2.2,'#241a1a'); dot(X+25,Y+16,2.2,'#241a1a');
+      ctx.fillStyle='#33241a'; ctx.fillRect(X+4,Y-7,32,6); ctx.fillStyle='#ffd27a'; ctx.fillRect(X+5,Y-6,30*b.time/BOX_TIME,4);
+    } else { ctx.fillStyle='#5a3720'; ctx.font='12px Galmuri11'; ctx.textAlign='center'; ctx.fillText('쏙',X+20,Y+32); }
+    ctx.restore();
+  }
+  function drawChuru(c){
+    if (c.cool > 0) return;
+    ctx.save(); ctx.translate(c.x*T+20, c.y*T+20+(calm?0:Math.sin(clock*4)*2));
+    const g=ctx.createRadialGradient(0,0,2,0,0,24); g.addColorStop(0,'rgba(255,215,130,.75)'); g.addColorStop(1,'rgba(255,215,130,0)'); ctx.fillStyle=g; ctx.fillRect(-24,-24,48,48);
+    ctx.rotate(-.6); ctx.fillStyle='#e8743b'; ctx.strokeStyle='#5a3720'; ctx.lineWidth=2; rr(-14,-5,25,10,3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#fffaf0'; ctx.fillRect(-9,-2,11,4); ctx.fillStyle='#ffd9b0'; rr(11,-3,5,6,2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function drawCat(){
+    if (cat.hidden) return;
+    const X=cat.x*T+20, Y=cat.y*T+20;
+    if (power > 0){
+      ctx.strokeStyle='#ffd27a'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(X,Y,25,-1.57,-1.57+6.283*power/POWER); ctx.stroke();
+      if (!calm){ ctx.strokeStyle='rgba(255,240,200,.7)'; ctx.lineWidth=2; for (let i=-1;i<2;i++){ ctx.beginPath(); ctx.moveTo(X-cat.dx*26-cat.dy*i*8,Y-cat.dy*26+cat.dx*i*8); ctx.lineTo(X-cat.dx*40-cat.dy*i*8,Y-cat.dy*40+cat.dx*i*8); ctx.stroke(); } }
+    }
+    ctx.save(); ctx.translate(X,Y+2);
+    if (cat.safe && !power) ctx.globalAlpha = calm ? .6 : .55+.4*Math.sin(clock*16);
+    ctx.fillStyle='rgba(30,20,25,.3)'; ctx.beginPath(); ctx.ellipse(0,15,18,5,0,0,7); ctx.fill();
+    if (!calm) ctx.translate(0,-Math.abs(Math.sin(cat.run*13))*3);
+    ctx.scale(cat.face,1);
+    if (catImg.complete && catImg.naturalWidth) ctx.drawImage(catImg,-26,-19,54,35); else dot(0,0,15,'#f0cf9f');
+    ctx.restore();
+  }
+
+  function draw(){
+    const r=cv.getBoundingClientRect(), w=Math.round(r.width*Math.min(devicePixelRatio||1,2));
+    if (w && cv.width!==w){ cv.width=w; cv.height=Math.round(w*H/W); }
+    ctx.setTransform(cv.width/(W*T),0,0,cv.width/(W*T),0,0);
+    drawRoom(); boxes.forEach(drawBox); churus.forEach(drawChuru);
+    // 밤 어둠: 구공이 둘레만 환하게, 나머지도 읽을 만큼만 어둡게
+    const X=cat.x*T+20, Y=cat.y*T+20, g=ctx.createRadialGradient(X,Y,60,X,Y,330);
+    g.addColorStop(0,'rgba(24,26,52,.06)'); g.addColorStop(1,'rgba(24,26,52,.5)'); ctx.fillStyle=g; ctx.fillRect(0,0,W*T,H*T);
+    mice.forEach(drawMouse); vacs.forEach(drawVac); drawCat();
+    ctx.textAlign='center'; ctx.font='bold 16px Galmuri11, sans-serif'; ctx.lineJoin='round';
+    for (const f of fx){
+      const half=ctx.measureText(f.t).width/2+6, x=Math.max(half,Math.min(W*T-half,f.x*T+20));
+      ctx.globalAlpha=Math.min(1,f.life*2); ctx.lineWidth=5; ctx.strokeStyle='#2a2018'; ctx.strokeText(f.t,x,f.y*T+12); ctx.fillStyle=f.c; ctx.fillText(f.t,x,f.y*T+12);
+    }
+    ctx.globalAlpha=1;
+  }
+
+  let last = 0;
+  function frame(now){
+    let dt = Math.min(.1,(now-last)/1000); last = now;
+    while (dt > 0 && mode==='play'){ step(Math.min(dt,1/60)); dt -= 1/60; }
+    draw(); requestAnimationFrame(frame);
+  }
+  load(0);
+  show('오늘 밤 술래는 누구?', '모두 잠든 밤, 생쥐를 쫓는 구공이를 로봇청소기가 쫓아와요.', '우다다 시작');
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
