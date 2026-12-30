@@ -149,7 +149,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
     <button id="btn-sound" class="ico" type="button" aria-label="소리 켜기/끄기">🔊</button>
   </div>
   <div id="cold" class="cold"><span>🐾 발 시림</span><div class="bar"><i id="cold-bar"></i></div></div>
-  <div id="fightbox" class="cold on" style="display:none; top: calc(env(safe-area-inset-top) + 192px); background: rgba(120,20,20,0.6)"><span>😾 대장냥과 대결</span><div class="bar"><i id="fight-bar" style="background:#ff6b6b"></i></div></div>
+  <div id="fightbox" class="cold on" style="display:none; top: calc(env(safe-area-inset-top) + 192px); background: rgba(120,20,20,0.6)"><span>😾 대장냥</span><div class="bar"><i id="fight-bar" style="background:#ff6b6b;width:100%"></i></div><span>🐱 구공이</span><div class="bar"><i id="cat-bar" style="background:#6bc4ff;width:100%"></i></div></div>
   <div id="eat" class="cold eat"><span id="eat-text">🌭</span></div>
   <div id="toast" class="toast"></div>
   <div id="caption" class="caption"></div>
@@ -1789,15 +1789,20 @@ function catWalk(c, tx, tz, sp, dt, turn = 6) {
 }
 function faceTo(c, x, z, dt) { c.yaw += wrapA(Math.atan2(-(x - c.x), -(z - c.z)) - c.yaw) * Math.min(1, dt * 6); }
 function startFight() {
-  romance.fight = { power: 0.5, t: 0, hitT: 1.2, flash: 0 };
+  romance.fight = { tomHP: 1, catHP: 1, t: 0, hitT: 1.6, flash: 0 };
   tom.mode = 'fight'; tom.speed = 0;
   caption('대장냥: 하아악!! (여긴 내 구역이다냥)', 'yellow', 2.2); sfx.hiss();
-  toast('😾 싸움 시작! <b>🐾 냥냥펀치</b>를 연타해!', 2.8);
+  toast('😾 싸움 시작! <b>🐾 냥냥펀치</b>를 연타해서 대장냥 체력을 0으로!', 3.0);
 }
 function fightHit() {
   const f = romance.fight; if (!f) return;
-  f.power = Math.min(1, f.power + 0.075); S.swatT = 0; sfx.swat(); f.flash = 0.15;
-  tom.body.position.z = 0.04; // 맞고 움찔
+  if (S.swatT >= 0 && S.swatT < 0.12) return; // 너무 빠른 연타는 한 대로
+  f.tomHP = Math.max(0, f.tomHP - 0.1); S.swatT = 0; sfx.swat(); f.flash = 0.15;
+  // 맞은 대장냥: 뒤로 밀려나고 움찔, 가끔 비명
+  const a = Math.atan2(tom.x - S.x, tom.z - S.z); tom.x += Math.sin(a) * 0.12; tom.z += Math.cos(a) * 0.12;
+  tom.body.position.z = 0.08; tom.hurt = 0.25;
+  tmpF.set(tom.x, 0.3, tom.z); puff.emit(tmpF, 4);
+  if (rnd() < 0.35) { sfx.yelp(1.7); caption(['퍽!', '냥냥!', '대장냥: 끄앙!', '찰싹!'][Math.floor(rnd() * 4)], 'yellow', 0.6); }
 }
 function endFight(win) {
   const f = romance.fight; romance.fight = null;
@@ -1847,6 +1852,7 @@ function poseCat(c, dt, T) {
     s.rotation.z = angry ? Math.sin(T * 18 + i) * 0.05 : Math.sin(T * 1.5 - i * 0.6) * 0.18;
     if (i === 0) s.scale.set(angry ? 1.5 : 1, 1, angry ? 1.5 : 1); // 화나면 꼬리털 펑
   });
+  if (c.hurt > 0) { c.hurt -= dt; c.body.rotation.z = Math.sin(c.hurt * 60) * 0.12; } else c.body.rotation.z = 0;
   c.body.scale.y = angry ? 1.12 + Math.sin(T * 20) * 0.01 : 1; // 등 부풀리기
   c.head.rotation.x = c === nabi && c.mode === 'date' ? Math.sin(T * 1.3) * 0.1 : 0;
 }
@@ -1870,14 +1876,13 @@ function updateCats(dt, T) {
     faceTo(tom, S.x, S.z, dt);
     const a = Math.atan2(-(tom.x - S.x), -(tom.z - S.z)); S.yaw += wrapA(a - S.yaw) * Math.min(1, dt * 6);
     if (dT > 0.7) catWalk(tom, S.x, S.z, 0.6, dt); else tom.speed = 0;
-    f.power -= dt * 0.1;
     if (f.hitT <= 0) { // 대장냥 반격
-      f.hitT = rr(0.8, 1.4); f.power -= 0.06; S.fightShake = 0.25; sfx.swat(); tom.body.position.z = -0.05;
+      f.hitT = rr(1.2, 1.8); f.catHP = Math.max(0, f.catHP - 0.12); S.fightShake = 0.25; sfx.swat(); tom.body.position.z = -0.05;
       if (rnd() < 0.4) caption(['대장냥: 냥!', '대장냥: 캬악!', '대장냥: 하악!'][Math.floor(rnd() * 3)], '', 0.8);
     }
     tom.body.position.z = damp(tom.body.position.z, 0, 8, dt);
     if (rnd() < dt * 6) { tmpF.set((S.x + tom.x) / 2, 0.25, (S.z + tom.z) / 2); puff.emit(tmpF, 2); } // 털 날림
-    if (f.power >= 1) endFight(true); else if (f.power <= 0) endFight(false);
+    if (f.tomHP <= 0) endFight(true); else if (f.catHP <= 0) endFight(false);
   } else if (tom.mode === 'flee') {
     tom.t += dt; catWalk(tom, -26, 4.4, 3.2, dt);
     if (tom.t > 6) { tom.mode = 'sulk'; tom.x = -25; tom.z = 6.5; }
@@ -1913,7 +1918,7 @@ function updateCats(dt, T) {
   ui.love.style.display = showLove ? '' : 'none';
   if (showLove) ui.love.textContent = romance.dateT >= 0 ? `💕 데이트 ${Math.max(0, Math.ceil(50 - romance.dateT))}초` : `💗 나비 호감 ${Math.round(romance.aff * 100)}%`;
   ui.fight.style.display = f ? '' : 'none';
-  if (f) ui.fightBar.style.width = (clamp(f.power, 0, 1) * 100).toFixed(0) + '%';
+  if (f) { ui.fightBar.style.width = (f.tomHP * 100).toFixed(0) + '%'; ui.catBar.style.width = (f.catHP * 100).toFixed(0) + '%'; }
 }
 
 /* ───────────── 탐험 도감 ───────────── */
@@ -1958,7 +1963,7 @@ const S = {
 
 /* ───────────── UI ───────────── */
 const ui = {
-  love: $('love'), fight: $('fightbox'), fightBar: $('fight-bar'), lids: $('lids'), warm: $('warm'), caption: $('caption'), toast: $('toast'), cold: $('cold'), coldBar: $('cold-bar'), rec: $('rec-time'), count: $('book-count'),
+  love: $('love'), fight: $('fightbox'), fightBar: $('fight-bar'), catBar: $('cat-bar'), lids: $('lids'), warm: $('warm'), caption: $('caption'), toast: $('toast'), cold: $('cold'), coldBar: $('cold-bar'), rec: $('rec-time'), count: $('book-count'),
   sniff: $('btn-sniff'), swat: $('btn-swat'), throwBtn: $('btn-throw'),
   carry: $('carry'), carryN: $('carry-n'), loot: $('loot'), eat: $('eat'), eatText: $('eat-text'), sniffLabel: $('sniff-label'), lieLabel: $('lie-label'), stick: $('stick'), knob: $('knob'), hint: $('hint'),
 };
