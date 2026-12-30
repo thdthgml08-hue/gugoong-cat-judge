@@ -217,10 +217,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
 </div>
 
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ───────────── 기본 도구 ───────────── */
 const $ = (id) => document.getElementById(id);
@@ -1966,6 +1968,34 @@ function updateCats(dt, T) {
   if (f) { ui.fightBar.style.width = (f.tomHP * 100).toFixed(0) + '%'; ui.catBar.style.width = (f.catHP * 100).toFixed(0) + '%'; }
 }
 
+/* ───────────── 구공이 동상 (집사가 만든 3D 구공이) ───────────── */
+const STATUE = { x: 2.2, z: -3.7 };
+{
+  const stone = new THREE.MeshStandardMaterial({ color: 0xd9d4ca, roughness: 0.8 });
+  box(0.7, 0.32, 0.7, stone, STATUE.x, 0.16, STATUE.z);
+  box(0.8, 0.06, 0.8, stone, STATUE.x, 0.03, STATUE.z);
+  colliders.circles.push({ x: STATUE.x, z: STATUE.z, r: 0.45 });
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.12), new THREE.MeshStandardMaterial({ map: labelTex('구공이 동상', '#b08a3c', '#fff6dc', 512, 120), roughness: 0.4, metalness: 0.4 }));
+  plate.position.set(STATUE.x, 0.17, STATUE.z + 0.352); scene.add(plate);
+}
+const statue = { g: new THREE.Group(), ready: false };
+statue.g.position.set(STATUE.x, 0.32, STATUE.z); scene.add(statue.g);
+new GLTFLoader().load('./models/gugongi.glb', (gltf) => {
+  const root = gltf.scene; root.rotation.x = -Math.PI / 2; root.updateMatrixWorld(true);
+  // 조각 50개를 하나로 합쳐 가볍게 (색은 꼭짓점 색 그대로)
+  const geos = [];
+  root.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'color') g.deleteAttribute(k);
+    if (!g.attributes.color) { const c = new Float32Array(g.attributes.position.count * 3).fill(0.9); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+    geos.push(g); });
+  const merged = mergeGeometries(geos.every((g) => g.index) ? geos : geos.map((g) => (g.index ? g.toNonIndexed() : g))); merged.computeVertexNormals(); merged.computeBoundingBox();
+  const bb = merged.boundingBox, h = bb.max.y - bb.min.y, k = 0.95 / h;
+  merged.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); merged.scale(k, k, k);
+  const m = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, flatShading: false }));
+  m.castShadow = true; m.receiveShadow = true; statue.g.add(m); statue.ready = true;
+}, undefined, () => { /* 모델을 못 불러오면 받침대만 */ });
+function updateStatue(T) { if (statue.ready) { statue.g.rotation.y = Math.sin(T * 0.6) * 0.15; statue.g.children[0].position.y = Math.abs(Math.sin(T * 1.8)) * 0.02; } }
+
 /* ───────────── 탐험 도감 ───────────── */
 const SPOTS = [
   { id: 'sun', e: '☀️', n: '햇살 명당', h: '주차된 차 옆에서 눕기' },
@@ -1986,6 +2016,7 @@ const SPOTS = [
   { id: 'slip', e: '🍪', n: '알바생 꽈당', h: '쫓길 때 진열대 과자를 툭 떨어뜨려 미끄러뜨리기' },
   { id: 'fight', e: '😾', n: '대장냥 이기기', h: '나비 곁을 지키는 대장냥과 냥냥펀치 대결' },
   { id: 'date', e: '💕', n: '나비랑 데이트', h: '츄르·참치로 호감 100% 채우고 같이 산책' },
+  { id: 'statue', e: '🗿', n: '구공이 동상', h: '찻길 건너 인도에 서 있는 누군가의 동상 킁킁' },
 ];
 
 /* ───────────── 상태 ───────────── */
@@ -2144,6 +2175,7 @@ function sniffTarget() {
     if ((S.z < 6.3 && S.x < 20.6) || (S.z > 6.9 && S.z < 7.75)) return 'shelf';
   }
   if (Math.hypot(S.x - nabi.x, S.z - nabi.z) < 1.1 && romance.dateT < 0 && !romance.fight) return 'nabi';
+  if (Math.hypot(S.x - STATUE.x, S.z - STATUE.z) < 1.2) return 'statue';
   if (S.mouseNear) return 'mouse';
   if (S.nearPigeon) return 'pigeon';
   if (rectDist(FLOWER, S.x, S.z) < 1.4) return 'flower';
@@ -2157,6 +2189,7 @@ function sniff() {
   const t = sniffTarget(); if (!t) return;
   if (t === 'mouse') { pounce(); return; }
   if (t === 'nabi') { nabiAct(); return; }
+  if (t === 'statue') { S.sniffT = 0; S.sniffTarget = t; sfx.sniff(); caption(S.found.has('statue') ? '역시 잘생겼어… 우유도 들고 있네' : '어?! 나랑 똑같이 생겼다?! 😼', 'yellow', 2.4); setTimeout(() => find('statue'), 1200); return; }
   S.sniffT = 0; S.sniffTarget = t; sfx.sniff();
   if (t === 'churu' || t === 'tuna') grabItem(t);
   else if (t === 'shelf') knockSnack();
@@ -2283,6 +2316,7 @@ function loop(now) {
   if (active) update(dt, T);
   pose(dt, T);
   if (frame % 10 === 0) cullFar();
+  updateStatue(T);
   renderer.render(scene, camera);
 }
 
@@ -2388,7 +2422,7 @@ function update(dt, T) {
   // 킁킁 버튼
   const st = sniffTarget();
   const nabiLabel = !romance.beaten ? '나비한테 가기' : romance.aff >= 1 ? '💕 데이트' : S.loot.churu ? '🎁 츄르 주기' : S.loot.tuna ? '🎁 참치 주기' : '인사';
-  const label = { nabi: nabiLabel, churu: '츄르 물기', tuna: '참치캔 물기', shelf: '과자 툭!', mouse: '덮치기', pigeon: '인사', flower: '꽃냄새', clover: '풀 감상', snowman: '눈사람', car: '타이어' }[st] || '';
+  const label = { statue: '동상 킁킁', nabi: nabiLabel, churu: '츄르 물기', tuna: '참치캔 물기', shelf: '과자 툭!', mouse: '덮치기', pigeon: '인사', flower: '꽃냄새', clover: '풀 감상', snowman: '눈사람', car: '타이어' }[st] || '';
   if (label !== S.lastNear) { S.lastNear = label; ui.sniffLabel.textContent = label; }
   // 상황 버튼은 한 번에 하나만: 대결 > 킁킁·물기·선물 > 소시지 던지기 > 냥펀치
   const canThrow = !ui.throwBtn.classList.contains('hidden'), canSwat = !ui.swat.classList.contains('hidden');
