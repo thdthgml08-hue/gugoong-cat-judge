@@ -45,6 +45,8 @@
 <div id="mapBox" hidden><canvas id="map" width="1080" height="800"></canvas></div>
 <div id="note" hidden><article><h2></h2><p></p><button id="noteClose">접어 두기</button></article></div>
 
+<div id="end" hidden><div id="lidA"></div><div id="lidB"></div><canvas id="endE" width="640" height="200"></canvas><p id="endT" aria-live="polite"></p><div id="endFin" hidden><h2 id="endX"></h2><p id="endM"></p><button id="endBtn">처음으로</button></div></div>
+
 <main id="menu">
   <h1>심야병동 탈출</h1>
   <p id="lead">새벽 3시 7분. 문 닫은 병원의 병실에서 눈을 떴다. <br>열쇠 3개를 찾아 이 층에서 나가야 한다.</p>
@@ -70,6 +72,8 @@
   <h2>기록</h2>
   <p id="best"></p>
   <table id="recs"></table>
+  <h2 id="diaN"></h2>
+  <div id="diaL"></div>
   <button id="setClose">닫기</button>
 </div></div>
 
@@ -78,6 +82,7 @@
 <script src="./world.js"></script>
 <script src="./ghost.js"></script>
 <script src="./sound.js"></script>
+<script src="./story.js"></script>
 <script src="./main.js"></script>
 </body>
 </html>

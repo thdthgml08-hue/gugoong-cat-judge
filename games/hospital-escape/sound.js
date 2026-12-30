@@ -42,6 +42,8 @@ const SND = (() => {
   S.chain = w(() => { for (let i = 0; i < 4; i++) hit(out, 2500 + Math.random() * 3000, 6, .8, .1, 'bandpass', i * .05); hit(rev, 3000, 3, .6, .1); });
   S.alarm = w(p => { const d = at(p); for (let i = 0; i < 14; i++) { tone(d, 'square', i % 2 ? 2350 : 2050, i % 2 ? 2350 : 2050, .3, .002, .03, i * .055); } hit(d, 4200, 5, .8, .5); });
   S.seal = w(() => { [196, 294, 392, 588].forEach((f, i) => tone(out, 'sine', f, f, .16, .01, 1.8, i * .05)); hit(rev, 5200, 3, .7, .7); hit(out, 110, .8, 1.6, .5); });
+  // 병실 심장 모니터: 멀리서 들리는 삐 소리
+  S.beep = w((v, k = 1) => { tone(out, 'sine', 940 * k, 940 * k, v, .008, .13); tone(rev, 'sine', 940 * k, 940 * k, v * 1.6, .008, .16); });
   S.tick = w(p => hit(at(p), 3600, 7, .9, .03));
   S.tense = v => { if (tenseG) tenseG.gain.setTargetAtTime(v * .5, ac.currentTime, .4); };
   return S;
