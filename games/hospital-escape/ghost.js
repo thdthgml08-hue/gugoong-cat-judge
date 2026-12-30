@@ -48,7 +48,7 @@ function buildGhost(scene, world) {
   const g = { root, body, neck, calm, scream, pos: root.position, state: 'off', path: [], alert: 0, sealed: 0, t: 0, yaw: 0, lost: 0, tgt: new V3(), repath: 0, speed: 0, step: 0, walk: 0, search: 0 };
   // 천장 귀신: up 1이면 천장에 붙어 기고, 0이면 바닥에 선다
   g.kind = 0; g.up = 0;
-  g.setKind = k => { g.kind = k; g.up = k === 1 ? 1 : 0; gownM.color.setHex([0x8a8a84, 0x6b4a44, 0xb3a88f][k]); arms.forEach(a => a.sh.scale.setScalar(k === 1 ? 1.18 : 1)); const c = k === 2; root.scale.setScalar(c ? .68 : 1); neck.scale.setScalar(c ? 1.42 : 1); body.visible = !c; doll.visible = c; scream.visible = false; calm.visible = true; (c ? doll : neck).add(paper); if (c) paper.position.set(-.05, 1.67, .03); else paper.position.set(0, .03, .128); paper.scale.setScalar(c ? 1.5 : 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); };
+  g.setKind = k => { g.kind = k; g.up = k === 1 ? 1 : 0; gownM.color.setHex([0x8a8a84, 0x6b4a44, 0xb3a88f, 0xd6d4cc][k]); arms.forEach(a => a.sh.scale.setScalar(k === 1 ? 1.18 : 1)); const c = k === 2; root.scale.setScalar(c ? .68 : 1); neck.scale.setScalar(c ? 1.42 : 1); body.visible = !c; doll.visible = c; scream.visible = false; calm.visible = true; (c ? doll : neck).add(paper); if (c) paper.position.set(-.05, 1.67, .03); else paper.position.set(0, .03, .128); paper.scale.setScalar(c ? 1.5 : 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); };
   const crawl = (time, near) => { const u = g.up, w = g.walk * 5.2, s = Math.floor(time * 12) / 12, top = near ? 2.02 : 2.72; body.rotation.set(-Math.PI / 2 * u, 0, Math.PI * u); body.position.set(0, (top - .42 + Math.sin(w * 2) * .02) * u, -.8 * u);
     arms.forEach((a, i) => { const m = i ? 1 : -1, r = Math.sin(w + i * Math.PI); a.sh.rotation.set(-1.45 + r * .5, 0, m * (.75 - r * .2)); a.el.rotation.x = -.35 - r * .3; a.ha.rotation.x = 1.1; });
     legs.forEach((l, i) => l.rotation.x = -1 + Math.sin(w + (1 - i) * Math.PI) * .45);
@@ -77,20 +77,21 @@ function buildGhost(scene, world) {
     if (g.sealed > 0) { g.sealed -= dt; g.dist = Math.hypot(p.x - g.pos.x, p.z - g.pos.z); g.sees = g.near = false; g.speed = 0; g.pose(false, 1); neck.rotation.set(.12, 0, 0); g.up = 0; body.position.set(0, 0, 0); if (g.sealed < 4) body.rotation.z = doll.rotation.z = Math.sin(time * 60) * .012 * (5 - g.sealed); if (g.sealed <= 0) { g.sealed = 0; paper.visible = false; g.state = 'search'; g.search = 4; g.arr = false; g.tgt.copy(g.pos); hooks.unsealed(); } return; }
     const dx = p.x - g.pos.x, dz = p.z - g.pos.z, d = Math.hypot(dx, dz), see = !p.hidden && d < 16 && world.los(g.pos.x, g.pos.z, p.x, p.z);
     const fx = Math.sin(g.yaw), fz = Math.cos(g.yaw), front = d > .01 ? (dx * fx + dz * fz) / d : 1;
-    const range = [1, .62, .5][g.kind] * (p.light ? 11 : 5.5) * (p.crouch ? .65 : 1) * (hard ? 1.15 : .85);
+    const range = [1, .62, .5, .7][g.kind] * (p.light ? 11 : 5.5) * (p.crouch ? .65 : 1) * (hard ? 1.15 : .85);
     if (see && ((front > .15 && d < range) || d < 1.5 || p.beam)) g.alert += dt * (hard ? 1.5 : .5) * (1.5 - Math.min(1, d / range) * .8); else g.alert = Math.max(0, g.alert - dt * .35);
     if (g.state !== 'chase' && g.alert > 1) { g.state = 'chase'; g.lost = 0; g.repath = 0; hooks.spotted(d); }
     let sp = 0; g.t += dt;
     if (g.state === 'patrol') { sp = 1.05; if (!g.path.length) { if (g.wait === undefined) g.wait = 1 + R() * 3; g.wait -= dt; if (g.wait < 0) { g.wait = undefined; let r = g.randomRoom(); if (R() < (hard ? .6 : .18)) { const near = Object.values(world.rooms).filter(q => q.id !== 'c' && Math.hypot(q.cx - p.x, q.cz - p.z) < 10); if (near.length) r = near[R() * near.length | 0]; } const f = freeIn(r); go(...f); } } }
     else if (g.state === 'check') { sp = hard ? 2 : 1.6; if (!g.path.length) { g.state = 'search'; g.search = 5; } }
     else if (g.state === 'search') { sp = 1.4; if (!g.path.length) g.arr = false; if (!g.arr) g.search -= dt; if (!g.path.length) { const x = g.tgt.x + R() * 6 - 3, z = g.tgt.z + R() * 6 - 3, X = Math.max(0, Math.min(35, x | 0)), Z = Math.max(0, Math.min(25, z | 0)); if (!world.blocked[Z][X]) { const k = g.tgt.clone(); go(X + .5, Z + .5); g.tgt.copy(k); if (g.path.length > 9) g.path = []; } } if (g.search < 0) { g.state = 'patrol'; g.path = []; hooks.lost(); } }
-    else if (g.state === 'chase') { sp = (hard ? 3.35 + p.keys * .12 : 2.3 + p.keys * .06) * (g.kind === 2 ? .92 : 1); if (see) { g.lost = 0; g.last = [p.x, p.z]; } else g.lost += dt;
+    else if (g.state === 'chase') { sp = (hard ? 3.35 + p.keys * .12 : 2.3 + p.keys * .06) * [1, 1, .92, .86][g.kind]; if (see) { g.lost = 0; g.last = [p.x, p.z]; } else g.lost += dt;
       if (p.hidden && g.lost > (hard ? .7 : .25) && !p.sawHide) { g.state = 'search'; g.search = 6; g.arr = true; g.tgt.set(p.x, 0, p.z); g.path = world.path(g.pos.x, g.pos.z, p.outX, p.outZ); g.alert = 0; }
       else if (g.lost > (hard ? 6 : 2.5)) { g.state = 'search'; g.search = 9; g.alert = 0; g.path = []; g.tgt.set(...(g.last || [p.x, p.z]), 0); g.tgt.set(g.last ? g.last[0] : p.x, 0, g.last ? g.last[1] : p.z); }
       else { g.repath -= dt; if (g.repath < 0) { g.repath = .3; g.path = world.path(g.pos.x, g.pos.z, p.hidden ? p.outX : p.x, p.hidden ? p.outZ : p.z); } if (see && d < 2.6) g.path = [new V3(p.x, 0, p.z)]; } }
     // 문 열고 다니기
     for (const o of world.doors) if (o.want === 0 && Math.hypot(o.pos.x - g.pos.x, o.pos.z - g.pos.z) < .85 && g.path.length && world.doors) { const a = g.path[Math.min(1, g.path.length - 1)], cross = o.k === 'h' ? (g.pos.z - o.z) * (a.z - o.z) : (g.pos.x - o.x) * (a.x - o.x); if (cross < .05) { hooks.door(o, g.state === 'chase'); g.hold = g.state === 'chase' ? .55 : .9; } }
     if (g.hold > 0) { g.hold -= dt; sp = 0; }
+    if (g.kind === 3 && g.inMir) sp *= .25; // 거울에 비치는 동안은 느려진다
     g.speed += (sp - g.speed) * Math.min(1, dt * 5); let left = g.speed * dt; const move = g.speed * dt;
     while (left > 0 && g.path.length) { const q = g.path[0], x = q.x - g.pos.x, z = q.z - g.pos.z, l = Math.hypot(x, z); if (l < .06 + left) { g.pos.x = q.x; g.pos.z = q.z; g.path.shift(); left -= l; } else { g.pos.x += x / l * left; g.pos.z += z / l * left; const want = Math.atan2(x, z); g.yaw += Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)) * Math.min(1, dt * 7); left = 0; } }
     if (!g.path.length && g.state !== 'patrol' && d < 4) { const want = Math.atan2(dx, dz); g.yaw += Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)) * Math.min(1, dt * 3); }
