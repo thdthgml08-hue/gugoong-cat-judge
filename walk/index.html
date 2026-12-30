@@ -1772,7 +1772,7 @@ function makeCat(o) {
   tag.scale.set(0.42, 0.21, 1); tag.position.set(0, 0.62, 0); g.add(tag);
   g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
   scene.add(g);
-  return { g, body, head, legs, tail, heart, tag, x: o.home[0], z: o.home[1], yaw: 0, speed: 0, phase: 0, home: o.home,
+  return { g, body, head, legs, tail, heart, tag, normTag: tag.material.map, x: o.home[0], z: o.home[1], yaw: 0, speed: 0, phase: 0, home: o.home,
     wx: o.home[0], wz: o.home[1], t: 0, mode: 'idle', sit: 1 };
 }
 const tom = makeCat({ main: 0xd98a3a, second: 0xf3e2c8, eye: 0xc9b21f, s: 1.25, scar: true, tip: false, home: [-15.5, 6.0], label: '😾 대장냥' });
@@ -1807,9 +1807,8 @@ function fightHit() {
 function endFight(win) {
   const f = romance.fight; romance.fight = null;
   if (win) {
-    romance.beaten = true; tom.mode = 'flee'; tom.t = 0;
-    caption('대장냥: 냐앙… 기억해 두겠다냥!! (도망)', 'yellow', 2.4); sfx.yelp(1.6);
-    setTimeout(() => { find('fight'); caption('나비가 이쪽을 쳐다본다…', '', 2.0); }, 1500);
+    romance.beaten = true; tom.mode = 'ko'; tom.t = 0; tom.speed = 0;
+    caption('대장냥 KO!! 💫 구공이 승리!', 'yellow', 2.2); sfx.yelp(1.6); toast('🏆 대장냥을 이겼다!', 2.2);
   } else {
     tom.mode = 'idle'; romance.lostCd = 5;
     const a = Math.atan2(S.x - tom.x, S.z - tom.z); S.x += Math.sin(a) * 1.2; S.z += Math.cos(a) * 1.2;
@@ -1852,6 +1851,11 @@ function poseCat(c, dt, T) {
     s.rotation.z = angry ? Math.sin(T * 18 + i) * 0.05 : Math.sin(T * 1.5 - i * 0.6) * 0.18;
     if (i === 0) s.scale.set(angry ? 1.5 : 1, 1, angry ? 1.5 : 1); // 화나면 꼬리털 펑
   });
+  if (c.mode === 'ko') { const k = Math.min(1, c.t * 4) * (c.t > 2.0 ? Math.max(0, (2.4 - c.t) / 0.4) : 1);
+    c.body.rotation.z = 1.45 * k; c.body.position.y = -0.02 * k; c.legs.forEach((l, i) => { l.rotation.x = Math.sin(c.t * 14 + i) * 0.3 * k; });
+    c.head.rotation.y = Math.sin(c.t * 7) * 0.4 * k; c.tag.material.map = c.koTag || (c.koTag = labelTex('💫 기절', '#ffe0e0')); return; }
+  if (c.koTag && c.tag.material.map === c.koTag) c.tag.material.map = c.normTag;
+  c.head.rotation.y = 0;
   if (c.hurt > 0) { c.hurt -= dt; c.body.rotation.z = Math.sin(c.hurt * 60) * 0.12; } else c.body.rotation.z = 0;
   c.body.scale.y = angry ? 1.12 + Math.sin(T * 20) * 0.01 : 1; // 등 부풀리기
   c.head.rotation.x = c === nabi && c.mode === 'date' ? Math.sin(T * 1.3) * 0.1 : 0;
@@ -1883,15 +1887,30 @@ function updateCats(dt, T) {
     tom.body.position.z = damp(tom.body.position.z, 0, 8, dt);
     if (rnd() < dt * 6) { tmpF.set((S.x + tom.x) / 2, 0.25, (S.z + tom.z) / 2); puff.emit(tmpF, 2); } // 털 날림
     if (f.tomHP <= 0) endFight(true); else if (f.catHP <= 0) endFight(false);
+  } else if (tom.mode === 'ko') { // 옆으로 벌러덩 기절 → 비틀비틀 일어나 도망
+    tom.t += dt; tom.speed = 0;
+    if (tom.t > 2.4) {
+      tom.mode = 'flee'; tom.t = 0; caption('대장냥: 냐앙… 기억해 두겠다냥!! (후다닥)', '', 2.4); sfx.yelp(1.4);
+      find('fight');
+      nabi.mode = 'approach'; // 나비가 먼저 다가온다
+    }
   } else if (tom.mode === 'flee') {
-    tom.t += dt; catWalk(tom, -26, 4.4, 3.2, dt);
-    if (tom.t > 6) { tom.mode = 'sulk'; tom.x = -25; tom.z = 6.5; }
+    tom.t += dt;
+    if (catWalk(tom, -25.5, 6.6, 3.2, dt) < 0.3 || tom.t > 9) tom.mode = 'sulk';
   } else if (tom.mode === 'sulk') { tom.speed = 0; tom.yaw = Math.PI / 2; }
   // 나비
   if (nabi.mode === 'idle') {
     if ((nabi.t -= dt) <= 0) { nabi.wx = nabi.home[0] + rr(-1, 1); nabi.wz = nabi.home[1] + rr(-0.6, 0.4); nabi.t = rr(5, 9); }
     catWalk(nabi, nabi.wx, nabi.wz, 0.22, dt, 3);
     if (dN < 2.5 && nabi.speed < 0.05) faceTo(nabi, S.x, S.z, dt);
+  } else if (nabi.mode === 'approach') {
+    const tx = S.x - Math.sin(S.yaw) * 0.55, tz = S.z - Math.cos(S.yaw) * 0.55; // 구공이 코앞
+    if (catWalk(nabi, tx, tz, 0.7, dt) < 0.15 || dN < 0.6) {
+      nabi.mode = 'idle'; nabi.home = [nabi.x, nabi.z]; nabi.wx = nabi.x; nabi.wz = nabi.z; nabi.t = 8;
+      romance.aff = Math.min(1, romance.aff + 0.15); nabi.heart.visible = true; nabi.heartT = 2.2;
+      sfx.meow(0.8, 0.5); caption('나비: 멋있었다냥… 💗 (호감 +15%)', 'yellow', 2.6);
+      setTimeout(() => toast(S.loot.churu + S.loot.tuna ? '🎁 나비 앞에서 <b>츄르·참치 주기</b>로 호감 UP!' : '🎁 편의점에서 츄르·참치를 물어 와서 나비한테 선물해!', 3.4), 2000);
+    }
   } else if (nabi.mode === 'date') {
     romance.dateT += dt;
     const sx = S.x + Math.cos(S.yaw) * 0.38 - Math.sin(S.yaw) * 0.1, sz = S.z - Math.sin(S.yaw) * 0.38 - Math.cos(S.yaw) * 0.1; // 구공이 옆자리
