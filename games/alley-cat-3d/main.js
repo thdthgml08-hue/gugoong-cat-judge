@@ -30,6 +30,8 @@ function play(k, vol = .6, pan = 0, rate = 1) {
   if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(ac.destination); } else g.connect(ac.destination);
   playing.add(s); s.onended = () => playing.delete(s); s.start();
 }
+// 아이폰 앱에서만 울리는 진동: 맞히면 톡, 할퀴면 쿵
+function buzz(style) { try { const c = window.Capacitor, h = c && c.isNativePlatform && c.isNativePlatform() && c.Plugins && c.Plugins.Haptics; if (h) h.impact({ style }).catch(() => {}); } catch (e) {} }
 let rainS = null, rainG = null;
 function patter(on, far) {                                      // 빗소리: 잔잔한 잡음을 걸러 만든다
   if (!ac) return;
@@ -48,7 +50,7 @@ const LOOK = {
   kkami: { tex: 'kkami', size: [607, 930], piv: [300, 600], foot: 908, mid: 300, u: .00056, near: [.98, .37, .285, .13], night: 1, e1: [338, 273, .23], e2: [461, 244, .23], es: 1.25, neck: [400, 420], hd: [0, 330, 450, 0, 1], face: [410, 290, 125], a: [240, 160, 205, 130], b: [500, 130, 510, 70], er: 62, limb: [90, 830, 60, 230], nose: [412, 312], body: [320, 620] }
 };
 const VS = `uniform vec2 size,piv,pos;uniform vec3 tr,org;varying vec2 v;
-void main(){v=(position.xy*1.4-.2)*size;vec2 q=(v-piv)*tr.x;float c=cos(tr.y),s=sin(tr.y);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)+pos+piv;
+void main(){v=(position.xy*1.2-.1)*size;vec2 q=(v-piv)*tr.x;float c=cos(tr.y),s=sin(tr.y);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)+pos+piv;
 gl_Position=projectionMatrix*modelViewMatrix*vec4((q.x-org.x)*org.z,(org.y-q.y)*org.z,position.z,1.);}`;
 const FS = `precision highp float;varying vec2 v;uniform sampler2D tx;uniform vec2 size,face,neck,nosep,body;uniform vec3 e1,e2,facec,tint;uniform vec4 ea,eb,limb;uniform float hd[5];
 uniform float kind,eye,tail,hr,ear,nose,breath,pup,shine,es,er,night;
@@ -205,17 +207,15 @@ const TOUCH = {
   mist: [[420, 832, 480, .55], [515, 857, 95, 1], [600, 854, 90, 1], [400, 844, 150, 1], [130, 824, 220, .9]],
   kkami: [[300, 850, 500, .55], [365, 900, 150, 1], [478, 886, 130, 1], [140, 890, 240, .9]]
 };
-// 골목에서 쉬는 동안의 꼼지락: 두리번, 갸웃, 귀 쫑긋, 꼬리 살랑, 그루밍, 졸기. 고양이마다 다른 박자로 바뀐다
+// 골목에서 쉬는 동안: 대부분은 가만히 있고, 가끔 천천히 한 가지만 한다. 몸은 움직이지 않는다
 function fidget(o, id, t, q) {
-  const n = [...id].reduce((s, c) => s + c.charCodeAt(0), 0), T = t / 2.6 + n * .37, i = Math.floor(T), f = T - i, k = Math.abs(Math.sin(i * 12.9898 + n) * 43758.5453) % 1, h = Math.sin(Math.min(1, f * 1.15) * Math.PI), sn = v => Math.sin(t * v), g = id === 'kkami' || id === 'button' ? 1.5 : 1.25;
-  o.tail += sn(1.9) * 9 * q; o.y += sn(1.7) * 2.5 * q;
-  if (k < .17) { o.fx = -62 * g * h; o.hr = -.13 * h; }
-  else if (k < .34) { o.fx = 62 * g * h; o.hr = .13 * h; }
-  else if (k < .48) { o.hr = (i % 2 ? .24 : -.24) * h; o.eye = -.3 * h; }
-  else if (k < .6) { o.ear = f < .5 ? Math.abs(sn(17)) * .6 : 0; o.fy = -26 * h; }
-  else if (k < .74) { o.tail += sn(7) * 30 * h * q; }
-  else if (k < .88) { o.fy = 46 * h; o.fx = -22 * h; o.eye = 3.2 * h; o.nose = sn(11) * 6 * h; o.hr = sn(5.5) * .05 * h * q; }
-  else { o.eye = 3.3 * h; o.fy = 20 * h; }
+  const n = [...id].reduce((s, c) => s + c.charCodeAt(0), 0), T = t / 3.6 + n * .37, i = Math.floor(T), f = T - i, k = Math.abs(Math.sin(i * 12.9898 + n) * 43758.5453) % 1, h = Math.sin(f * Math.PI) ** 2 * q;
+  o.tail = 0;
+  if (k < .13) { o.fx = -20 * h; }
+  else if (k < .26) { o.fx = 20 * h; }
+  else if (k < .36) { o.ear = .3 * h; }
+  else if (k < .5) { o.tail = Math.sin(t * 2.6) * 9 * h; }
+  else if (k < .62) { o.eye = 3.3 * h; }
 }
 class Cat {
   constructor(id) {
@@ -250,8 +250,9 @@ class Cat {
     const o = { ...BASE }, q = calm.matches ? .25 : 1, c = this.cur, u = this.skin.material.uniforms;
     if (now % 5 < .16) o.eye = 3.3;
     POSE[this.id](o, this.mood, now, now - this.since, q); if (!close && this.mood === 'idle') fidget(o, this.id, now, q);
+    o.fx *= .55; o.fy *= .6; o.hr *= .5; o.tail *= .6; if (Math.abs(o.x) < 200) o.x *= .45;   // 사진이 고무처럼 휘지 않을 만큼만
     if (this.L.sit) { const u = this.skin.material.uniforms, s = close ? this.L : this.L.sit; u.tx.value = rawTex(s.tex); u.size.value.set(...s.size); u.limb.value.set(...s.limb); }   // 소매가 없을 땐 앞발을 내린다
-    const k = 1 - Math.exp(-dt * 11); for (const n in c) c[n] += (o[n] - c[n]) * k;
+    const k = 1 - Math.exp(-dt * 11); for (const n in c) c[n] += (o[n] - c[n]) * (n === 'item' || n === 'x' && Math.abs(o.x) > 200 ? k : k * .6);
     const d = Math.hypot(camera.position.x - this.x, camera.position.z - this.z), dim = close ? 1 : Math.max(.3, Math.min(.95, 1.25 - d / 13));
     this.g.rotation.y = Math.atan2(camera.position.x - this.x, camera.position.z - this.z);
     u.pos.value.set(c.x, c.y); u.tr.value.set(c.s, c.r, 0); u.face.value.set(c.fx, c.fy); u.breath.value = Math.sin(now * 2) * .018;
@@ -376,6 +377,7 @@ function act(x, slow) {
   who.pose(r.p); hud(); $('say').textContent = (slow ? '망설이는 사이 시간이 지났다. ' : '') + t;
   pop(r.pop || (da ? `호감도 ${da > 0 ? '+' : ''}${da}` : r.w > 0 ? `${D.meter || '경계심'} +${r.w}` : ''));
   if (r.claw) { const c = $('claw'); c.classList.remove('go'); void c.getBoundingClientRect(); c.classList.add('go'); play('meow', .6); }
+  if (r.claw) buzz('HEAVY'); else if (r.hit) buzz('LIGHT');
   if (r.snd) play(r.snd, .7);
   later(() => {
     if (r.end) return end(r.end);
