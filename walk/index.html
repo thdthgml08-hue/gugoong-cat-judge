@@ -1158,7 +1158,7 @@ function makeDog(o) {
   }
   const legsD = [];
   for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    const leg = new THREE.Group(); leg.position.set(lx * 0.07, H + 0.02, lz * 0.14 * bl); g.add(leg);
+    const leg = new THREE.Group(); leg.position.set(lx * 0.07, H + 0.02, lz * 0.14 * bl); body.add(leg); // 몸통과 함께 움직이게
     const LM = lz < 0 ? M2 : M1, h1 = H * 0.52, h2 = H * 0.48;
     pm(new THREE.CylinderGeometry(lz > 0 ? 0.042 : 0.034, 0.026, h1, 9), LM, [0, -h1 / 2, 0], null, leg);   // 허벅지(뒷다리는 두툼)
     const knee = new THREE.Group(); knee.position.y = -h1; leg.add(knee);
@@ -1793,7 +1793,7 @@ function makeCat(o) {
   const heart = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex('💗', 'rgba(0,0,0,0)', '#ff5c8a', 128, 128), transparent: true, depthWrite: false }));
   heart.scale.set(0.16, 0.16, 1); heart.position.set(0, 0.55, 0); heart.visible = false; g.add(heart);
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(o.label, '#ffffffdd'), transparent: true, depthWrite: false }));
-  tag.scale.set(0.42, 0.21, 1); tag.position.set(0, 0.62, 0); g.add(tag);
+  tag.scale.set(0.26, 0.13, 1); tag.position.set(0, 0.6, 0); g.add(tag);
   g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
   scene.add(g);
   return { g, body, head, legs, tail, heart, tag, normTag: tag.material.map, x: o.home[0], z: o.home[1], yaw: 0, speed: 0, phase: 0, home: o.home,
@@ -1863,7 +1863,7 @@ function nabiAct() {
 }
 function poseCat(c, dt, T) {
   c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.yaw;
-  c.tag.visible = (c.x - S.x) ** 2 + (c.z - S.z) ** 2 < 25 && c.mode !== 'date';
+  const d2 = (c.x - S.x) ** 2 + (c.z - S.z) ** 2; c.tag.visible = d2 < 25 && d2 > 2.2 && c.mode !== 'date'; // 너무 가까우면 이름표가 화면을 가려서 숨김
   c.phase += c.speed * dt * 11;
   const sw = Math.sin(c.phase) * 0.6 * clamp(c.speed / 0.6, 0, 1);
   const sitK = c.speed < 0.05 && c.mode !== 'fight' ? c.sit : 0;
