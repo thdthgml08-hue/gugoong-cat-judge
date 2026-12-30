@@ -25,6 +25,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
   font-family: 'Jua', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
 #app { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#warm { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 60% 20%, rgba(255,214,150,0.55), rgba(255,180,120,0.15) 55%, transparent 80%); mix-blend-mode: screen; }
+#lids { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(to bottom, #1a120c 0%, rgba(26,18,12,0.85) 14%, transparent 34%, transparent 70%, rgba(26,18,12,0.85) 88%, #1a120c 100%); }
 #grain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.09; mix-blend-mode: overlay; }
 .vignette { position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(0,0,0,0.38) 100%); }
@@ -133,6 +135,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
 <div id="app">
   <canvas id="scene" aria-label="고양이 목걸이 카메라로 본 동네"></canvas>
   <canvas id="grain" width="128" height="128"></canvas>
+  <div id="warm"></div><div id="lids"></div>
   <div class="vignette"></div>
 
   <header class="banner"><div class="t1">혼자 산책하는</div><div class="t2">구공이의 목걸이캠 하루</div></header>
@@ -1564,12 +1567,34 @@ function clerkMove(c, tx, tz, sp, dt) {
   return Math.hypot(tx - c.x, tz - c.z);
 }
 store.snacks = [];
-const snackGeo = new THREE.SphereGeometry(1, 14, 10);
+// 과자 봉지: 빵빵한 봉지 + 위아래 톱니 끝 + 앞면 그림, 옆에 과자 부스러기
+const SNACKS = [['냥칩', '#e63946', '#ffd166'], ['참새깡', '#2a9d8f', '#fff1c1'], ['멍도리', '#9b5de5', '#ffe66d'], ['츄러스', '#fb8500', '#fff3e0']];
+const snackTex = SNACKS.map(([name, bg, fg]) => canvasTex(256, (g, sz) => {
+  g.fillStyle = bg; g.fillRect(0, 0, sz, sz);
+  g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(0, sz * 0.08, sz, sz * 0.06); g.fillRect(0, sz * 0.86, sz, sz * 0.06);
+  g.fillStyle = fg; g.beginPath(); g.ellipse(sz / 2, sz * 0.62, sz * 0.3, sz * 0.17, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#d9a441'; for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(sz * (0.34 + k * 0.11), sz * 0.63, sz * 0.06, sz * 0.045, k, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 6; g.font = `900 ${sz * 0.2}px sans-serif`; g.textAlign = 'center';
+  g.strokeText(name, sz / 2, sz * 0.38); g.fillText(name, sz / 2, sz * 0.38);
+}));
+const snackBagG = (() => { const geo = new THREE.BoxGeometry(1, 1, 1, 6, 1, 8); const p = geo.attributes.position;
+  for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k); const puff = Math.cos(x * Math.PI) * Math.cos(z * Math.PI * 0.95); p.setY(k, p.getY(k) * (0.25 + 0.75 * Math.max(0, puff))); }
+  geo.computeVertexNormals(); return geo; })();
+const crimpM = new THREE.MeshStandardMaterial({ color: 0xd8d8d8, roughness: 0.3, metalness: 0.7 });
+const crumbM = new THREE.MeshStandardMaterial({ color: 0xe0b050, roughness: 0.8 });
+function makeSnackBag() {
+  const i = Math.floor(rnd() * SNACKS.length), g = new THREE.Group();
+  const face = new THREE.MeshPhysicalMaterial({ map: snackTex[i], roughness: 0.3, metalness: 0.25, clearcoat: 0.9 });
+  const side = new THREE.MeshPhysicalMaterial({ color: SNACKS[i][1], roughness: 0.3, metalness: 0.25, clearcoat: 0.9 });
+  const bag = new THREE.Mesh(snackBagG, [side, side, face, side, side, side]); bag.scale.set(0.14, 0.05, 0.2); bag.castShadow = true; g.add(bag);
+  for (const e of [-1, 1]) { const cr = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.006, 0.018), crimpM); cr.position.set(0, 0, e * 0.105); g.add(cr); }
+  for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.003, 7), crumbM);
+    c.position.set(rr(-0.13, 0.13), -0.02, rr(-0.14, 0.14)); c.rotation.set(rr(-0.3, 0.3), rr(0, 3), rr(-0.3, 0.3)); g.add(c); }
+  return g;
+}
 function knockSnack() {
   if (store.snacks.length >= 5) { caption(['과자 냄새… 구경만 할게요', '이건 사람 간식이네', '반짝반짝 포장지가 잔뜩!'][Math.floor(rnd() * 3)], '', 1.8); return; }
-  const col = [0xe63946, 0xffb703, 0x2a9d8f, 0x9b5de5, 0x00bbf9, 0xfb8500][Math.floor(rnd() * 6)];
-  const m = new THREE.Mesh(snackGeo, new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.25, metalness: 0.35, clearcoat: 0.8 }));
-  m.scale.set(0.09, 0.03, 0.12); m.castShadow = true; scene.add(m);
+  const m = makeSnackBag(); scene.add(m);
   const sz = S.z < 6.6 ? 6.32 : S.z < 7.3 ? 6.88 : 7.73; // 가까운 진열대 앞면에서 떨어진다
   const o = { x: S.x + Math.sin(S.yaw) * 0.25, z: S.z + Math.cos(S.yaw) * 0.25 }; pushOut(o, 0.08); // 고양이 등 뒤로
   store.snacks.push({ m, sx: S.x, sy: 0.7, sz, tx: o.x, tz: o.z, t: 0, ground: false, sliding: false, used: false, vx: 0, vz: 0, spin: rr(-6, 6) });
@@ -1592,14 +1617,14 @@ function updateSnacks(dt) {
       if (Math.hypot(b.vx, b.vz) < 0.05) { b.sliding = false; b.used = true; }
     } else if (!b.ground && !b.used) {
       b.t += dt / 0.45; const t = Math.min(1, b.t);
-      b.m.position.set(lerp(b.sx, b.tx, t), lerp(b.sy, 0.03, t) + Math.sin(t * Math.PI) * 0.15, lerp(b.sz, b.tz, t));
+      b.m.position.set(lerp(b.sx, b.tx, t), lerp(b.sy, 0.028, t) + Math.sin(t * Math.PI) * 0.15, lerp(b.sz, b.tz, t));
       b.m.rotation.y += b.spin * dt; b.m.rotation.x = (1 - t) * 1.2;
-      if (b.t >= 1) { b.ground = true; b.m.position.y = 0.03; b.m.rotation.x = 0; sfx.crinkle(0.5); }
+      if (b.t >= 1) { b.ground = true; b.m.position.y = 0.028; b.m.rotation.x = 0; sfx.crinkle(0.5); }
     }
   }
   // 알바생이 계산대로 돌아가고 한참 지나면 치운다
   if (store.snacks.length && clerk.mode === 'counter' && store.lastKnock > 12) {
-    store.snacks.forEach((b) => { scene.remove(b.m); b.m.material.dispose(); }); store.snacks = [];
+    store.snacks.forEach((b) => scene.remove(b.m)); store.snacks = [];
   }
 }
 function updateStore(dt, T) {
@@ -1671,13 +1696,31 @@ function updateStore(dt, T) {
   c.phase += c.speed * dt * 5.5;
   const sw = Math.sin(c.phase) * 0.55 * clamp(c.speed / 1, 0, 1), phone = c.mode === 'counter' && c.sub === 'phone';
   c.legs[0].rotation.x = sw; c.legs[1].rotation.x = -sw;
-  const fall = c.mode === 'fall', st = c.mode === 'stumble' || (fall && c.t < 0.7);
-  if (fall) { c.legs[0].rotation.x = -0.7; c.legs[1].rotation.x = -0.35; }
-  c.arms[0].rotation.set(st ? 0 : -sw * 0.8, 0, st ? -1.3 + Math.sin(T * 14) * 0.4 : 0);
-  c.arms[1].rotation.set(phone ? 1.25 : st ? 0 : sw * 0.8, 0, st ? 1.3 + Math.sin(T * 14 + 1) * 0.4 : 0);
-  c.body.rotation.x = fall ? (c.t < 0.35 ? 1.45 * (c.t / 0.35) ** 2 : c.t < 2.6 ? 1.45 + Math.sin(c.t * 12) * 0.04 * Math.max(0, 1 - (c.t - 0.35) * 2) : 1.45 * Math.max(0, (3.2 - c.t) / 0.6)) : st ? Math.sin(c.t * 9) * 0.18 : c.mode === 'surprised' ? -0.12 : 0;
+  const fall = c.mode === 'fall', st = c.mode === 'stumble';
+  const ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  c.body.position.y = 0;
+  if (fall) {
+    // 0~0.25 발이 앞으로 쭉 미끄러짐 → 0.25~0.6 뒤로 벌러덩 → 통 튕김 → 누워서 버둥 → 2.4~3.2 엉거주춤 일어남
+    const t = c.t;
+    const slipK = ease(t / 0.25), down = ease((t - 0.2) / 0.4), up = ease((t - 2.4) / 0.8);
+    const bounce = t > 0.6 && t < 0.95 ? Math.sin((t - 0.6) / 0.35 * Math.PI) * 0.06 : 0;
+    const lie = down * (1 - up);
+    c.body.rotation.x = lerp(0.35 * slipK, 1.5, lie) * (1 - up) + up * 0;
+    c.body.position.y = 0.14 * lie + bounce;
+    const flail = t < 2.4 ? Math.sin(t * 13) : 0, kick = t > 0.6 && t < 2.4 ? Math.sin(t * 9) * 0.35 : 0;
+    const legBase = lerp(0.9 * slipK, 0.55, down) * (1 - up);
+    c.legs[0].rotation.x = legBase + kick; c.legs[1].rotation.x = legBase - kick * 0.8 + 0.15 * lie;
+    const armUp = t < 0.6 ? 2.6 * ease(t / 0.3) : lerp(2.6, 1.4, ease((t - 0.6) / 0.3));
+    c.arms[0].rotation.set(0, 0, -(armUp * (1 - up) + flail * 0.35 * (1 - up)));
+    c.arms[1].rotation.set(0, 0, armUp * (1 - up) - Math.sin(t * 13 + 1) * 0.35 * (1 - up));
+    c.head.rotation.set(-0.4 * lie, 0, t > 0.95 && t < 2.4 ? Math.sin(t * 6) * 0.35 : 0); // 어질어질 도리도리
+  } else {
+    c.arms[0].rotation.set(st ? 0 : -sw * 0.8, 0, st ? -1.3 + Math.sin(T * 14) * 0.4 : 0);
+    c.arms[1].rotation.set(phone ? 1.25 : st ? 0 : sw * 0.8, 0, st ? 1.3 + Math.sin(T * 14 + 1) * 0.4 : 0);
+    c.body.rotation.x = st ? Math.sin(c.t * 9) * 0.18 : c.mode === 'surprised' ? -0.12 : 0;
+    c.head.rotation.set(phone ? -0.45 : 0, 0, 0);
+  }
   c.phone.visible = phone || c.mode === 'surprised';
-  c.head.rotation.x = phone ? -0.45 : 0;
   c.icon.material.map = c.icons[phone ? 'phone' : c.mode === 'counter' ? 'watch' : c.mode === 'return' ? 'back' : fall ? 'fall' : st ? 'stumble' : 'chase'];
 }
 
@@ -1708,7 +1751,7 @@ const S = {
   speed: 0, phase: 0, prevCos: [1, 1],
   dist: 0, prints: 0, meows: 0, time: 0, snowSteps: 0,
   cold: 0, shakeT: -1, sniffT: -1, sniffTarget: null,
-  lie: 0, lying: false, lieTime: 0,
+  lie: 0, lying: false, lieTime: 0, wasLying: false, stretchT: -1,
   found: new Set(), doneShown: false,
   meowZones: new Set(), shadowDist: 0,
   cross: null, basePitch: -0.35, lastNear: '',
@@ -1721,7 +1764,7 @@ const S = {
 
 /* ───────────── UI ───────────── */
 const ui = {
-  caption: $('caption'), toast: $('toast'), cold: $('cold'), coldBar: $('cold-bar'), rec: $('rec-time'), count: $('book-count'),
+  lids: $('lids'), warm: $('warm'), caption: $('caption'), toast: $('toast'), cold: $('cold'), coldBar: $('cold-bar'), rec: $('rec-time'), count: $('book-count'),
   sniff: $('btn-sniff'), swat: $('btn-swat'), throwBtn: $('btn-throw'),
   carry: $('carry'), carryN: $('carry-n'), loot: $('loot'), eat: $('eat'), eatText: $('eat-text'), sniffLabel: $('sniff-label'), lieLabel: $('lie-label'), stick: $('stick'), knob: $('knob'), hint: $('hint'),
 };
@@ -2070,7 +2113,10 @@ function update(dt, T) {
 
 function pose(dt, T) {
   const moving = Math.abs(S.speed);
-  S.lie = damp(S.lie, S.lying ? 1 : 0, 3.5, dt);
+  S.lie = damp(S.lie, S.lying ? 1 : 0, S.lying ? 2.6 : 4, dt);
+  if (S.wasLying && !S.lying && S.lie > 0.6) { S.stretchT = 0; caption('으아~함… 기지개 쭈욱', '', 1.8); sfx.purr && sfx.purr(1); }
+  S.wasLying = S.lying;
+  if (S.stretchT >= 0) { S.stretchT += dt; if (S.stretchT > 1.8) S.stretchT = -1; }
   rig.position.set(S.x, 0, S.z); rig.rotation.y = S.yaw;
 
   // 목걸이 캠 흔들림
@@ -2083,7 +2129,12 @@ function pose(dt, T) {
     camY += Math.sin(T * 30) * 0.003 * s; }
   if (S.pounceT >= 0) { const s = Math.sin(clamp(S.pounceT / 0.6, 0, 1) * Math.PI); pitch = lerp(pitch, -0.75, s); camY += 0.05 * s; }
   if (S.shakeT >= 0) { const s = Math.sin(clamp(S.shakeT / 1.5, 0, 1) * Math.PI); pitch = lerp(pitch, -0.6, s); camRoll += Math.sin(T * 40) * 0.01 * s; }
-  pitch = lerp(pitch, 0.85, S.lie); camY = lerp(camY, 0.09, S.lie); camRoll = lerp(camRoll, 0.55, S.lie);
+  // 벌러덩 누우면: 바닥에 거의 붙고, 옆으로 확 기울고, 하늘을 올려다봄 + 숨쉬기
+  const breath = Math.sin(T * 1.6) * 0.006 * S.lie;
+  pitch = lerp(pitch, 1.15, S.lie); camY = lerp(camY, 0.045, S.lie) + breath; camRoll = lerp(camRoll, 1.2, S.lie);
+  // 일어날 때 기지개: 앞으로 쭈욱 숙였다가 → 엉덩이 들고 → 원래대로
+  if (S.stretchT >= 0) { const s = Math.sin(clamp(S.stretchT / 1.8, 0, 1) * Math.PI);
+    pitch = lerp(pitch, -0.55, s); camY = lerp(camY, 0.12, s); camZ -= 0.08 * s; camRoll += Math.sin(S.stretchT * 3) * 0.04 * s; }
   camHolder.position.set(0, camY, camZ);
   camera.rotation.set(pitch, 0, camRoll);
 
@@ -2093,7 +2144,7 @@ function pose(dt, T) {
   const sink = surf === 'snow' ? 0.018 : 0;
   legs.forEach((leg, i) => {
     const p = S.phase + i * Math.PI;
-    const visible = S.lie < 0.5;
+    const visible = true;
     leg.upper.visible = leg.wrist.visible = leg.paw.visible = leg.shoulderJ.visible = visible;
     if (!visible) return;
     let fx = leg.side * 0.05, fz = -0.2 - amp * Math.sin(p), fy = Math.max(0, Math.cos(p)) * (0.035 + amp * 0.4) + 0.021 - sink;
@@ -2110,8 +2161,14 @@ function pose(dt, T) {
       pawRx = lerp(pawRx, -1.4 + Math.sin(T * 42) * 0.35, s);
       if (s > 0.6 && Math.random() < 0.5) { tmpF.set(fx, fy, fz); rig.localToWorld(tmpF); puff.emit(tmpF, 2); }
     }
-    if (S.lie > 0.01) fy += S.lie * 0.05;
-    tmpA.set(leg.side * 0.06, 0.2, 0.03);
+    if (S.lie > 0.01) { // 누워서 하늘 보며 꾹꾹이
+      const k = Math.max(0, Math.sin(T * 3 + i * Math.PI)) * 0.035;
+      fx = lerp(fx, leg.side * 0.07, S.lie); fy = lerp(fy, 0.16 + k, S.lie); fz = lerp(fz, -0.2 - k * 0.6, S.lie);
+      pawRx = lerp(pawRx, -1.3 + k * 6, S.lie);
+    }
+    if (S.stretchT >= 0) { const s = Math.sin(clamp(S.stretchT / 1.8, 0, 1) * Math.PI); // 기지개: 앞발 쭈욱
+      fz = lerp(fz, -0.42, s); fy = lerp(fy, 0.015, s); fx = lerp(fx, leg.side * 0.07, s); pawRx = lerp(pawRx, 0.25, s); }
+    tmpA.set(leg.side * 0.06, lerp(0.2, 0.05, S.lie), 0.03);
     tmpB.set(fx, fy + 0.05, fz + 0.015);
     placeLimb(leg.upper, tmpA, tmpB, 0.028);
     leg.shoulderJ.position.copy(tmpA); leg.shoulderJ.scale.setScalar(0.03);
@@ -2123,10 +2180,11 @@ function pose(dt, T) {
     placeLimb(leg.lower, tmpB, tmpA, 0.024);
     leg.lower.visible = true;
   });
-  legs.forEach((leg) => { if (leg.lower) leg.lower.visible = S.lie < 0.5; });
 
   // 그림자 몸
-  ghost.position.y = -S.lie * 0.1; ghost.rotation.z = S.lie * 1.2;
+  ghost.position.y = -S.lie * 0.1; ghost.rotation.z = S.lie * 1.5;
+  ui.lids.style.opacity = (S.lie * (0.55 + Math.max(0, Math.sin(T * 0.9)) * 0.35)).toFixed(3); // 졸린 눈꺼풀
+  ui.warm.style.opacity = (S.lie * 0.5).toFixed(3);
   ghostParts.tail.rotation.x = -0.9 + Math.sin(T * 1.7) * 0.15; ghostParts.tail.rotation.z = Math.sin(T * 1.1) * 0.35;
   ghostParts['hind-1'].rotation.x = Math.sin(S.phase + Math.PI / 2) * 0.5 * clamp(moving, 0, 1);
   ghostParts.hind1.rotation.x = Math.sin(S.phase + Math.PI * 1.5) * 0.5 * clamp(moving, 0, 1);
