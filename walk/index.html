@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>구공이 목걸이캠 산책</title>
+<meta name="claude:search" content="고양이 목걸이 카메라 1인칭 시점으로 동네를 산책하는 3D 탐험 게임. 하얀 앞발로 걷고, 햇볕을 쬐고, 횡단보도와 꽃밭, 눈 공원을 돌아다니며 탐험 도감을 채운다. 비둘기와 쥐, 졸졸 따라오는 강아지들과 놀고, 편의점에서 알바생 몰래 간식을 물어 온다. 실사풍 3D 산책 시뮬레이션.">
 <meta name="description" content="목걸이에 카메라를 단 고양이 시점으로 동네를 산책하는 3D 탐험 게임. 햇볕 쬐고, 횡단보도 건너고, 꽃 냄새 맡고, 눈밭에 발자국 찍고, 발 시리면 털털.">
 <meta name="theme-color" content="#dfe9f2">
 <link rel="icon" href="../assets/favicon.png" type="image/png">
@@ -180,6 +181,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
         🐭 담장 밑 쥐돌이: 조금만 끌어서 살금살금 → <b>덮치기</b><br>
         🐶 동네 강아지 일곱 마리가 졸졸… 귀찮으면 <b>냥펀치</b><br>
         🏪 냥이네 편의점: 알바생이 폰 볼 때 츄르·참치캔 <b>물기</b><br>
+        🍪 쫓기면 진열대 앞에서 <b>과자 툭!</b> → 알바생 꽈당<br>
         🌭 길에 떨어진 소시지를 주워 강아지한테 <b>던지면</b> 30초 동안 못 잇아와<br>
         ⌨️ WASD/방향키 · C 살금살금 · M 울기 · L 눕기 · E 킁킁 · F 냥펀치 · T 소시지
       </div>
@@ -858,6 +860,8 @@ const sfx = {
     [[0, 784], [0.28, 659]].forEach(([st, f]) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = c.createGain();
       g.gain.setValueAtTime(0.0001, t + st); g.gain.linearRampToValueAtTime(0.16, t + st + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + st + 0.6);
       o.connect(g); g.connect(audio.master); o.start(t + st); o.stop(t + st + 0.65); }); },
+  crinkle(vol = 1) { for (let i = 0; i < 5; i++) noiseBurst({ dur: 0.04, freq: rr(3500, 6000), q: 0.8, gain: 0.07 * vol, type: 'highpass', delay: i * rr(0.03, 0.06) }); },
+  thud() { noiseBurst({ dur: 0.3, freq: 220, q: 0.7, gain: 0.4, type: 'lowpass' }); noiseBurst({ dur: 0.15, freq: 900, q: 0.8, gain: 0.12, delay: 0.02 }); },
   pop() { noiseBurst({ dur: 0.05, freq: 1800, q: 2, gain: 0.14 }); noiseBurst({ dur: 0.04, freq: 3200, q: 3, gain: 0.08, delay: 0.05 }); },
   pounce() { noiseBurst({ dur: 0.22, freq: 1100, q: 0.6, gain: 0.16, type: 'lowpass' }); },
   flap() { for (let i = 0; i < 9; i++) noiseBurst({ dur: 0.06, freq: 700, q: 0.7, gain: 0.16 * (1 - i / 10), delay: i * 0.055 }); },
@@ -1509,7 +1513,7 @@ const clerk = (() => {
   }
   const phone = pm(boxG, M_(0x111111, 0.2), [0, -0.6, -0.04], [0.07, 0.13, 0.012], arms[1]); phone.rotation.x = -1.0;
   const icons = { phone: labelTex('📱 폰 보는 중', '#ffffffee'), watch: labelTex('👀 지켜보는 중', '#fff3c4'), chase: labelTex('❗ 거기 서!', '#ffd0c8'),
-    stumble: labelTex('💫 어어?', '#e8e0ff'), back: labelTex('💦 헉헉', '#e0f2ff') };
+    stumble: labelTex('💫 어어?', '#e8e0ff'), fall: labelTex('💫 꽈당!', '#ffe0e0'), back: labelTex('💦 헉헉', '#e0f2ff') };
   const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: icons.phone, transparent: true, depthWrite: false }));
   icon.scale.set(0.5, 0.25, 1); icon.position.y = 2.0; g.add(icon);
   g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
@@ -1552,7 +1556,47 @@ function clerkMove(c, tx, tz, sp, dt) {
   pushOut(c, 0.2);
   return Math.hypot(tx - c.x, tz - c.z);
 }
+store.snacks = [];
+const snackGeo = new THREE.SphereGeometry(1, 14, 10);
+function knockSnack() {
+  if (store.snacks.length >= 5) { caption(['과자 냄새… 구경만 할게요', '이건 사람 간식이네', '반짝반짝 포장지가 잔뜩!'][Math.floor(rnd() * 3)], '', 1.8); return; }
+  const col = [0xe63946, 0xffb703, 0x2a9d8f, 0x9b5de5, 0x00bbf9, 0xfb8500][Math.floor(rnd() * 6)];
+  const m = new THREE.Mesh(snackGeo, new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.25, metalness: 0.35, clearcoat: 0.8 }));
+  m.scale.set(0.09, 0.03, 0.12); m.castShadow = true; scene.add(m);
+  const sz = S.z < 6.6 ? 6.32 : S.z < 7.3 ? 6.88 : 7.73; // 가까운 진열대 앞면에서 떨어진다
+  const o = { x: S.x + Math.sin(S.yaw) * 0.25, z: S.z + Math.cos(S.yaw) * 0.25 }; pushOut(o, 0.08); // 고양이 등 뒤로
+  store.snacks.push({ m, sx: S.x, sy: 0.7, sz, tx: o.x, tz: o.z, t: 0, ground: false, sliding: false, used: false, vx: 0, vz: 0, spin: rr(-6, 6) });
+  store.lastKnock = 0;
+  caption('과자 툭!', 'yellow', 1.0); sfx.crinkle();
+  const c = clerk;
+  if (c.mode === 'counter' && c.sub === 'phone') { c.sub = 'watch'; c.t = rr(3, 4); setTimeout(() => caption('알바생: 응? 무슨 소리지?', '', 1.6), 500); }
+}
+function slip(c, bag) {
+  c.mode = 'fall'; c.t = 0; c.speed = 0;
+  bag.ground = false; bag.sliding = true; bag.vx = -Math.sin(c.yaw) * 1.5; bag.vz = -Math.cos(c.yaw) * 1.5;
+  caption('알바생: 으앗?!  꽈당!!', 'yellow', 2.0); sfx.crinkle(); setTimeout(() => sfx.thud(), 300);
+  find('slip');
+}
+function updateSnacks(dt) {
+  store.lastKnock = (store.lastKnock || 0) + dt;
+  for (const b of store.snacks) {
+    if (b.sliding) {
+      b.m.position.x += b.vx * dt; b.m.position.z += b.vz * dt; b.vx *= Math.exp(-3 * dt); b.vz *= Math.exp(-3 * dt); b.m.rotation.y += b.spin * dt * 0.5;
+      if (Math.hypot(b.vx, b.vz) < 0.05) { b.sliding = false; b.used = true; }
+    } else if (!b.ground && !b.used) {
+      b.t += dt / 0.45; const t = Math.min(1, b.t);
+      b.m.position.set(lerp(b.sx, b.tx, t), lerp(b.sy, 0.03, t) + Math.sin(t * Math.PI) * 0.15, lerp(b.sz, b.tz, t));
+      b.m.rotation.y += b.spin * dt; b.m.rotation.x = (1 - t) * 1.2;
+      if (b.t >= 1) { b.ground = true; b.m.position.y = 0.03; b.m.rotation.x = 0; sfx.crinkle(0.5); }
+    }
+  }
+  // 알바생이 계산대로 돌아가고 한참 지나면 치운다
+  if (store.snacks.length && clerk.mode === 'counter' && store.lastKnock > 12) {
+    store.snacks.forEach((b) => { scene.remove(b.m); b.m.material.dispose(); }); store.snacks = [];
+  }
+}
 function updateStore(dt, T) {
+  updateSnacks(dt);
   const inside = inStore(S.x, S.z);
   if (inside && !S.inStore) {
     caption('딩동~ 알바생: 어서오세요~', '', 2.0); find('store');
@@ -1586,7 +1630,9 @@ function updateStore(dt, T) {
   } else if (c.mode === 'chase') {
     c.chaseT += dt;
     const d = clerkMove(c, S.x, S.z, 1.75, dt);
-    if (d < 0.5) {
+    const bag = store.snacks.find((b) => b.ground && Math.hypot(b.m.position.x - c.x, b.m.position.z - c.z) < 0.38);
+    if (bag) slip(c, bag);
+    else if (d < 0.5) {
       const k = S.loot[S.lastKind] > 0 ? S.lastKind : S.loot.churu > 0 ? 'churu' : 'tuna';
       if (S.loot[k] > 0) S.loot[k]--; S.hot = Math.max(0, S.hot - 1); updateLoot();
       caption('알바생: 이건 계산해야지~ (쓰담쓰담)', '', 2.4); c.mode = 'return';
@@ -1594,6 +1640,13 @@ function updateStore(dt, T) {
       c.mode = 'stumble'; c.t = 0; c.stumbleCd = 4; caption('알바생: 어어, 강아지야 비켜!', '', 1.8);
     } else if (c.chaseT > 14 || Math.hypot(c.x - STORE.doorX, c.z - STORE.z0) > 11) {
       caption('알바생: 헉헉… 다음엔 꼭 계산하고 가!', '', 2.4);
+      if (S.hot > 0) { S.hot = 0; setTimeout(() => find('heist'), 1200); }
+      c.mode = 'return';
+    }
+  } else if (c.mode === 'fall') {
+    c.t += dt; c.speed = 0;
+    if (c.t > 3.2) {
+      caption('알바생: 아야야… 오늘은 봐준다!', '', 2.4);
       if (S.hot > 0) { S.hot = 0; setTimeout(() => find('heist'), 1200); }
       c.mode = 'return';
     }
@@ -1611,13 +1664,14 @@ function updateStore(dt, T) {
   c.phase += c.speed * dt * 5.5;
   const sw = Math.sin(c.phase) * 0.55 * clamp(c.speed / 1, 0, 1), phone = c.mode === 'counter' && c.sub === 'phone';
   c.legs[0].rotation.x = sw; c.legs[1].rotation.x = -sw;
-  const st = c.mode === 'stumble';
+  const fall = c.mode === 'fall', st = c.mode === 'stumble' || (fall && c.t < 0.7);
+  if (fall) { c.legs[0].rotation.x = -0.7; c.legs[1].rotation.x = -0.35; }
   c.arms[0].rotation.set(st ? 0 : -sw * 0.8, 0, st ? -1.3 + Math.sin(T * 14) * 0.4 : 0);
   c.arms[1].rotation.set(phone ? 1.25 : st ? 0 : sw * 0.8, 0, st ? 1.3 + Math.sin(T * 14 + 1) * 0.4 : 0);
-  c.body.rotation.x = st ? Math.sin(c.t * 9) * 0.18 : c.mode === 'surprised' ? -0.12 : 0;
+  c.body.rotation.x = fall ? (c.t < 0.35 ? 1.45 * (c.t / 0.35) ** 2 : c.t < 2.6 ? 1.45 + Math.sin(c.t * 12) * 0.04 * Math.max(0, 1 - (c.t - 0.35) * 2) : 1.45 * Math.max(0, (3.2 - c.t) / 0.6)) : st ? Math.sin(c.t * 9) * 0.18 : c.mode === 'surprised' ? -0.12 : 0;
   c.phone.visible = phone || c.mode === 'surprised';
   c.head.rotation.x = phone ? -0.45 : 0;
-  c.icon.material.map = c.icons[phone ? 'phone' : c.mode === 'counter' ? 'watch' : c.mode === 'return' ? 'back' : st ? 'stumble' : 'chase'];
+  c.icon.material.map = c.icons[phone ? 'phone' : c.mode === 'counter' ? 'watch' : c.mode === 'return' ? 'back' : fall ? 'fall' : st ? 'stumble' : 'chase'];
 }
 
 /* ───────────── 탐험 도감 ───────────── */
@@ -1637,6 +1691,7 @@ const SPOTS = [
   { id: 'sausage', e: '🌭', n: '소시지 작전', h: '길에 떨어진 소시지를 주워 강아지한테 던지기' },
   { id: 'store', e: '🏪', n: '편의점 구경', h: '냥이네 편의점 자동문으로 들어가기' },
   { id: 'heist', e: '😼', n: '츄르 슬쩍', h: '츄르나 참치캔을 물고 무사히 빠져나오기' },
+  { id: 'slip', e: '🍪', n: '알바생 꽈당', h: '쫓길 때 진열대 과자를 툭 떨어뜨려 미끄러뜨리기' },
 ];
 
 /* ───────────── 상태 ───────────── */
@@ -1806,7 +1861,7 @@ function sniff() {
   if (t === 'mouse') { pounce(); return; }
   S.sniffT = 0; S.sniffTarget = t; sfx.sniff();
   if (t === 'churu' || t === 'tuna') grabItem(t);
-  else if (t === 'shelf') caption(['과자 냄새… 구경만 할게요', '이건 사람 간식이네', '반짝반짝 포장지가 잔뜩!', '킁킁… 여기 아니야'][Math.floor(rnd() * 4)], '', 1.8);
+  else if (t === 'shelf') knockSnack();
   else if (t === 'pigeon') {
     const p = S.nearPigeon; p.bow = 0; p.mode = 'walk'; sfx.coo(1);
     caption(S.found.has('pigeon') ? '구구구~ 또 만났네' : '구구… 안녕 비둘기야!', '', 2.2); setTimeout(() => find('pigeon'), 1100);
@@ -1998,7 +2053,7 @@ function update(dt, T) {
 
   // 킁킁 버튼
   const st = sniffTarget();
-  const label = { churu: '츄르 물기', tuna: '참치캔 물기', shelf: '구경', mouse: '덮치기', pigeon: '인사', flower: '꽃냄새', clover: '풀 감상', snowman: '눈사람', car: '타이어' }[st] || '';
+  const label = { churu: '츄르 물기', tuna: '참치캔 물기', shelf: '과자 툭!', mouse: '덮치기', pigeon: '인사', flower: '꽃냄새', clover: '풀 감상', snowman: '눈사람', car: '타이어' }[st] || '';
   if (label !== S.lastNear) { S.lastNear = label; ui.sniff.classList.toggle('hidden', !st); ui.sniffLabel.textContent = label; }
   ui.lieLabel.textContent = S.lying ? '일어나기' : '눕기';
 
