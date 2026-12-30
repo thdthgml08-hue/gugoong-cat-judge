@@ -1,0 +1,27 @@
+name: 골목의 냥아치 아이폰 앱 굽기 시험
+# 맥이 없어도 앱이 구워지는지 확인한다. 서명은 하지 않으므로 폰에 깔 수 있는 파일은 아니다.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['app/alley-cat/**', '.github/workflows/alley-cat-ios.yml']
+permissions:
+  contents: read
+concurrency:
+  group: alley-cat-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: app/alley-cat
+      - run: npm run sync
+        working-directory: app/alley-cat
+      - name: 굽기
+        working-directory: app/alley-cat/ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
