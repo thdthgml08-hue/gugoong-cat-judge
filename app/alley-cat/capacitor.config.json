@@ -1,0 +1,7 @@
+{
+  "appId": "com.lovesun.alleycat",
+  "appName": "골목의 냥아치",
+  "webDir": "www",
+  "backgroundColor": "#17161f",
+  "ios": { "contentInset": "never", "scrollEnabled": false }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "alley-cat-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "골목의 냥아치 3D 아이폰 앱",
+  "scripts": {
+    "www": "node build-www.js",
+    "sync": "node build-www.js && cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/haptics": "^8.0.3",
+    "@capacitor/ios": "^8.7.2"
+  }
+}
