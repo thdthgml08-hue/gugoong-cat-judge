@@ -1,4 +1,4 @@
-# 🛡️ 보안전문 구공이 서버
+# 🛡️ 보안전문 구공이(902) 도구 상자 서버
 
 글·채팅·이미지를 **검열**하고, 보안 로그와 코드를 **점검**하는 작은 Node 서버입니다.
 규칙 엔진이 먼저 확실한 것(주민번호, 욕설, 해킹 시도 패턴)을 잡고, Claude가 문맥을 한 번 더 봅니다.
@@ -12,7 +12,7 @@ API 키가 없어도 규칙만으로 돌아갑니다.
 ## 실행
 
 ```bash
-cd ai-friends/security-cat/server
+cd security/toolkit/server
 npm install
 npm test                       # 규칙 엔진 테스트 (API 키 없이)
 npm start                      # http://127.0.0.1:8787

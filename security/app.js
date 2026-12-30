@@ -289,59 +289,13 @@
     return SELF_BLAME.test(text) ? "누구나 속을 수 있어. " : "";
   }
 
-  var CATS = [
-    { key: "credential", re: /(비밀번호|비번|인증번호|otp|카드번호|주민번호|공인인증|보안카드)/i,
-      reason: "비밀번호·인증번호 같은 걸 요구하는 문구가 있어. 기관이나 은행은 문자로 먼저 이걸 묻지 않아." },
-    { key: "link", re: /(https?:\/\/|www\.|\.com|\.kr|\.ly|bit\.ly|me2\.do|\.app|링크|클릭|눌러서|주소를\s*누르)/i,
-      reason: "링크 주소가 들어 있어. 짧은 주소나 낯선 도메인은 특히 조심해야 해." },
-    { key: "urgency", re: /(오늘\s*안에|오늘까지|지금\s*바로|즉시|긴급|급하게|급한|24시간|마감|최종|내일까지|며칠\s*안에|곧\s*(차단|정지|삭제|반송))/,
-      reason: "‘오늘 안에’, ‘지금 바로’처럼 재촉하는 문구가 있어. 재촉은 판단을 흐리게 만드는 수법이야." },
-    { key: "money", re: /(결제|입금|환불|청구|미납|요금|송금|상품권|대출|카드값|만\s*원|돈\s*(좀|보내|줘))/,
-      reason: "결제·환불·입금을 언급하는 부분이 있어." },
-    { key: "family", re: /(엄마|아빠|아들|딸|누나|형|가족|액정|폰이\s*깨|새\s*번호|나야|효자|효녀)/,
-      reason: "가족을 사칭하는 문구가 있어. 가족은 보통 새 번호로 급하게 돈을 부탁하지 않아." },
-    { key: "fine", re: /(과태료|범칙금|고지서|위반|벌금|교통|주정차)/,
-      reason: "과태료·고지서를 빙자한 문구가 있어." },
-    { key: "app", re: /(apk|앱을?\s*(설치|깔)|어플|다운로드|첨부파일)/,
-      reason: "앱 설치나 파일 다운로드를 권하는 부분이 있어." },
-    { key: "delivery", re: /(택배|배송|운송장|반송|주소\s*(오류|확인|변경|수정|고치)|집\s*앞|문\s*앞|물건이\s*왔)/,
-      reason: "택배·배송을 빙자한 문구가 있어. 진짜 배송 알림은 쇼핑 앱 안에서도 확인할 수 있어." }
-  ];
+  /* 판별 규칙은 shared/phishing-rules.js 하나를 웹앱·판별 서버·도구 상자가 같이 쓴다. */
+  var RULES = window.GugoongPhishing;
+  var CATS = RULES.CATS;
 
   function analyze(text) {
-    var hits = CATS.filter(function (c) { return c.re.test(text); });
-    var keys = {};
-    hits.forEach(function (h) { keys[h.key] = true; });
-
-    var level = "확인 필요";
-    if (keys.credential ||
-        (keys.link && hits.length >= 2) ||
-        (keys.app && keys.link) ||
-        (keys.family && keys.money)) {
-      level = "위험";
-    } else if (hits.length) {
-      level = "주의";
-    }
-
-    var order = ["credential", "link", "urgency", "money", "family", "fine", "app", "delivery"];
-    var reasons = order
-      .filter(function (k) { return keys[k]; })
-      .slice(0, 2)
-      .map(function (k) {
-        return CATS.filter(function (c) { return c.key === k; })[0].reason;
-      });
-
-    if (!reasons.length) {
-      reasons = ["지금 보이는 문구에서는 뚜렷한 위험 신호를 못 찾았어. 그래도 이건 ‘안전하다’는 뜻은 아니야."];
-    }
-
-    var titles = {
-      "위험": "위험 신호가 여러 개 겹쳐 있어",
-      "주의": "조심해야 할 신호가 있어",
-      "확인 필요": "단정할 수 없어"
-    };
-
-    return { level: level, reasons: reasons, title: titles[level] };
+    var r = RULES.analyze(text);
+    return { level: r.level, reasons: r.reasons, title: r.title };
   }
 
   /* AI 서버가 있으면 AI로, 없거나 실패하면 데모 규칙으로 판별한다.

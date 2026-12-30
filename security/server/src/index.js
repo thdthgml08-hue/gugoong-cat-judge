@@ -8,8 +8,13 @@
  * - 허락한 주소(ALLOWED_ORIGINS)에서 온 요청만 받는다.
  * - 한 사람(IP)이 하루 DAILY_LIMIT번까지만 판별한다(LIMITS 저장소가 있을 때).
  * - 카드번호·주민번호처럼 보이는 숫자는 AI에게 보내기 전에 가린다.
+ * - 글은 공통 규칙(../../shared/phishing-rules.js)으로 먼저 보고, AI와 비교해 더 엄격한 쪽을 따른다.
+ *   AI가 실패하거나 답을 거절하면 규칙 판정으로 답한다 ("source": "rules").
  */
 import Anthropic from "@anthropic-ai/sdk";
+import "../../shared/phishing-rules.js";
+
+const RULES = globalThis.GugoongPhishing;
 
 const MODEL = "claude-opus-5-5";
 const MAX_CHARS = 2000;
@@ -83,6 +88,15 @@ async function overLimit(request, env) {
   if (used >= limit) return true;
   await env.LIMITS.put(key, String(used + 1), { expirationTtl: 60 * 60 * 26 });
   return false;
+}
+
+/* 규칙 판정과 AI 판정을 합친다. AI보다 규칙이 더 엄격하면 규칙의 제목과 이유를 쓴다. */
+export function combine(rule, ai) {
+  const level = RULES.stricter(rule.level, ai.level);
+  if (level !== ai.level) {
+    return { level, title: rule.title, reasons: rule.reasons.slice(0, 2), source: "rules+ai" };
+  }
+  return { ...ai, source: "ai" };
 }
 
 export async function judge(input, apiKey, client) {
@@ -161,25 +175,22 @@ export default {
       return json({ error: "daily_limit" }, 429, cors.headers);
     }
 
+    const rule = image ? null : RULES.analyze(text);
+    const ruleAnswer = rule && { level: rule.level, title: rule.title, reasons: rule.reasons, source: "rules" };
     try {
       const input = image
         ? { image: { media_type: image.media_type, data: image.data } }
         : { text: maskSensitive(text) };
       const result = await judge(input, env.ANTHROPIC_API_KEY);
-      return json(result, 200, cors.headers);
+      return json(rule ? combine(rule, result) : result, 200, cors.headers);
     } catch (e) {
-      if (e instanceof Anthropic.RateLimitError) {
-        return json({ error: "busy" }, 503, cors.headers);
-      }
-      if (e instanceof Anthropic.AuthenticationError) {
-        console.error("API key problem");
-        return json({ error: "server_setup" }, 500, cors.headers);
-      }
-      if (e instanceof Anthropic.APIError) {
-        console.error("API error", e.status, e.message);
-        return json({ error: "ai_error" }, 502, cors.headers);
-      }
-      console.error("judge failed", e && e.message);
+      if (e instanceof Anthropic.AuthenticationError) console.error("API key problem");
+      else if (e instanceof Anthropic.APIError) console.error("API error", e.status, e.message);
+      else console.error("judge failed", e && e.message);
+      // 글이면 규칙 판정으로라도 답한다. 실패를 "안전"으로 바꾸지 않는다.
+      if (ruleAnswer) return json(ruleAnswer, 200, cors.headers);
+      if (e instanceof Anthropic.RateLimitError) return json({ error: "busy" }, 503, cors.headers);
+      if (e instanceof Anthropic.AuthenticationError) return json({ error: "server_setup" }, 500, cors.headers);
       return json({ error: "ai_error" }, 502, cors.headers);
     }
   }
