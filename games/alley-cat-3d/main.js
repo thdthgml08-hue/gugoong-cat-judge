@@ -48,7 +48,7 @@ const LOOK = {
   kkami: { tex: 'kkami', size: [607, 930], piv: [300, 600], foot: 908, mid: 300, u: .00056, near: [.98, .37, .285, .13], night: 1, e1: [338, 273, .23], e2: [461, 244, .23], es: 1.25, neck: [400, 420], hd: [0, 330, 450, 0, 1], face: [410, 290, 125], a: [240, 160, 205, 130], b: [500, 130, 510, 70], er: 62, limb: [90, 830, 60, 230], nose: [412, 312], body: [320, 620] }
 };
 const VS = `uniform vec2 size,piv,pos;uniform vec3 tr,org;varying vec2 v;
-void main(){v=position.xy*size;vec2 q=(v-piv)*tr.x;float c=cos(tr.y),s=sin(tr.y);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)+pos+piv;
+void main(){v=(position.xy*1.4-.2)*size;vec2 q=(v-piv)*tr.x;float c=cos(tr.y),s=sin(tr.y);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)+pos+piv;
 gl_Position=projectionMatrix*modelViewMatrix*vec4((q.x-org.x)*org.z,(org.y-q.y)*org.z,position.z,1.);}`;
 const FS = `precision highp float;varying vec2 v;uniform sampler2D tx;uniform vec2 size,face,neck,nosep,body;uniform vec3 e1,e2,facec,tint;uniform vec4 ea,eb,limb;uniform float hd[5];
 uniform float kind,eye,tail,hr,ear,nose,breath,pup,shine,es,er,night;
