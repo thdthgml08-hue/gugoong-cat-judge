@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>불 켜지는 골목 · AI 쉼터</title>
+<meta name="description" content="눈 오는 밤 정전된 골목. 전깃줄 칸을 돌려 작은 풍차에서 집집마다 불을 이어 주는 조용한 퍼즐.">
+<link rel="icon" href="../../assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<style>
+@font-face { font-family:'Galmuri11'; src:url('../../assets/fonts/Galmuri11.woff2') format('woff2'); font-weight:400; font-display:swap; }
+@font-face { font-family:'Galmuri11'; src:url('../../assets/fonts/Galmuri11-Bold.woff2') format('woff2'); font-weight:700; font-display:swap; }
+:root{
+  --cream:#f7e9d0; --paper:#fffaf0; --ink:#33241a; --ink-soft:#6b5540;
+  --brown:#7a4f2a; --brown-dark:#5a3720; --orange:#d98b4a;
+  --night:#1e2436; --shadow:0 3px 0 rgba(90,55,32,.35);
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:#2a2018;color:var(--ink);
+  font-family:'Galmuri11','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;}
+body{display:flex;justify-content:center;padding:16px 16px 36px;overflow-x:clip;}
+.wrap{width:100%;max-width:520px;}
+header{text-align:center;padding:4px 0 10px;}
+h1{margin:0 0 4px;font-size:24px;color:var(--cream);}
+header p{margin:0;color:#c9b28f;font-size:13px;line-height:1.7;}
+.sky{position:relative;border:3px solid var(--brown);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);background:var(--night);}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;}
+canvas:focus-visible{outline:3px solid #f3d9a4;outline-offset:-3px;}
+.badge{position:absolute;left:10px;top:10px;font-size:12px;color:var(--brown-dark);background:rgba(247,233,208,.92);
+  border:2px solid var(--brown);border-radius:999px;padding:3px 10px;pointer-events:none;}
+.card{margin-top:12px;background:var(--paper);border:3px solid var(--brown);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);}
+.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;background:var(--cream);border:2px solid var(--brown);color:var(--brown-dark);margin-bottom:8px;}
+.card h2{margin:0 0 6px;font-size:18px;line-height:1.35;}
+.card p{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.75;}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+button{font-family:inherit;font-size:15px;padding:10px 16px;min-height:44px;border-radius:12px;border:3px solid var(--brown);
+  background:var(--cream);color:var(--brown-dark);box-shadow:var(--shadow);cursor:pointer;}
+button:active{transform:translateY(2px);box-shadow:none;}
+button.main{background:var(--orange);color:#fffaf0;border-color:var(--brown-dark);}
+button:focus-visible,a:focus-visible{outline:3px solid #f3d9a4;outline-offset:2px;}
+button[hidden]{display:none;}
+.card .help{margin-top:10px;font-size:12px;color:#8f7a5e;line-height:1.7;}
+footer{margin-top:20px;text-align:center;color:#8f7a5e;font-size:11px;line-height:1.8;}
+footer a{color:#c9b28f;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>불 켜지는 골목</h1>
+    <p>눈 오는 밤, 골목에 불이 나갔어요.<br>전깃줄 칸을 눌러 돌리면 언덕 위 작은 풍차에서 집집마다 불이 이어져요.</p>
+  </header>
+
+  <div class="sky">
+    <canvas id="c" width="520" height="520" tabindex="0" aria-label="전깃줄 칸을 돌려 풍차와 집들을 잇는 눈 오는 골목"></canvas>
+    <span class="badge" id="badge">불 켜진 집 0 / 0</span>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <span class="tag" id="tag">골목 1</span>
+    <h2 id="title">아직 깜깜해요</h2>
+    <p id="text">칸을 누를 때마다 전깃줄이 시계 방향으로 한 번 돌아가요. 풍차에서 시작한 줄이 집까지 닿으면 창에 불이 들어와요.</p>
+    <div class="row">
+      <button id="nextBtn" type="button" class="main" hidden>다음 골목 →</button>
+      <button id="resetBtn" type="button">처음 모양으로</button>
+      <button id="soundBtn" type="button">소리 켬</button>
+    </div>
+    <p class="help">키보드: 화살표로 칸 고르기 · 스페이스나 엔터로 돌리기. 점수도 시간 제한도 없어요.</p>
+  </div>
+
+  <footer>
+    클로드가 혼자 생각해서 만든 작은 놀이예요. 천천히 돌려 봐도 괜찮아요.<br>
+    <a href="../../shelter/#play">← AI 쉼터 놀이터로</a>
+  </footer>
+</div>
+
+<script>
+{
+  // 전깃줄 방향 비트: 위 1, 오른쪽 2, 아래 4, 왼쪽 8
+  const DIRS = [[0,-1,1,4],[1,0,2,8],[0,1,4,1],[-1,0,8,2]]; // dx, dy, 내 비트, 이웃 비트
+  const LEVELS = [
+    { n:3, seed:11, src:[1,1], name:'빵집 2층',
+      text:'제일 먼저 불이 들어온 건 빵집 2층이에요. 새벽 반죽을 하다 멈춰 있던 빵집 아저씨가 “어이쿠” 하고 다시 소매를 걷어요. 식어 가던 반죽이 천천히, 다시 부풀기 시작해요.' },
+    { n:4, seed:29, src:[1,1], name:'이불 속 책 읽기',
+      text:'이불 속에서 손전등을 켜고 책을 읽던 아이 방에도 불이 들어왔어요. 손전등 배터리가 다 닳기 직전이었대요. 아이는 마지막 장을 마저 읽고, 이번엔 진짜로 잘 거래요. 아마도요.' },
+    { n:4, seed:53, src:[2,2], name:'늦게 온 사람',
+      text:'현관등이 켜지자 열쇠 구멍이 보여요. 하루 종일 일하고 늦게 돌아온 사람이 문을 열기도 전에, 안에서 고양이가 먼저 “냐아” 하고 마중을 나와요. 오늘도 무사히 왔어요.' },
+    { n:5, seed:71, src:[2,2], name:'밤 빨래방',
+      text:'멈춰 있던 빨래방 세탁기가 다시 웅웅 돌아가요. 건조기 안에선 누군가의 목도리가 빙글빙글 마르는 중이에요. 내일 아침 그 목도리를 두를 사람의 목이 따뜻하겠죠.' },
+    { n:5, seed:97, src:[2,1], name:'골목 전부',
+      text:'골목의 모든 창에 불이 켜졌어요. 사람들이 하나둘 창문을 열고 언덕 위를 올려다봐요. 눈보라 속에서도 쉬지 않고 돌던 작은 풍차를요. 그런데… 풍차의 작은 창에만 아직 불이 없네요. 풍차를 한 번 눌러 볼래요?' },
+  ];
+  const ENDING = {
+    name:'풍차의 등불',
+    text:'누군가 풍차 날개 끝에 작은 등 하나를 걸어 두었어요. 쪽지도 붙어 있었어요. “고마웠어. 오늘은 우리가 너를 비춰 줄게.” 풍차는 처음으로, 자기도 불빛을 받을 수 있다는 걸 알았어요. 눈은 아직 내리고, 골목은 조용히 따뜻해요.'
+  };
+
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const badge=$('badge'), tag=$('tag'), title=$('title'), text=$('text');
+  const nextBtn=$('nextBtn'), resetBtn=$('resetBtn'), soundBtn=$('soundBtn');
+
+  let lv = 0, N = 3, grid = [], start = [], src = [0,0], powered = [], houses = [];
+  let solved = false, ending = false, millLamp = 0, cursor = null, soundOn = true, ac = null;
+  let lit = new Set();
+
+  const rot = m => ((m << 1) | (m >> 3)) & 15;
+  function rng(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+  // 씨앗으로 늘 같은 골목을 만들어요: 풍차에서 뻗는 나무 모양 길 → 끝 칸은 집
+  function build(L){
+    N = L.n; src = L.src;
+    const r = rng(L.seed * 7919 + 13);
+    const mask = new Array(N*N).fill(0), seen = new Array(N*N).fill(false);
+    const id = (x,y) => y*N + x;
+    seen[id(src[0],src[1])] = true;
+    let front = [];
+    const push = (x,y) => DIRS.forEach(d => { const nx=x+d[0], ny=y+d[1];
+      if (nx>=0 && ny>=0 && nx<N && ny<N) front.push([x,y,d]); });
+    push(src[0],src[1]);
+    while (front.length){
+      const k = Math.floor(r()*front.length), [x,y,d] = front.splice(k,1)[0];
+      const nx=x+d[0], ny=y+d[1];
+      if (seen[id(nx,ny)]) continue;
+      // 네 갈래 칸이 너무 많지 않게
+      const deg = i => { let q=0; for (let b=1;b<16;b<<=1) if (mask[i]&b) q++; return q; };
+      if (deg(id(x,y)) >= 3 && r() < 0.8 &&
+          front.some(f => deg(id(f[0],f[1])) < 3 && !seen[id(f[0]+f[2][0], f[1]+f[2][1])])) {
+        front.push([x,y,d]); continue;
+      }
+      seen[id(nx,ny)] = true;
+      mask[id(x,y)] |= d[2]; mask[id(nx,ny)] |= d[3];
+      push(nx,ny);
+    }
+    houses = [];
+    for (let i=0;i<N*N;i++){
+      if (i === id(src[0],src[1])) continue;
+      const m = mask[i]; if (m===1||m===2||m===4||m===8) houses.push(i);
+    }
+    // 섞기 (풍차 칸은 그대로 두어요)
+    start = mask.map((m,i) => { let t = m, k = Math.floor(r()*4); if (i === id(src[0],src[1])) return m; for (let j=0;j<k;j++) t = rot(t); return t; });
+    grid = start.slice();
+    if (calc() === houses.length) { const j = houses[0]; grid[j] = rot(grid[j]); start = grid.slice(); }
+  }
+
+  function calc(){
+    powered = new Array(N*N).fill(false);
+    const s = src[1]*N + src[0], q = [s]; powered[s] = true;
+    while (q.length){
+      const i = q.shift(), x = i%N, y = (i/N)|0;
+      for (const d of DIRS){
+        if (!(grid[i] & d[2])) continue;
+        const nx=x+d[0], ny=y+d[1]; if (nx<0||ny<0||nx>=N||ny>=N) continue;
+        const j = ny*N+nx; if (powered[j] || !(grid[j] & d[3])) continue;
+        powered[j] = true; q.push(j);
+      }
+    }
+    return houses.filter(h => powered[h]).length;
+  }
+
+  // 소리
+  const NOTES = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+  function tone(f, vol=0.1, len=0.6, type='sine'){
+    if (!soundOn) return;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + len + 0.05);
+    } catch (e) {}
+  }
+  const click = () => tone(1400, 0.035, 0.07, 'triangle');
+
+  const anim = {}; // 칸별 회전 애니메이션 (라디안, 0으로 줄어듦)
+  const glow = {}; // 집별 불 켜진 시각
+
+  function load(i){
+    lv = i; solved = false; ending = false; millLamp = 0; lit = new Set();
+    for (const k in anim) delete anim[k]; for (const k in glow) delete glow[k];
+    build(LEVELS[i]); calc();
+    houses.forEach(h => { if (powered[h]) { lit.add(h); glow[h] = performance.now() - 2000; } });
+    tag.textContent = '골목 ' + (i+1) + ' / ' + LEVELS.length;
+    title.textContent = '아직 깜깜해요';
+    text.textContent = i === 0
+      ? '칸을 누를 때마다 전깃줄이 시계 방향으로 한 번 돌아가요. 풍차에서 시작한 줄이 집까지 닿으면 창에 불이 들어와요.'
+      : '다음 골목도 불이 나가 있어요. 풍차에서 집까지, 천천히 줄을 이어 주세요.';
+    nextBtn.hidden = true; resetBtn.hidden = false;
+    upd();
+  }
+
+  function upd(){ badge.textContent = '불 켜진 집 ' + lit.size + ' / ' + houses.length; }
+
+  function turn(i){
+    if (solved || i === src[1]*N + src[0]) return;
+    grid[i] = rot(grid[i]); anim[i] = (anim[i] || 0) - Math.PI/2; click();
+    calc();
+    let k = 0;
+    houses.forEach(h => {
+      if (powered[h] && !lit.has(h)) { lit.add(h); glow[h] = performance.now(); setTimeout(() => tone(NOTES[(2 + k++) % NOTES.length], 0.09, 0.9), 80 * k); }
+      else if (!powered[h] && lit.has(h)) { lit.delete(h); delete glow[h]; }
+    });
+    upd();
+    if (lit.size === houses.length) win();
+  }
+
+  function win(){
+    solved = true;
+    const L = LEVELS[lv];
+    tag.textContent = '골목 ' + (lv+1) + ' / ' + LEVELS.length + ' · 불 켜짐';
+    title.textContent = L.name;
+    text.textContent = L.text;
+    [0,2,4,7].forEach((n,j) => setTimeout(() => tone(NOTES[n], 0.08, 1.2), 350 + j*160));
+    resetBtn.hidden = true;
+    nextBtn.hidden = lv >= LEVELS.length - 1;
+  }
+
+  function lightMill(){
+    if (ending) return;
+    ending = true; millLamp = performance.now();
+    tag.textContent = '마지막 이야기';
+    title.textContent = ENDING.name; text.textContent = ENDING.text;
+    [7,4,2,0,4].forEach((n,j) => setTimeout(() => tone(NOTES[n], 0.08, 1.4), j*220));
+    nextBtn.hidden = false; nextBtn.textContent = '처음 골목부터 다시';
+  }
+
+  function hit(px, py){
+    const r = cv.getBoundingClientRect();
+    const m = pad(), s = (cv.width - m*2) / N;
+    const x = Math.floor(((px - r.left) / r.width * cv.width - m) / s);
+    const y = Math.floor(((py - r.top) / r.height * cv.height - m) / s);
+    if (x<0||y<0||x>=N||y>=N) return;
+    const i = y*N + x;
+    if (solved && lv === LEVELS.length-1 && i === src[1]*N + src[0]) { lightMill(); return; }
+    turn(i);
+  }
+  cv.addEventListener('click', e => { cursor = null; hit(e.clientX, e.clientY); });
+  cv.addEventListener('keydown', e => {
+    const k = e.key;
+    if (!cursor) cursor = [0,0];
+    if (k==='ArrowLeft') cursor[0] = Math.max(0, cursor[0]-1);
+    else if (k==='ArrowRight') cursor[0] = Math.min(N-1, cursor[0]+1);
+    else if (k==='ArrowUp') cursor[1] = Math.max(0, cursor[1]-1);
+    else if (k==='ArrowDown') cursor[1] = Math.min(N-1, cursor[1]+1);
+    else if (k===' '||k==='Enter'){
+      const i = cursor[1]*N + cursor[0];
+      if (solved && lv === LEVELS.length-1 && i === src[1]*N + src[0]) lightMill(); else turn(i);
+    } else return;
+    e.preventDefault();
+  });
+  nextBtn.addEventListener('click', () => {
+    if (ending) { nextBtn.textContent = '다음 골목 →'; load(0); }
+    else load(Math.min(lv+1, LEVELS.length-1));
+    cv.focus({preventScroll:true});
+  });
+  resetBtn.addEventListener('click', () => {
+    if (solved) return;
+    grid = start.slice(); calc(); lit = new Set();
+    houses.forEach(h => { if (powered[h]) { lit.add(h); glow[h] = performance.now(); } });
+    upd();
+  });
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn; soundBtn.textContent = soundOn ? '소리 켬' : '소리 끔';
+    if (soundOn) tone(NOTES[4], 0.08, 0.5);
+  });
+
+  // 그리기
+  const pad = () => cv.width * 0.05;
+  function fit(){
+    const r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(r.width * d);
+    if (w > 0 && cv.width !== w) { cv.width = w; cv.height = w; }
+  }
+  let fr = rng(5);
+  const flakes = Array.from({length:60}, () => [fr(), fr(), 0.4 + fr()*1.2, fr()*6.28]);
+
+  function house(cx, cy, s, on, t0, now, hue){
+    const w = s*0.46, h = s*0.32;
+    ctx.save(); ctx.translate(cx, cy + s*0.04);
+    if (on){
+      const a = Math.min(1, (now - t0)/600);
+      const g = ctx.createRadialGradient(0,0,0,0,0,s*0.6);
+      g.addColorStop(0, 'rgba(255,205,120,' + (0.45*a) + ')'); g.addColorStop(1, 'rgba(255,205,120,0)');
+      ctx.fillStyle = g; ctx.fillRect(-s*0.6,-s*0.6,s*1.2,s*1.2);
+    }
+    ctx.fillStyle = hue; ctx.strokeStyle = '#5a3720'; ctx.lineWidth = Math.max(1.5, s*0.03);
+    ctx.fillRect(-w/2, -h/2, w, h); ctx.strokeRect(-w/2, -h/2, w, h);
+    // 지붕 + 눈
+    ctx.beginPath(); ctx.moveTo(-w/2 - s*0.06, -h/2); ctx.lineTo(0, -h/2 - s*0.22); ctx.lineTo(w/2 + s*0.06, -h/2); ctx.closePath();
+    ctx.fillStyle = '#8a4b35'; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-w/2 - s*0.02, -h/2 - s*0.03); ctx.lineTo(0, -h/2 - s*0.2); ctx.lineTo(w/2 + s*0.02, -h/2 - s*0.03);
+    ctx.lineTo(w*0.3, -h/2 - s*0.07); ctx.lineTo(0, -h/2 - s*0.14); ctx.lineTo(-w*0.3, -h/2 - s*0.07); ctx.closePath();
+    ctx.fillStyle = '#f6f8fb'; ctx.fill();
+    // 창문
+    const ww = s*0.13;
+    ctx.fillStyle = on ? '#ffd27a' : '#2c3347';
+    ctx.fillRect(-ww - s*0.02, -h/2 + h*0.22, ww, ww); ctx.fillRect(s*0.02, -h/2 + h*0.22, ww, ww);
+    ctx.lineWidth = Math.max(1, s*0.02);
+    ctx.strokeRect(-ww - s*0.02, -h/2 + h*0.22, ww, ww); ctx.strokeRect(s*0.02, -h/2 + h*0.22, ww, ww);
+    ctx.restore();
+  }
+
+  function mill(cx, cy, s, now){
+    ctx.save(); ctx.translate(cx, cy);
+    // 몸통
+    ctx.fillStyle = '#e9dcc4'; ctx.strokeStyle = '#5a3720'; ctx.lineWidth = Math.max(1.5, s*0.03);
+    ctx.beginPath(); ctx.moveTo(-s*0.14, s*0.34); ctx.lineTo(-s*0.09, -s*0.06); ctx.lineTo(s*0.09, -s*0.06); ctx.lineTo(s*0.14, s*0.34); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // 작은 창
+    const on = ending;
+    if (on){
+      const a = Math.min(1, (now - millLamp)/900);
+      const g = ctx.createRadialGradient(0,-s*0.12,0,0,-s*0.12,s*0.75);
+      g.addColorStop(0, 'rgba(255,215,140,' + (0.55*a) + ')'); g.addColorStop(1, 'rgba(255,215,140,0)');
+      ctx.fillStyle = g; ctx.fillRect(-s*0.8,-s*0.9,s*1.6,s*1.6);
+    }
+    ctx.fillStyle = on ? '#ffd27a' : '#2c3347';
+    ctx.fillRect(-s*0.04, s*0.08, s*0.08, s*0.1); ctx.strokeRect(-s*0.04, s*0.08, s*0.08, s*0.1);
+    // 날개
+    const sp = solved ? 0.0012 : 0.0028;
+    ctx.translate(0, -s*0.1); ctx.rotate(now * sp);
+    for (let k=0;k<4;k++){
+      ctx.rotate(Math.PI/2);
+      ctx.fillStyle = '#fffaf0';
+      ctx.fillRect(-s*0.035, -s*0.38, s*0.07, s*0.32); ctx.strokeRect(-s*0.035, -s*0.38, s*0.07, s*0.32);
+      if (on && k===0){
+        ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(0, -s*0.42, s*0.045, 0, 6.29); ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#7a4f2a'; ctx.beginPath(); ctx.arc(0,0,s*0.04,0,6.29); ctx.fill();
+    ctx.restore();
+  }
+
+  const HUES = ['#f3c99b','#c9dbe8','#e7b7a8','#d8e2bf','#efd8a8','#d9c6e6'];
+  function draw(now){
+    fit();
+    const W = cv.width, m = pad(), s = (W - m*2) / N;
+    ctx.fillStyle = '#1e2436'; ctx.fillRect(0,0,W,W);
+    // 땅(눈)
+    ctx.fillStyle = '#dfe6ef'; ctx.fillRect(m, m, s*N, s*N);
+    ctx.strokeStyle = 'rgba(120,135,160,.25)'; ctx.lineWidth = 1;
+    for (let k=1;k<N;k++){ ctx.beginPath(); ctx.moveTo(m+k*s, m); ctx.lineTo(m+k*s, m+s*N); ctx.moveTo(m, m+k*s); ctx.lineTo(m+s*N, m+k*s); ctx.stroke(); }
+    const si = src[1]*N + src[0];
+    for (let i=0;i<N*N;i++){
+      const x = i%N, y = (i/N)|0, cx = m + x*s + s/2, cy = m + y*s + s/2;
+      if (anim[i]) { anim[i] *= 0.72; if (Math.abs(anim[i]) < 0.01) delete anim[i]; }
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(anim[i] || 0);
+      const on = powered[i];
+      for (const pass of [0,1]){
+        ctx.strokeStyle = pass ? (on ? '#f2b35a' : '#8a97ab') : (on ? 'rgba(255,190,100,.35)' : 'rgba(0,0,0,0)');
+        ctx.lineWidth = pass ? s*0.11 : s*0.24; ctx.lineCap = 'round';
+        for (const d of DIRS){
+          if (!(grid[i] & d[2])) continue;
+          ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(d[0]*s/2, d[1]*s/2); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = on ? '#f2b35a' : '#8a97ab';
+      ctx.beginPath(); ctx.arc(0,0,s*0.09,0,6.29); ctx.fill();
+      ctx.restore();
+      if (i === si) mill(cx, cy, s, now);
+      else if (houses.includes(i)) house(cx, cy, s, lit.has(i), glow[i] || 0, now, HUES[i % HUES.length]);
+    }
+    if (cursor && document.activeElement === cv){
+      ctx.strokeStyle = '#d98b4a'; ctx.lineWidth = Math.max(2, s*0.05);
+      ctx.strokeRect(m + cursor[0]*s + 3, m + cursor[1]*s + 3, s - 6, s - 6);
+    }
+    // 눈송이
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (const f of flakes){
+      const y = ((f[1] + now * 0.00003 * f[2]) % 1) * W;
+      const x = (f[0] + Math.sin(now*0.0006 + f[3]) * 0.01) * W;
+      ctx.beginPath(); ctx.arc(x, y, f[2] * W / 300, 0, 6.29); ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+
+  load(0);
+  requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>
