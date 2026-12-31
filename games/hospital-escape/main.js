@@ -112,7 +112,7 @@
   // ---------- 챕터마다 다른 할 일: 0 열쇠, 1 인형, 2 스위치, 3 거울 숫자 ----------
   let quest = [], dollsOn = [], numT = 0;
   const ready = () => stage === 1 ? ev.placed === 3 : stage === 3 ? !!ev.open : keys === 3;
-  function clearQuest() { quest.forEach(a => { const i = W.acts.indexOf(a); if (i >= 0) W.acts.splice(i, 1); if (a.g) scene.remove(a.g); }); dollsOn.forEach(m => scene.remove(m)); quest = []; dollsOn = []; numT = 4; $('pad').hidden = true; camT = pop = reapT = 0; snapQ = null; $('shot').hidden = true; }
+  function clearQuest() { quest.forEach(a => { const i = W.acts.indexOf(a); if (i >= 0) W.acts.splice(i, 1); if (a.g) scene.remove(a.g); }); dollsOn.forEach(m => scene.remove(m)); quest = []; dollsOn = []; numT = 4; $('pad').hidden = true; $('bye').hidden = true; camT = pop = reapT = 0; snapQ = null; $('shot').hidden = true; }
   function pickWalls() { const s = new Set([roomOf(P.x, P.z)]); return AREA.map(g => { const c = g.filter(r => !s.has(r)).map(r => [r, W.wallSpots(r)]).filter(q => q[1].length), [r, l] = c[rnd(c.length) | 0]; s.add(r); return l[rnd(l.length) | 0]; }); }
   function seat() { dollsOn.forEach(m => scene.remove(m)); dollsOn = (ev.got || []).slice(0, ev.placed || 0).map((n, i) => { const m = W.dollMesh(n, true); m.position.set(W.cot.x - .3 + i * .3, .66, W.cot.z - .75); scene.add(m); return m; }); }
   const SEAL_Y = 1.42;
@@ -366,9 +366,9 @@
     if (mode === 'play' && raw < .5) { slow += raw; if (++frames === 50) { const a = slow / 50; if (a > .027 && pr > .6) { pr = Math.max(.6, pr * .85); resize(); } slow = frames = 0; } }
   }
   // ---------- 마지막 장면: 저승사자를 막아서는 귀신들 ----------
-  const CUE = [[.6, '방울 소리가 멈췄다.'], [3.2, '“시간이 되었다. 나와 함께 가자.”'], [7.6, '그때, 뒤에서 발소리가 들렸다.'], [10.6, '나를 쫓아오던 것들이 내 앞을 막아섰다.'], [15, '“안 된다. 이 사람은 아직이야.”'], [19, '303호 환자가 돌아보지 않고 말했다. “어서 가.”'], [23.6, '아이가 작게 중얼거렸다.'], [26.2, '“…잘됐으면 좋겠다.”'], [29.8, '“잘 지내.”'], [33.6, '']], CEND = 36;
+  const CUE = [[.6, '방울 소리가 멈췄다.'], [3.2, '“시간이 되었다. 나와 함께 가자.”'], [7.6, '그때, 뒤에서 발소리가 들렸다.'], [10.6, '나를 쫓아오던 것들이 내 앞을 막아섰다.'], [15, '“안 된다. 이 사람은 아직이야.”'], [19, '303호 환자가 돌아보지 않고 말했다. “어서 가.”'], [23.6, '아이가 작게 중얼거렸다.'], [26.2, '“…잘됐으면 좋겠다.”'], [29.8, '“잘 지내.”'], [34.4, '']], CEND = 39;
   let ct = 0, ci = 0, cineGood = false, peeking = false;
-  function endStory() { const good = cineGood || dia().size === 8; if (!peeking) store.set(good ? 'endA' : 'endB', 1); mode = 'end'; unlockPtr(); $('hud').classList.remove('cine'); $('hud').hidden = $('touch').hidden = true; $('mapBox').hidden = true; $('frost').style.opacity = 0; $('fade').style.opacity = 0; cast.forEach(g => g.root.visible = false); ghosts.forEach(g => { g.state = 'off'; g.root.visible = false; g.root.scale.setScalar(1); }); ghosts[0].setKind(FL[4].pair[0]); return STORY.start(W, SND, good, missing(), () => { mode = 'over'; resize(); menu(good ? '잘 잤어?' : '심야병동 탈출', good ? '곰인형 아이가 손을 흔들어 준다. 일기는 [설정과 기록]에서 다시 읽을 수 있어.' : missing(), false); }); }
+  function endStory() { const good = cineGood || dia().size === 8; $('bye').hidden = true; if (!peeking) store.set(good ? 'endA' : 'endB', 1); mode = 'end'; unlockPtr(); $('hud').classList.remove('cine'); $('hud').hidden = $('touch').hidden = true; $('mapBox').hidden = true; $('frost').style.opacity = 0; $('fade').style.opacity = 0; cast.forEach(g => g.root.visible = false); ghosts.forEach(g => { g.state = 'off'; g.root.visible = false; g.root.scale.setScalar(1); }); ghosts[0].setKind(FL[4].pair[0]); return STORY.start(W, SND, good, missing(), () => { mode = 'over'; resize(); menu(good ? '잘 잤어?' : '심야병동 탈출', good ? '곰인형 아이가 손을 흔들어 준다. 일기는 [설정과 기록]에서 다시 읽을 수 있어.' : missing(), false); }); }
   function startCine() {
     mode = 'cine'; ct = ci = 0; clearInput(); unlockPtr(); ghosts.forEach(g => { g.unseal(); g.state = 'off'; g.root.visible = false; }); if (!cast.length) for (const k of [5, 0, 2, 3, 1, 4]) { const g = buildGhost(scene, W); g.setKind(k); cast.push(g); }
     cast.forEach(g => { g.root.visible = false; g.speed = 0; g.up = 0; g.root.rotation.set(0, 0, 0); }); $('touch').hidden = true; $('mapBox').hidden = $('shot').hidden = true; $('prompt').textContent = ''; $('slats').hidden = true; $('say').style.opacity = 0; $('hud').hidden = false; $('hud').classList.add('cine'); $('blood').style.opacity = 0; $('menu').hidden = true; SND.tense(0); SND.bell(); black = 0; keys = 0;
@@ -385,7 +385,7 @@
       sp.root.visible = true; sp.pos.set(17 - (wide ? 1.3 : .8), 0, 20.8 + 2.9 * w); sp.root.rotation.y = 0; sp.up = 1; sp.speed = mv ? 1 : 0; if (mv) sp.walk += dt; sp.pose(false, time); }
     P.pitch = -.06 - ease((ct - 22.6) / 2.6) * .13 + ease((ct - 31) / 3) * .1; cam.fov = cam.aspect < 1 ? 78 : 62; cam.updateProjectionMatrix(); P.yaw = Math.PI; cam.rotation.set(P.pitch + Math.sin(time * .7) * .004, P.yaw, 0); shake = Math.max(0, shake - dt); cam.position.set(P.x + Math.sin(time * 31) * shake * .02, 1.5 + Math.sin(time * .9) * .008, P.z);
     lights(dt); torch.intensity *= .75; hemi.intensity = .75; glitch = Math.max(0, glitch - dt); post.uniforms.glitch.value = glitch; post.uniforms.time.value = time % 100; SND.listener(cam.position, P.yaw);
-    if (sayT > 0 && (sayT -= dt) <= 0) $('say').style.opacity = 0; $('fade').style.opacity = ct < 1.4 ? 1 - ct / 1.4 : ease((ct - 33.4) / 2.2); if (ct >= CEND) endStory();
+    if (sayT > 0 && (sayT -= dt) <= 0) $('say').style.opacity = 0; $('fade').style.opacity = ct < 1.4 ? 1 - ct / 1.4 : ease((ct - 36.2) / 2.4); { const o = ease((ct - 29) / 1.6), b = $('bye'); b.hidden = o <= 0; b.style.opacity = o; b.style.transform = `scale(${1.02 + Math.max(0, ct - 29) * .006})`; } if (ct >= CEND) endStory();
   }
   view.addEventListener('pointerup', () => { if (mode === 'cine' && ct > 1.5 && ci < CUE.length) ct = Math.max(ct, CUE[ci][0]); }); // 톡 누르면 다음 대사로
   function step(dt) {
