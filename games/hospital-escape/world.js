@@ -21,7 +21,14 @@ function buildWorld(scene) {
   // 문: h = 가로벽(z선), v = 세로벽(x선)
   const doorDefs = [['h', 4, 6, 'A'], ['h', 8, 6, 'B'], ['h', 14, 6, 'D'], ['h', 20, 6, 'E'], ['h', 25, 6, 'F'], ['h', 31, 6, 'G'], ['v', 6, 12, 'H'], ['h', 11, 9, 'I'], ['h', 13, 17, 'I'], ['h', 18, 17, 'J'], ['v', 22, 11, 'J'], ['v', 27, 13, 'K'], ['v', 30, 12, 'L'], ['h', 3, 20, 'M'], ['h', 9, 20, 'N'], ['h', 26, 20, 'P'], ['h', 32, 20, 'Q'], ['v', 12, 2, 'B']];
   const doorAt = {}; doorDefs.forEach(d => doorAt[d.slice(0, 3)] = d);
-  const isOpen = (k, x, z) => k === 'h' && z === 20 && x >= 14 && x < 20;
+  // 챕터마다 다른 길: 벽에 뚫린 구멍(세로벽 x선, z칸)과 판자로 못 박은 문. 챕터 1은 처음 배우는 층이라 그대로 둔다
+  const LAY = [{ holes: [], shut: [] },
+    { holes: [[12, 25], [23, 1]], shut: ['h,9,20', 'h,25,6', 'h,14,6'] },
+    { holes: [[16, 14], [23, 23], [29, 0]], shut: ['h,26,20', 'h,13,17', 'h,31,6'] },
+    { holes: [[30, 25], [6, 22], [6, 3]], shut: ['h,32,20', 'h,3,20', 'h,4,6'] },
+    { holes: [[16, 9], [23, 1], [12, 20]], shut: ['h,18,17', 'h,20,6', 'h,9,20'] }];
+  const holeAt = {}; LAY.forEach(l => l.holes.forEach(([x, z]) => holeAt['v,' + x + ',' + z] = [x, z])); let holeNow = new Set(), shutNow = new Set();
+  const isOpen = (k, x, z) => holeNow.has(k + ',' + x + ',' + z) ||  k === 'h' && z === 20 && x >= 14 && x < 20;
 
   // ---------- 도형 모으기 (재질별로 한 덩어리 → 빠름) ----------
   const buf = {}; let M = new M4();
@@ -48,7 +55,7 @@ function buildWorld(scene) {
   const e = T / 2 - .003;
   const runs = (k, line, len, need) => { let s = -1; for (let i = 0; i <= len; i++) { const on = i < len && need(i); if (on && s < 0) s = i; if (!on && s >= 0) { k === 'h' ? wallBox(s - e, i + e, line - T / 2, line + T / 2) : wallBox(line - T / 2, line + T / 2, s - e, i + e); s = -1; } } };
   for (let z = 0; z <= D; z++) runs('h', z, W, x => at(x, z - 1) !== at(x, z) && !doorAt['h,' + x + ',' + z] && !isOpen('h', x, z));
-  for (let x = 0; x <= W; x++) runs('v', x, D, z => at(x - 1, z) !== at(x, z) && !doorAt['v,' + x + ',' + z]);
+  for (let x = 0; x <= W; x++) runs('v', x, D, z => at(x - 1, z) !== at(x, z) && !doorAt['v,' + x + ',' + z] && !holeAt['v,' + x + ',' + z]);
   box('wall', 17, 2.62, 20, 6, .36, T);
   box('floor', W / 2, -.05, D / 2, W, .1, D); box('ceil', W / 2, H + .05, D / 2, W, .1, D);
   // 복도 손잡이 난간
@@ -63,7 +70,7 @@ function buildWorld(scene) {
     const m4 = new M4(), q = new THREE.Quaternion(), e = new THREE.Euler(); for (let i = 0; i < n; i++) { const [x, z, dx, dz] = cells[R() * cells.length | 0], d = .5 - T / 2 - .02 - R() * R() * .5, a = R() - .5, s = .006 + R() * R() * .034; m4.compose(new V3(x + .5 + dx * d + (dx ? 0 : a), .004 + s * .15, z + .5 + dz * d + (dz ? 0 : a)), q.setFromEuler(e.set(R() * .4, R() * 7, R() * .4)), new V3(s, s * .35, s * (.6 + R()))); chips.setMatrixAt(i, m4); chips.setColorAt(i, C[R() * C.length | 0]); }
     chips.receiveShadow = true; chips.frustumCulled = false; scene.add(chips); }
   // 화장실·수술실 타일
-  const tilePanel = r => { const y = 1.05, h = 2.1, t = .02, o = T / 2 + t / 2; box('tileW', r.cx, y, r.z + o, r.w - T, h, t); box('tileW', r.x + o, y, r.cz, t, h, r.d - T); box('tileW', r.x + r.w - o, y, r.cz, t, h, r.d - T); };
+  const tilePanel = r => { const y = 1.05, h = 2.1, t = .02, o = T / 2 + t / 2; box('tileW', r.cx, y, r.z + o, r.w - T, h, t); for (const [line, X] of [[r.x, r.x + o], [r.x + r.w, r.x + r.w - o]]) { let a = r.z + T / 2; const put = b => { if (b > a) box('tileW', X, y, (a + b) / 2, t, h, b - a); }; for (let z = r.z; z < r.z + r.d; z++) if (holeAt['v,' + line + ',' + z]) { put(z); a = z + 1; } put(r.z + r.d - T / 2); } };
   tilePanel(rooms.E); tilePanel(rooms.G); tilePanel(rooms.P);
 
   // ---------- 창문 ----------
@@ -164,6 +171,23 @@ function buildWorld(scene) {
   });
   function wallTop(cx, cz, h) { const g = new THREE.BoxGeometry(h ? 1 : T, H - 2.1, h ? T : 1); g.translate(cx, (H + 2.1) / 2, cz); const n = g.toNonIndexed(); worldUV(n, 'wall'); const q = new THREE.Mesh(n, mats.wall); q.receiveShadow = q.castShadow = true; scene.add(q); }
 
+  // ---------- 벽 구멍 ----------
+  const holes = Object.entries(holeAt).map(([key, [x, z]]) => {
+    wallTop(x, z + .5, false); const shutG = new THREE.Group(), openG = new THREE.Group(); scene.add(shutG, openG);
+    const add = (g, m, X, Y, Z, w, h, d, rx = 0, ry = 0, rz = 0) => { let b = new THREE.BoxGeometry(w, h, d); if (typeof m === 'string') { b.translate(X, Y, Z); b = b.toNonIndexed(); worldUV(b, m); m = mats[m]; } const q = new THREE.Mesh(b, m); if (b.index) { q.position.set(X, Y, Z); q.rotation.set(rx, ry, rz); } q.castShadow = q.receiveShadow = true; g.add(q); };
+    add(shutG, 'wall', x, 1.05, z + .5, T, 2.1, 1); [-1, 1].forEach(s => { if ('EGP'.includes(at(s < 0 ? x - 1 : x, z))) add(shutG, 'tileW', x + s * (T / 2 + .01), 1.05, z + .5, .02, 2.1, 1); });
+    const C = [lam(0x77736a, .95), lam(0x5d594f, .95), lam(0x5a3528, .95)], c = () => C[R() * 3 | 0];
+    for (const s of [0, 1]) for (let y = .06; y < 2.1; y += .13) { const w = .05 + R() * .13; add(openG, c(), x, y, z + (s ? 1 - w / 2 : w / 2), T * (.8 + R() * .3), .15, w, (R() - .5) * .3, 0, (R() - .5) * .2); }
+    for (let i = 0; i < 9; i++) { const h = .05 + R() * .16; add(openG, c(), x, 2.1 - h / 2, z + .06 + i * .11, T * (.8 + R() * .3), h, .13, (R() - .5) * .4); }
+    for (let i = 0; i < 26; i++) { const k = .03 + R() * R() * .14; add(openG, c(), x + (R() + R() - 1) * .75, k * .35, z + .5 + (R() + R() - 1) * .6, k * 1.5, k * .8, k, R(), R() * 6, R() * .5); }
+    for (const s of [.18, .8]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .5, 6), mats.steel); r.position.set(x, 1.95, z + s); r.rotation.set(.3 * (s - .5), 0, .5 - s); openG.add(r); }
+    return { key, x, z, shutG, openG, solid: { x0: x - T / 2, x1: x + T / 2, z0: z - e, z1: z + 1 + e, h: H, wall: true } }; });
+  // 못 박힌 문: 양쪽에 엇갈린 판자
+  doors.forEach(d => { const key = [d.k, d.x, d.z].join(); if (!LAY.some(l => l.shut.includes(key))) return; const g = new THREE.Group(), wd = [lam(0x5a4128, .85), lam(0x6b5234, .85), lam(0x7d786a, .8)]; g.position.set(d.pos.x, 0, d.pos.z); if (d.k === 'v') g.rotation.y = Math.PI / 2;
+    for (const s of [-1, 1]) [.5, .95, 1.4, 1.8].forEach((y, i) => { const a = (i % 2 ? 1 : -1) * (.08 + R() * .22), q = new THREE.Mesh(new THREE.BoxGeometry(1.2 + R() * .12, .14, .028), wd[(i + (s > 0)) % 3]); q.position.set((R() - .5) * .06, y, s * (.145 + i % 2 * .025)); q.rotation.z = a; q.castShadow = q.receiveShadow = true; g.add(q); for (const n of [-.5, .5]) { const k = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .02, 8), mats.steel); k.rotation.x = Math.PI / 2; k.position.set(n, 0, s * .018); q.add(k); } });
+    scene.add(g); d.boards = g; });
+  function layOut(n) { const l = LAY[n]; holeNow = new Set(l.holes.map(([x, z]) => 'v,' + x + ',' + z)); shutNow = new Set(l.shut); for (const h of holes) { const on = holeNow.has(h.key), i = solids.indexOf(h.solid); h.openG.visible = on; h.shutG.visible = !on; if (on && i >= 0) solids.splice(i, 1); if (!on && i < 0) solids.push(h.solid); } doors.forEach(d => { d.shut = shutNow.has([d.k, d.x, d.z].join()); if (d.boards) d.boards.visible = d.shut; if (d.shut) d.want = d.open = 0; }); }
+
   // ---------- 정문 ----------
   const panes = [], exit = new THREE.Group(); exit.position.set(17, 0, D - T / 2 - .05); exit.rotation.y = Math.PI; scene.add(exit);
   const ex = (m, x, y, z, w, h, d) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; exit.add(q); return q; };
@@ -263,13 +287,13 @@ function buildWorld(scene) {
       for (let i = 0; i < 5; i++) for (const s of [-1, 1]) B(i % 2 ? wd : pale, 1.5 + R() * 1.1, .13, .03, (R() - .5) * .7, .35 + i * .42, s * (.31 + R() * .05), 0, 0, (R() - .5) * .8);
       for (let i = 0; i < 14; i++) B([wd, pale, st][i % 3], .1 + R() * .3, .03 + R() * .08, .08 + R() * .2, (R() - .5) * 2.7, .04, (R() < .5 ? -1 : 1) * (.42 + R() * .3), 0, R() * 3, (R() - .5) * .3);
       g.position.set(x + w / 2, 0, z + d / 2); g.rotation.y = d > w ? Math.PI / 2 : 0; put(f, g); barG.push(g); }); }
-  let floorNo = -1; function setFloor(n) { if (n === floorNo) return; floorNo = n; { const [x, z, w, d] = bars[n]; if (barSolid) solids.splice(solids.indexOf(barSolid), 1); barSolid = { x0: d > w ? x + .2 : x, x1: d > w ? x + .8 : x + w, z0: d > w ? z : z + .2, z1: d > w ? z + d : z + .8, h: 2.4, bar: true }; solids.push(barSolid); shut.forEach(k => { blocked[k / W | 0][k % W] = false; }); shut.clear(); for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const k = x + i + (z + j) * W; if (!blocked[z + j][x + i]) shut.add(k); blocked[z + j][x + i] = true; } barCells = new Set(Array.from({ length: w * d }, (_, i) => x + i % w + (z + (i / w | 0)) * W)); } deco.forEach((g, i) => g.visible = i === n); for (const id in rooms) rooms[id].name = names[n][id]; signs.forEach(([m, id]) => { m.material.map = signT[n][id] || (signT[n][id] = TEX.sign(names[n][id])); m.material.needsUpdate = true; }); noteActs.forEach((a, i) => { a.title = papers[n][i][0]; a.body = papers[n][i][1]; }); tint.forEach(([m, base, c]) => m.color.copy(base).multiply(c[n])); panes.forEach(p => p.material = n !== 2 ? stairMat : nightMat); fixtures.forEach((f, i) => f.mode = n === 2 ? (i % 4 === 1 ? 'flick' : i % 7 === 4 ? 'off' : 'on') : n === 0 ? lampM[i] : n === 1 ? (i % 3 ? 'flick' : 'on') : (i % 3 ? 'off' : n === 3 && i % 2 ? 'on' : 'flick')); }
+  let floorNo = -1; function setFloor(n) { if (n === floorNo) return; floorNo = n; layOut(n); { const [x, z, w, d] = bars[n]; if (barSolid) solids.splice(solids.indexOf(barSolid), 1); barSolid = { x0: d > w ? x + .2 : x, x1: d > w ? x + .8 : x + w, z0: d > w ? z : z + .2, z1: d > w ? z + d : z + .8, h: 2.4, bar: true }; solids.push(barSolid); shut.forEach(k => { blocked[k / W | 0][k % W] = false; }); shut.clear(); for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const k = x + i + (z + j) * W; if (!blocked[z + j][x + i]) shut.add(k); blocked[z + j][x + i] = true; } barCells = new Set(Array.from({ length: w * d }, (_, i) => x + i % w + (z + (i / w | 0)) * W)); } deco.forEach((g, i) => g.visible = i === n); for (const id in rooms) rooms[id].name = names[n][id]; signs.forEach(([m, id]) => { m.material.map = signT[n][id] || (signT[n][id] = TEX.sign(names[n][id])); m.material.needsUpdate = true; }); noteActs.forEach((a, i) => { a.title = papers[n][i][0]; a.body = papers[n][i][1]; }); tint.forEach(([m, base, c]) => m.color.copy(base).multiply(c[n])); panes.forEach(p => p.material = n !== 2 ? stairMat : nightMat); fixtures.forEach((f, i) => f.mode = n === 2 ? (i % 4 === 1 ? 'flick' : i % 7 === 4 ? 'off' : 'on') : n === 0 ? lampM[i] : n === 1 ? (i % 3 ? 'flick' : 'on') : (i % 3 ? 'off' : n === 3 && i % 2 ? 'on' : 'flick')); }
 
   // ---------- 길찾기 (귀신용) ----------
   let barCells = new Set();
   const blocked = Array.from({ length: D }, (_, z) => Array.from({ length: W }, (_, x) => solids.some(s => !s.wall && x + .5 > s.x0 - .2 && x + .5 < s.x1 + .2 && z + .5 > s.z0 - .2 && z + .5 < s.z1 + .2)));
   doorDefs.forEach(([k, x, z]) => { blocked[z][x] = false; k === 'h' ? blocked[z - 1][x] = false : blocked[z][x - 1] = false; });
-  const pass = (x, z, X, Z) => { if (at(X, Z) === '.' || barCells.has(X + Z * W)) return false; if (at(x, z) === at(X, Z)) return true; const k = x === X ? 'h' : 'v', lx = Math.max(x, X), lz = Math.max(z, Z); return !!doorAt[k + ',' + lx + ',' + lz] || isOpen(k, lx, lz); };
+  const pass = (x, z, X, Z) => { if (at(X, Z) === '.' || barCells.has(X + Z * W)) return false; if (at(x, z) === at(X, Z)) return true; const k = x === X ? 'h' : 'v', lx = Math.max(x, X), lz = Math.max(z, Z); const key = k + ',' + lx + ',' + lz; return !!doorAt[key] && !shutNow.has(key) || isOpen(k, lx, lz); };
   function path(ax, az, bx, bz) {
     const s = Math.floor(ax) + Math.floor(az) * W, t = Math.max(0, Math.min(W - 1, Math.floor(bx))) + Math.max(0, Math.min(D - 1, Math.floor(bz))) * W; if (s === t) return [new V3(bx, 0, bz)];
     const dist = new Float32Array(W * D).fill(1e9), prev = new Int32Array(W * D).fill(-1), q = [s]; dist[s] = 0;
@@ -317,5 +341,5 @@ function buildWorld(scene) {
   function bitPath(c, k) { c.beginPath(); BIT[k].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
   function bitMesh(k) { const x0 = [0, 188, 386][k], cw = [226, 228, 214][k], t = TEX.canvasTex(cw, 420, c => { c.translate(-x0, 0); bitPath(c, k); c.save(); c.clip(); c.drawImage(photoArt(), 0, 0); c.restore(); c.strokeStyle = '#fbf6e8'; c.lineWidth = 5; c.stroke(); }), g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(cw / 420 * .56, .56), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .7, color: 0x9a9a9a, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .28 })), h = new THREE.Sprite(new THREE.SpriteMaterial({ map: whiteHalo, color: 0xffe9b8, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false, opacity: .3 })); m.rotation.z = (k - 1) * .09; h.scale.set(1.3, 1.4, 1); h.position.z = .05; h.onBeforeRender = () => { h.material.opacity = .22 + Math.sin(performance.now() / 500 + k) * .1; }; g.add(m, h); return g; }
   function mapMesh() { const g = new THREE.Group(), t = TEX.canvasTex(256, 192, (c, w, h) => { c.fillStyle = '#d9d0b2'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2f5a86'; c.lineWidth = 4; c.strokeRect(22, 22, w - 44, h - 44); [70, 118, 166].forEach(x => { c.strokeRect(x - 48, 22, 48, 44); c.strokeRect(x - 20, 104, 48, 66); }); c.strokeStyle = 'rgba(80,60,30,.35)'; c.lineWidth = 2; [w / 3, w * 2 / 3].forEach(x => { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }); }), m = new THREE.MeshStandardMaterial({ map: t, roughness: .9, side: 2, emissive: 0x2a2618 }); for (let i = -1; i < 2; i++) { const q = new THREE.PlaneGeometry(.1, .2), u = q.attributes.uv; for (let k = 0; k < 4; k++) u.setX(k, (u.getX(k) + i + 1) / 3); const e = new THREE.Mesh(q, m); e.position.set(i * .098, .012, 0); e.rotation.set(-Math.PI / 2, i ? (i % 2) * .16 : 0, 0); g.add(e); } return g; }
-  return { barG, lockG, W, D, H, windows, grid, bars, mapMesh, diaryMesh, dollMesh, cot, wallSpots, switchMesh, numMesh, camMesh, photoArt, bitPath, bitMesh, rooms, at, solids, doors, acts, hides, spots, fixtures, nightMat, locks, chairG, path, los, collide, blocked, keyMesh, battMesh, sealMesh, bellMesh, charm, bear, setFloor, setWake, mirrors, doorDefs, mats };
+  return { LAY, holes, barG, lockG, W, D, H, windows, grid, bars, mapMesh, diaryMesh, dollMesh, cot, wallSpots, switchMesh, numMesh, camMesh, photoArt, bitPath, bitMesh, rooms, at, solids, doors, acts, hides, spots, fixtures, nightMat, locks, chairG, path, los, collide, blocked, keyMesh, battMesh, sealMesh, bellMesh, charm, bear, setFloor, setWake, mirrors, doorDefs, mats };
 }

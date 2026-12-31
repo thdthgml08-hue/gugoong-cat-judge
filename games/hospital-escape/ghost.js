@@ -161,7 +161,7 @@ function buildGhost(scene, world) {
       else if (g.lost > (hard ? 6 : 2.5)) { g.state = 'search'; g.search = 9; g.alert = 0; g.path = []; g.tgt.set(...(g.last || [p.x, p.z]), 0); g.tgt.set(g.last ? g.last[0] : p.x, 0, g.last ? g.last[1] : p.z); }
       else { g.repath -= dt; if (g.repath < 0) { g.repath = .3; g.path = world.path(g.pos.x, g.pos.z, p.hidden ? p.outX : p.x, p.hidden ? p.outZ : p.z); } if (see && d < 2.6) g.path = [new V3(p.x, 0, p.z)]; } }
     // 문 열고 다니기
-    for (const o of world.doors) if (o.want === 0 && Math.hypot(o.pos.x - g.pos.x, o.pos.z - g.pos.z) < .85 && g.path.length && world.doors) { const a = g.path[Math.min(1, g.path.length - 1)], cross = o.k === 'h' ? (g.pos.z - o.z) * (a.z - o.z) : (g.pos.x - o.x) * (a.x - o.x); if (cross < .05) { hooks.door(o, g.state === 'chase'); g.hold = g.state === 'chase' ? .55 : .9; } }
+    for (const o of world.doors) if (o.want === 0 && !o.shut && Math.hypot(o.pos.x - g.pos.x, o.pos.z - g.pos.z) < .85 && g.path.length && world.doors) { const a = g.path[Math.min(1, g.path.length - 1)], cross = o.k === 'h' ? (g.pos.z - o.z) * (a.z - o.z) : (g.pos.x - o.x) * (a.x - o.x); if (cross < .05) { hooks.door(o, g.state === 'chase'); g.hold = g.state === 'chase' ? .55 : .9; } }
     if (g.hold > 0) { g.hold -= dt; sp = 0; }
     if (g.kind === 3 && g.inMir) sp *= .25; // 거울에 비치는 동안은 느려진다
     g.speed += (sp - g.speed) * Math.min(1, dt * 5); let left = g.speed * dt; const move = g.speed * dt;
