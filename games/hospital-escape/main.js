@@ -237,7 +237,15 @@
     if (!lungeCry && lungeV.currentTime > lungeK[1]) { lungeCry = 1; SND.scream(.8); buzz([200, 60, 500]); }
     if (lungeV.ended || lunge > 4.2) { lungeEnd(); dead = 1.5; }
   }
-  function caught() { if (mode !== 'play') return; moodOff(); if (ghosts.some(g => g.kind === 5 && g.state === 'chase')) { if (P.hide) leave(); return win(); } if (P.hide) { P.x = P.hide.out.x; P.z = P.hide.out.z; P.yaw = P.hide.yaw; } cam.position.set(P.x, Math.max(1.3, P.hide ? 0 : P.eye), P.z); mode = 'dead'; ghosts.forEach(g => { if (g !== ghost) { g.state = 'off'; g.root.visible = false; } }); dead = 0; if (!lungeStart()) SND.scream(set.soft ? .3 : 1); SND.tense(0); $('slats').hidden = true; P.hide = null; $('touch').classList.remove('hiding'); $('touch').hidden = true; $('mapBox').hidden = true; glitch = set.soft ? 0 : 1; $('prompt').textContent = ''; buzz(set.soft ? 80 : [200, 60, 500]); woke = null; if (!hard && lives > 1) { const s = JSON.parse(snap()); s.lives--; s.p = [...FL[stage].start, Math.max(.5, P.batt)]; woke = s; } store.set('save', woke ? JSON.stringify(woke) : ''); }
+  // 잡힐 때 귀신이 벽 속에 서지 않게: 귀신이 있던 쪽에서 가장 가까운, 앞이 트인 방향으로 돌아본다
+  function faceFree() {
+    const base = Math.hypot(ghost.pos.x - P.x, ghost.pos.z - P.z) > .1 ? Math.atan2(-(ghost.pos.x - P.x), -(ghost.pos.z - P.z)) : P.yaw; let best = base, bs = 1e9;
+    for (let i = 0; i < 32; i++) { const o = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 16, y = base + o, dx = -Math.sin(y), dz = -Math.cos(y); let bad = 0;
+      for (const d of [.45, .8, 1.15]) for (const w of [-.42, 0, .42]) { const x = P.x + dx * d - dz * w, z = P.z + dz * d + dx * w; if (!W.los(P.x, P.z, x, z)) bad++; if (W.solids.some(q => q.h > 1 && x > q.x0 - .04 && x < q.x1 + .04 && z > q.z0 - .04 && z < q.z1 + .04)) bad++; }
+      for (const q of W.doors) if (q.open > .1 && Math.hypot(q.pos.x - P.x - dx * .7, q.pos.z - P.z - dz * .7) < .95) bad += .7;
+      const sc = bad * 2 + Math.abs(o); if (sc < bs) { bs = sc; best = y; } }
+    P.yaw = best; }
+  function caught() { if (mode !== 'play') return; moodOff(); if (ghosts.some(g => g.kind === 5 && g.state === 'chase')) { if (P.hide) leave(); return win(); } if (P.hide) { P.x = P.hide.out.x; P.z = P.hide.out.z; P.yaw = P.hide.yaw; } faceFree(); cam.position.set(P.x, Math.max(1.3, P.hide ? 0 : P.eye), P.z); mode = 'dead'; ghosts.forEach(g => { if (g !== ghost) { g.state = 'off'; g.root.visible = false; } }); dead = 0; if (!lungeStart()) SND.scream(set.soft ? .3 : 1); SND.tense(0); $('slats').hidden = true; P.hide = null; $('touch').classList.remove('hiding'); $('touch').hidden = true; $('mapBox').hidden = true; glitch = set.soft ? 0 : 1; $('prompt').textContent = ''; buzz(set.soft ? 80 : [200, 60, 500]); woke = null; if (!hard && lives > 1) { const s = JSON.parse(snap()); s.lives--; s.p = [...FL[stage].start, Math.max(.5, P.batt)]; woke = s; } store.set('save', woke ? JSON.stringify(woke) : ''); }
   function win() { mode = 'won'; wonT = 0; SND.tense(0); SND.door({ x: 17, z: 26 }, false); if (JOIN && stage < 4) return say(`${FL[stage].short} 탈출! 계단을 내려간다.`, 4);
     store.set('save', ''); store.set('wins', 1 + +(store.get('wins') || 0)); const t = Math.round(clock), k = 'ch' + stage + (hard ? 1 : 0), o = +store.get(k); if (!o || t < o) store.set(k, t); }
 
