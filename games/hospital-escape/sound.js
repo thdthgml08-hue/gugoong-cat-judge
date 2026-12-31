@@ -1,12 +1,12 @@
 // 소리도 전부 코드로 만든다 (녹음 파일 없음)
 const SND = (() => {
-  let vol = 1, ac, out, rev, nb, drone, heartT = 0, tenseG, rainG; const S = {};
+  let vol = 1, ac, out, rev, nb, drone, drones = [], heartT = 0, tenseG, rainG; const S = {};
   const noise = () => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; s.loopStart = 0; return s; };
   const env = (g, t, a, v, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
   S.start = () => { if (ac) { ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); nb = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 8; out = ac.createGain(); out.gain.value = .85 * vol; out.connect(comp); comp.connect(ac.destination);
     const ir = ac.createBuffer(2, ac.sampleRate * 2.4, ac.sampleRate); for (let c = 0; c < 2; c++) { const b = ir.getChannelData(c); let l = 0; for (let i = 0; i < b.length; i++) { const t = i / b.length; l += ((Math.random() * 2 - 1) - l) * (.7 - t * .6); b[i] = l * Math.pow(1 - t, 3.2); } } rev = ac.createConvolver(); rev.buffer = ir; const rg = ac.createGain(); rg.gain.value = .8; rev.connect(rg); rg.connect(out);
-    drone = ac.createGain(); drone.gain.value = .13; drone.connect(out); [36, 36.7, 54.3].forEach(f => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const l = ac.createBiquadFilter(); l.frequency.value = 120; o.connect(l); l.connect(drone); o.start(); });
+    drone = ac.createGain(); drone.gain.value = .13; drone.connect(out); [36, 36.7, 54.3].forEach(f => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const l = ac.createBiquadFilter(); l.frequency.value = 120; o.connect(l); l.connect(drone); o.start(); drones.push(o); });
     const r = noise(), rf = ac.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 700; rf.Q.value = .3; rainG = ac.createGain(); rainG.gain.value = .02; r.connect(rf); rf.connect(rainG); rainG.connect(out); r.start();
     tenseG = ac.createGain(); tenseG.gain.value = 0; tenseG.connect(rev); tenseG.connect(out); [466, 494, 523, 740, 784].forEach((f, i) => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const L = ac.createOscillator(), lg = ac.createGain(); L.frequency.value = 5 + i * 1.3; lg.gain.value = 9; L.connect(lg); lg.connect(o.frequency); L.start(); const g = ac.createGain(); g.gain.value = .05; o.connect(g); g.connect(tenseG); o.start(); }); };
   // 마지막 인사 영상의 소리. 영상은 소리 없이 틀고 이걸 따로 튼다 (아이폰은 소리 있는 영상을 저절로 못 튼다)
@@ -14,7 +14,7 @@ const SND = (() => {
   S.lunge = k => { if (!ac || !lunB[k]) return; const n = ac.createBufferSource(), g = ac.createGain(); n.buffer = lunB[k]; g.gain.value = k === 'shard' ? .6 : .9; n.connect(g); g.connect(out); n.start(); };
   let byeB = null, byeN = null; S.loadBye = () => { if (!ac || byeB) return; fetch(new URL('./bye.mp3', location.href)).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b, d => { byeB = d; }, () => {})).catch(() => {}); };
   S.bye = at => { if (!ac || !byeB || byeN || at >= byeB.duration) return false; const n = byeN = ac.createBufferSource(), g = ac.createGain(); n.buffer = byeB; g.gain.value = .75; n.connect(g); g.connect(out); n.onended = () => { if (byeN === n) byeN = null; }; n.start(0, at); rainG.gain.setTargetAtTime(.004, ac.currentTime, .4); drone.gain.setTargetAtTime(.01, ac.currentTime, .4); return true; };
-  S.byeOff = () => { if (byeN) { try { byeN.stop(); } catch (e) {} byeN = null; } if (ac) { rainG.gain.setTargetAtTime(.02, ac.currentTime, .6); drone.gain.setTargetAtTime(.13, ac.currentTime, .6); } };
+  S.byeOff = () => { if (byeN) { try { byeN.stop(); } catch (e) {} byeN = null; } if (ac) { rainG.gain.setTargetAtTime(rainV, ac.currentTime, .6); drone.gain.setTargetAtTime(.13, ac.currentTime, .6); } };
   S.stop = () => ac && ac.suspend();
   S.wake = () => ac && ac.resume();
   S.state = () => ac ? ac.state : 'none';
@@ -27,7 +27,7 @@ const SND = (() => {
   const w = f => (...a) => { if (ac && ac.state === 'running') f(...a); };
   S.step = w(v => { hit(out, 130 + Math.random() * 60, 1.2, v * 1.5, .09); hit(out, 1700 + Math.random() * 900, .8, v * .14, .05); hit(rev, 300, 1, v * .5, .08); });
   S.mirror = w(() => { tone(out, 'sine', 1480, 1460, .1, .01, .8); tone(out, 'sine', 2230, 2200, .05, .01, .6); });
-  S.giggle = w(p => { const d = loud(p, 3.2), b = 620 + Math.random() * 90; for (let i = 0; i < 5; i++) tone(d, 'triangle', b * (1.25 - i * .06), b * (.95 - i * .05), .34, .012, .085, i * .135); });
+  S.giggle = w(p => { const d = loud(p, 6), b = 620 + Math.random() * 90; for (let i = 0; i < 5; i++) tone(d, 'triangle', b * (1.25 - i * .06), b * (.95 - i * .05), .34, .012, .085, i * .135); });
   S.kidStep = w(p => { const d = loud(p, 3.5); hit(d, 420, 1.6, .7, .07); hit(d, 2300, 2, .2, .04); });
   S.shriek = w((p, k = 1) => { const d = at(p); [1320, 1395, 1760, 2210].forEach((f, i) => { tone(d, 'sawtooth', f * .7, f * 1.25, .34 * k, .05, 1.5, i * .02); }); hit(d, 3600, 1.2, 1.2 * k, 1.4); tone(out, 'sine', 3100, 2900, .05 * k, .2, 4); });
   S.crawl = w(p => { const d = loud(p, 9); hit(d, 3100, 3, .5, .05); hit(d, 1500, 4, .55, .07); });
@@ -47,7 +47,32 @@ const SND = (() => {
   S.scream = w((k = 1) => { const t = ac.currentTime, sh = ac.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 5); sh.curve = c; const g = ac.createGain(); env(g, t, k < 1 ? .25 : .015, .55 * k, 1.7); sh.connect(g); g.connect(out); g.connect(rev); [710, 762, 1130, 1490].forEach((f, i) => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .6, t); o.frequency.exponentialRampToValueAtTime(f * 1.35, t + .14); o.frequency.exponentialRampToValueAtTime(f * .55, t + 1.6); const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 31 + i * 7; lg.gain.value = f * .1; l.connect(lg); lg.connect(o.frequency); const q = ac.createGain(); q.gain.value = .22; o.connect(q); q.connect(sh); o.start(); l.start(); o.stop(t + 1.8); l.stop(t + 1.8); }); hit(out, 2300, .5, .8, 1.2); hit(out, 70, .7, 2.5, .8); });
   S.heart = w(v => { [0, .17].forEach(d => tone(out, 'sine', 62, 38, v, .01, .15, d)); });
   S.breath = w(v => { hit(out, 900, .8, v, .5); hit(out, 600, .8, v * .7, .6, 'bandpass', .75); });
-  S.phone = w(p => { const d = at(p); for (let r = 0; r < 4; r++) for (let i = 0; i < 18; i++) tone(d, 'square', i % 2 ? 1050 : 880, i % 2 ? 1050 : 880, .3, .003, .04, r * 2.2 + i * .05); });
+  // ---- 챕터마다 다른 소리 ----
+  // 바탕: 빗소리 크기와 낮은 울림. 1층은 형광등 웅웅, 사진 속은 낡은 레코드 잡음
+  let rainV = .02, humG = null, dustG = null; S.room = n => { rainV = [.02, .017, .024, .002, .004][n]; if (!ac) return; const t = ac.currentTime; rainG.gain.setTargetAtTime(rainV, t, .8); drones.forEach(o => o.detune.setTargetAtTime([0, 300, -150, -700, 150][n], t, .8));
+    if (!humG) { humG = ac.createGain(); humG.gain.value = 0; humG.connect(out); [120, 240.6, 361].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f; g.gain.value = [.5, .35, .25][i]; o.connect(g); g.connect(humG); o.start(); });
+      const L = ac.sampleRate * 4, bu = ac.createBuffer(1, L, ac.sampleRate), d = bu.getChannelData(0); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * .035; for (let k = 0; k < 90; k++) { const p = Math.random() * (L - 200) | 0, v = .15 + Math.random() * .75; for (let i = 0; i < 60; i++) d[p + i] += (Math.random() * 2 - 1) * v * Math.exp(-i / 9); }
+      const s = ac.createBufferSource(), h = ac.createBiquadFilter(); s.buffer = bu; s.loop = true; h.type = 'highpass'; h.frequency.value = 900; dustG = ac.createGain(); dustG.gain.value = 0; s.connect(h); h.connect(dustG); dustG.connect(out); s.start(); }
+    humG.gain.setTargetAtTime(n === 2 ? .012 : 0, t, .8); dustG.gain.setTargetAtTime(n === 4 ? .16 : 0, t, .8); };
+  // 3층: 간호사실 전화. 받으면 끊긴다
+  let ringG = null; S.phone = w(p => { const g = ringG = ac.createGain(); g.gain.value = 9; g.connect(at(p)); for (let r = 0; r < 4; r++) for (let i = 0; i < 20; i++) { const f = i % 2 ? 1390 : 1120; tone(g, 'square', f, f, .3, .003, .045, r * 2.4 + i * .05); tone(g, 'sine', f * 2.4, f * 2.4, .22, .003, .05, r * 2.4 + i * .05); } });
+  S.phoneOff = () => { if (ringG) { ringG.gain.setTargetAtTime(0, ac.currentTime, .01); ringG = null; } };
+  S.call = w(() => { hit(out, 1500, 3, .5, .05); hit(out, 2400, .7, .28, 3.6); for (let i = 0; i < 14; i++) hit(out, 1300 + Math.random() * 2600, 5, .5, .05, 'bandpass', .2 + Math.random() * 3); const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 1.6; g.gain.value = 1.4; f.connect(g); g.connect(out); vox(f, [[0, 250], [.5, 285], [1, 215]], [[0, 520], [.5, 800], [1, 480]], .5, 1, .8, 5.5, 9); vox(f, [[0, 240], [.35, 300], [.9, 270], [1.5, 190]], [[0, 460], [.4, 900], [1, 700], [1.5, 420]], .5, 1.5, 2.1, 5.8, 12); for (let i = 0; i < 4; i++) tone(out, 'sine', 440, 440, .09, .01, .32, 4.1 + i * .7); });
+  // 2층: 오르골 한 음. off 가 클수록 음이 처진다 / 공이 튀는 소리
+  S.box = w((p, n, off) => { const d = loud(p, 2.2), f = 523.25 * Math.pow(2, (n - off) / 12); tone(d, 'sine', f, f * .999, .5, .003, 1.1); tone(d, 'sine', f * 3.01, f * 3, .16, .002, .4); tone(d, 'triangle', f * 6.2, f * 6.2, .05, .001, .09); });
+  S.ball = w(p => { const d = loud(p, 3); let t = 0; for (let i = 0; i < 9; i++) { const k = Math.pow(.82, i); tone(d, 'sine', 330, 190, .8 * k, .003, .09, t); hit(d, 700, 1.5, 1 * k, .05, 'bandpass', t); t += .62 * Math.pow(.8, i); } });
+  // 1층: 안내 방송 / 멀어지는 구급차
+  S.notice = w(p => { const d = loud(p, 2.4), f = ac.createBiquadFilter(), g = ac.createGain(); [659, 523, 587, 392].forEach((q, i) => { tone(d, 'sine', q, q * .985, .4, .01, 1, i * .42); }); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 2.2; g.gain.value = 2; f.connect(g); g.connect(d); hit(d, 2600, .6, .3, 5.4, 'bandpass', 1.9); let t = 2.2; for (let i = 0; i < 13; i++) { const l = .14 + Math.random() * .2, b = 205 + Math.random() * 60; if (i !== 5 && i !== 9) vox(f, [[0, b], [l, b * (.82 + Math.random() * .3)]], [[0, 400 + Math.random() * 500], [l, 500 + Math.random() * 700]], .8, l, t, 6, 5); else hit(d, 3000, 1, 1.2, .25, 'bandpass', t); t += l + .05 + (i % 4 === 3 ? .25 : 0); } });
+  S.siren = w(() => { const t = ac.currentTime, o = ac.createOscillator(), l = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'triangle'; for (let i = 0; i < 12; i++) o.frequency.setValueAtTime((i % 2 ? 720 : 930) * (1 - i * .008), t + i * .62); l.type = 'lowpass'; l.frequency.value = 1500; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.035, t + 2.4); g.gain.linearRampToValueAtTime(.0001, t + 7.4); o.connect(l); l.connect(g); g.connect(rev); g.connect(out); o.start(t); o.stop(t + 7.5); });
+  // 지하: 물방울 / 보관함 서랍이 밀리는 소리
+  S.drip = w(p => { const d = loud(p, 4.5), f = 950 + Math.random() * 500; tone(d, 'sine', f, f * 1.9, .55, .002, .05); tone(d, 'sine', f * .6, f * 1.1, .3, .002, .09, .05); });
+  S.drawer = w(p => { const d = loud(p, 2.6); for (let i = 0; i < 16; i++) hit(d, 500 + i * 30 + Math.random() * 200, 5, .55, .07, 'bandpass', i * .075); hit(d, 110, .8, 4, .4, 'bandpass', 1.35); hit(d, 1300, 3, 1.1, .25, 'bandpass', 1.35); });
+  // 사진 속: 누가 나를 찍는 소리 / 늘어진 축음기 / 괘종시계
+  S.snapFar = w(p => { const d = loud(p, 13); hit(d, 3400, 2.5, 1.1, .03); hit(d, 1500, 2, .9, .05, 'bandpass', .07); for (let i = 0; i < 12; i++) hit(d, 2100 + i * 40, 6, .3, .03, 'bandpass', .35 + i * .055); });
+  S.gram = w(p => { const d = loud(p, 4.2), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1000; f.Q.value = 1.1; f.connect(d); let t = 0; [0, 3, 7, 8, 7, 3, 2, -1, 0].forEach((n, i) => { const h = 262 * Math.pow(2, (n - i * .12) / 12), l = i % 3 === 2 ? 1 : .55; tone(f, 'sawtooth', h, h * .985, .34, .04, l, t); tone(f, 'triangle', h * 1.5, h * 1.47, .22, .05, l, t); t += l * .95; }); hit(d, 2500, .6, .2, t, 'bandpass'); });
+  S.clock = w(p => { const d = loud(p, 2.4); for (let i = 0; i < 3; i++) { [196, 311, 466, 590].forEach((f, k) => tone(d, 'sine', f, f * .995, .42 / (k + 1), .004, 2.4 - k * .4, i * 1.6)); hit(d, 900, 2, .5, .05, 'bandpass', i * 1.6); } });
+  // 나 말고 하나 더 있는 발소리
+  S.echo = w(p => { const d = loud(p, 19); hit(d, 190 + Math.random() * 50, 1.3, 1.2, .1); hit(d, 1500, .8, .3, .06); });
   // 저승사자가 나타날 때: 땅이 울리는 낮은 굉음과 쇠가 우는 듯한 긴 울림
   S.boom = w((k = 1) => { hit(out, 70, .4, 1.9 * k, 3.6 * k, 'lowpass'); hit(rev, 150, .6, 1.1 * k, 2.4 * k, 'lowpass', .05); tone(out, 'sine', 64, 27, .8 * k, .02, 3.4 * k); [87, 92.5, 131, 138].forEach((f, i) => { tone(rev, 'sawtooth', f, f * .72, .16 * k, .5 + i * .12, 3.2 * k); tone(out, 'triangle', f * 2, f * 1.42, .12 * k, .3 + i * .1, 2.8 * k); }); });
   S.thunder = w(() => { hit(out, 80, .4, 1.4, 3.2, 'lowpass'); hit(out, 160, .5, .5, 1.6, 'lowpass', .35); });
