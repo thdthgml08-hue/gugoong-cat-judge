@@ -224,16 +224,16 @@
     if (keys === 2) { black = 7; W.doors.forEach(d => { if (d.want && Math.hypot(d.pos.x - P.x, d.pos.z - P.z) > 1.2) d.want = 0; }); SND.door({ x: P.x + 4, z: P.z + 3 }, true); hearAll(P.x, P.z, 40); }
     if (keys === 3) { SND.sting(); glitch = 1; hearAll(P.x, P.z, 60); } save(); }
   let woke = null; // 순한맛: 잡히면 열쇠와 물건은 그대로 두고 처음 그 방에서 다시 눈뜬다 (시간 제한 없음)
-  // 거미귀신에게 잡히면 작가님 영상이 나온다. 영상을 못 틀면(절전 모드 등) 원래 얼굴 장면으로 넘어간다
-  let lunge = 0, lungeOk = 0, lungeCry = 0; const lungeV = $('lungeV');
-  function lungeLoad() { if (ghosts.some(g => g.kind === 1)) { if (lungeV.preload !== 'auto') { lungeV.preload = 'auto'; lungeV.load(); } SND.loadLunge(); } }
+  // 거미귀신·거울 귀신에게 잡히면 작가님 영상이 나온다. 영상을 못 틀면(절전 모드 등) 원래 얼굴 장면으로 넘어간다
+  let lunge = 0, lungeOk = 0, lungeCry = 0, lungeK = null, lungeV = $('lungeV'); const LUNGE = { 1: ['lunge', 1.15], 3: ['shard', 1.62] }; // 귀신: [영상, 비명 시각]
+  function lungeLoad() { for (const g of ghosts) { const k = LUNGE[g.kind]; if (!k) continue; const v = $(k[0] + 'V'); if (v.preload !== 'auto') { v.preload = 'auto'; v.load(); } SND.loadLunge(k[0]); } }
   function lungeEnd() { lunge = 0; $('lunge').hidden = true; $('hud').style.visibility = ''; lungeV.pause(); }
-  function lungeShow() { if (!lunge || lungeOk) return; lungeOk = 1; $('lunge').hidden = false; $('hud').style.visibility = 'hidden'; $('say').style.opacity = 0; SND.lunge(); }
-  function lungeStart() { if (ghost.kind !== 1 || set.soft || lungeV.readyState < 2) return false; lunge = .001; lungeOk = lungeCry = 0; lungeV.currentTime = 0; const p = lungeV.play(); if (p) p.then(lungeShow).catch(() => { if (lunge) { lungeEnd(); SND.scream(1); } }); return true; }
+  function lungeShow() { if (!lunge || lungeOk) return; lungeOk = 1; $('lunge').hidden = false; $('hud').style.visibility = 'hidden'; $('say').style.opacity = 0; SND.lunge(lungeK[0]); }
+  function lungeStart() { lungeK = LUNGE[ghost.kind]; if (!lungeK || set.soft) return false; lungeV = $(lungeK[0] + 'V'); if (lungeV.readyState < 2) return false; for (const k in LUNGE) $(LUNGE[k][0] + 'V').hidden = LUNGE[k] !== lungeK; lunge = .001; lungeOk = lungeCry = 0; lungeV.currentTime = 0; const p = lungeV.play(); if (p) p.then(lungeShow).catch(() => { if (lunge) { lungeEnd(); SND.scream(1); } }); return true; }
   function lungeStep(dt) { // 영상이 끝나면 화면이 깜깜해지는 데부터 이어 간다
     lunge += dt; if (!lungeOk && lungeV.currentTime > .02) lungeShow(); if (!lungeOk) { if (lunge > .9) { lungeEnd(); SND.scream(1); } return; }
-    if (!lungeCry && lungeV.currentTime > 1.15) { lungeCry = 1; SND.scream(.8); buzz([200, 60, 500]); }
-    if (lungeV.ended || lunge > 3.5) { lungeEnd(); dead = 1.5; }
+    if (!lungeCry && lungeV.currentTime > lungeK[1]) { lungeCry = 1; SND.scream(.8); buzz([200, 60, 500]); }
+    if (lungeV.ended || lunge > 4.2) { lungeEnd(); dead = 1.5; }
   }
   function caught() { if (mode !== 'play') return; if (ghosts.some(g => g.kind === 5 && g.state === 'chase')) { if (P.hide) leave(); return win(); } if (P.hide) { P.x = P.hide.out.x; P.z = P.hide.out.z; P.yaw = P.hide.yaw; } cam.position.set(P.x, Math.max(1.3, P.hide ? 0 : P.eye), P.z); mode = 'dead'; ghosts.forEach(g => { if (g !== ghost) { g.state = 'off'; g.root.visible = false; } }); dead = 0; if (!lungeStart()) SND.scream(set.soft ? .3 : 1); SND.tense(0); $('slats').hidden = true; P.hide = null; $('touch').classList.remove('hiding'); $('touch').hidden = true; $('mapBox').hidden = true; glitch = set.soft ? 0 : 1; $('prompt').textContent = ''; buzz(set.soft ? 80 : [200, 60, 500]); woke = null; if (!hard && lives > 1) { const s = JSON.parse(snap()); s.lives--; s.p = [...FL[stage].start, Math.max(.5, P.batt)]; woke = s; } store.set('save', woke ? JSON.stringify(woke) : ''); }
   function win() { mode = 'won'; wonT = 0; SND.tense(0); SND.door({ x: 17, z: 26 }, false); if (JOIN && stage < 4) return say(`${FL[stage].short} 탈출! 계단을 내려간다.`, 4);
