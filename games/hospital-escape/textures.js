@@ -22,7 +22,7 @@ const TEX = (() => {
   const mix = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const sm = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); };
   // f(x,y,i) -> [r,g,b,높이,거칠기]
-  function make(f, size) {
+  function make(f, size, S = 512) {
     const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
     const a = mk(), b = mk(), r = mk(), A = a.getContext('2d'), B = b.getContext('2d'), Q = r.getContext('2d');
     const ia = A.createImageData(S, S), ib = B.createImageData(S, S), ir = Q.createImageData(S, S);
@@ -39,40 +39,44 @@ const TEX = (() => {
     m.userData.size = size; return m;
   }
   const drip = new Float32Array(S); for (let i = 0; i < 34; i++) { const x = R() * S | 0, w = 1 + R() * 5, l = .15 + R() * .6; for (let d = -w; d <= w; d++) drip[(x + (d | 0) + S) % S] = Math.max(drip[(x + (d | 0) + S) % S], l * (1 - Math.abs(d) / (w + 1))); }
-  // 벽: 위는 누런 회벽, 아래는 병원 특유의 청록 페인트. 벗겨지고 물 샌 자국
-  const wall = make((x, y, i) => {
-    const h = 1 - y / S, n = N1[i], g = N2[i], f = N4[i];
-    let c = [176, 172, 156], ht = .62 + f * .1, ro = .82;
-    const low = h < .43 + (f - .5) * .004;
-    if (low) { c = [82, 116, 106]; ht += .05; ro = .5 + g * .25; }
-    if (Math.abs(h - .43) < .008) { c = [44, 62, 58]; }
-    const peel = sm(.60, .625, g * .62 + N3[i] * .38 + (low ? .02 : -.015));
-    c = c.map((v, k) => mix(v, [128, 119, 102][k] * (.75 + f * .4), peel)); ht -= peel * .3; ro = mix(ro, .95, peel);
-    const edge = sm(.585, .605, g * .62 + N3[i] * .38 + (low ? .02 : -.015)) * (1 - peel); c = c.map(v => v * (1 - edge * .25));
-    let d = 1 - sm(.35, .75, n) * .32;
-    d *= 1 - sm(.17, 0, h) * .55; d *= 1 - sm(.86, 1, h) * .4;
-    d *= 1 - sm(drip[x] * 1.1, 0, 1 - h) * (drip[x] > 0 ? .35 : 0) * (.6 + g * .8);
-    const wet = sm(.6, .72, N3[i]) * sm(.35, 1, h);
-    c = [c[0] * d * (1 - wet * .3), c[1] * d * (1 - wet * .38), c[2] * d * (1 - wet * .52)];
-    if (h < .045) { c = [38, 40, 38]; ht = .8; ro = .5; }
-    return [...c.map(v => v * (.93 + f * .14)), cl(ht), cl(ro)];
-  }, [2.8, 2.8]);
-  // 바닥: 45cm 비닐 타일, 긁힘과 물기
+  // 넓은 재질은 1024칸으로. 구름 무늬를 부드럽게 읽어 온다
+  const nz = (N, x, y) => { const ix = Math.floor(x), iy = Math.floor(y), u = x - ix, v = y - iy, a = ix & 511, b = (ix + 1) & 511, c = (iy & 511) * S, d = ((iy + 1) & 511) * S; return (N[c + a] * (1 - u) + N[c + b] * u) * (1 - v) + (N[d + a] * (1 - u) + N[d + b] * u) * v; };
+  // 벽: 위는 물때가 흘러내린 회색 콘크리트, 아래는 푸른 페인트가 크게 벗겨져 하얀 회벽이 드러난다 (가로 5.6m)
+  const wall = make((x, y) => {
+    const h = 1 - y / 1024, big = nz(N3, x / 2, y / 2), mid = nz(N2, x / 2 + 90, y / 2), fine = nz(N2, x, y), n = nz(N1, x, y), f = N4[(y & 511) * S + (x & 511)], run = nz(N2, x * 1.5, y * .035 + 40), thin = nz(N4, x * .5, y * .02);
+    const line = .425 + (f - .5) * .004, low = h < line; let c, ht = .62 + f * .1, ro = .85;
+    if (low) {
+      c = [62, 86, 106].map(v => v * (.78 + n * .45)); ht += .07; ro = .42 + fine * .3;
+      const p = mid * .5 + fine * .36 + f * .14 + sm(.16, .02, h) * .05, pe = sm(.572, .58, p), rim = sm(.555, .572, p) * (1 - pe), sh = sm(.58, .572, mid * .5 + nz(N2, x, y - 5) * .36 + f * .14 + sm(.16, .02, h) * .05) * pe;
+      const pl = 172 * (.72 + n * .42) * (.92 + f * .16); c = c.map((v, k) => mix(v * (1 + rim * .45), pl * [1, .985, .94][k], pe) * (1 - sh * .5)); ht -= pe * .32; ro = mix(ro, .96, pe);
+      const sc = sm(.7, .76, nz(N4, x * .12, y * 1.2)) * .16; c = c.map(v => v * (1 + sc));
+    } else {
+      const v = 150 * (.7 + n * .52); c = [v, v * 1.005, v * .985];
+      const p = big * .5 + fine * .38 + f * .12, pe = sm(.6, .612, p), rim = sm(.585, .6, p) * (1 - pe); c = c.map((q, k) => mix(q * (1 + rim * .18), [104, 101, 94][k] * (.7 + n * .5), pe)); ht -= pe * .25;
+      const d = sm(.5, .74, run) * (.35 + .65 * sm(.42, 1, h)) * .55 + sm(.56, .78, thin) * sm(.5, .98, h) * .4; c = c.map((q, k) => q * (1 - d * [.72, .76, .84][k])); ro -= d * .25;
+    }
+    if (Math.abs(h - line) < .007) c = c.map(v => v * .5);
+    let d = 1 - sm(.4, .72, big) * .22; d *= 1 - sm(.13, 0, h) * .6; d *= 1 - sm(.88, 1, h) * .5;
+    if (h < .045) { c = [36, 39, 43].map(v => v * (.8 + n * .4)); ht = .82; ro = .45; }
+    return [...c.map(v => v * d * (.93 + f * .14)), cl(ht), cl(ro)];
+  }, [5.6, 2.8], 1024);
+  // 바닥: 닳아서 번들거리는 회색 바닥. 이음새는 희미하고, 때와 물기가 얼룩져 있다 (3.6m)
   const tileTint = Array.from({ length: 16 }, R);
-  const floor = make((x, y, i) => {
-    const T = S / 4, tx = x % T, ty = y % T, e = Math.min(tx, ty, T - tx, T - ty), k = tileTint[(y / T | 0) * 4 + (x / T | 0)];
-    const joint = sm(2.2, .6, e), n = N1[i], g = N2[i], f = N4[i];
-    let b = mix(112, 128, k) * (.72 + n * .5) * (.9 + f * .2); b *= 1 - joint * .6;
-    const dirt = sm(.5, .72, g); b *= 1 - dirt * .45;
-    const wet = sm(.54, .62, N3[i]);
-    return [b * .98 * (1 - wet * .3), b * (1 - wet * .28), b * .91 * (1 - wet * .25), cl(.7 - joint * .5 - dirt * .06 + f * .04), cl(mix(.3 + dirt * .45 + g * .15, .08, wet))];
-  }, [1.8, 1.8]);
-  const ceil = make((x, y, i) => {
-    const T = S / 2, e = Math.min(x % T, y % T, T - x % T, T - y % T), f = N4[i], n = N3[i];
-    const bar = e < 6, hole = !bar && N4[(i * 7) % (S * S)] > .74 ? .6 : 1, st = sm(.55, .7, n), ring = sm(.53, .56, n) * (1 - sm(.56, .6, n));
-    const v = (bar ? 120 : 138 * hole) * (.8 + N1[i] * .35);
-    return [v * (1 - st * .25 - ring * .3), v * (1 - st * .4 - ring * .45), v * (1 - st * .6 - ring * .6) * .94, bar ? .9 : .4 * hole + f * .2, .95];
-  }, [1.2, 1.2]);
+  const floor = make((x, y) => {
+    const T = 256, tx = x % T, ty = y % T, e = Math.min(tx, ty, T - tx, T - ty), k = tileTint[(y / T | 0) * 4 + (x / T | 0)];
+    const joint = sm(2.4, .6, e), n = nz(N1, x / 2, y / 2), g = nz(N2, x, y), f = N4[(y & 511) * S + (x & 511)], big = nz(N3, x / 2, y / 2);
+    let b = mix(112, 122, k) * (.62 + n * .6) * (.9 + f * .2); b *= 1 - joint * .5;
+    const dirt = sm(.5, .7, g * .6 + big * .4), speck = f > .72 ? sm(.52, .6, g) : 0, wet = sm(.5, .6, big), sc = sm(.72, .78, nz(N4, x * .9, y * .07 + 9)) * .1; b *= (1 - dirt * .5) * (1 + sc) * (1 - speck * .35);
+    return [b * .97 * (1 - wet * .32), b * (1 - wet * .3), b * 1.01 * (1 - wet * .27), cl(.7 - joint * .4 - dirt * .05 + f * .05 + speck * .2), cl(mix(.3 + dirt * .4 + g * .12, .07, wet))];
+  }, [3.6, 3.6], 1024);
+  // 천장: 60cm 흡음 텍스 16장. 장마다 색이 다르고, 물이 새서 누렇게 번진 장이 있다 (2.4m)
+  const ceTint = Array.from({ length: 16 }, R);
+  const ceil = make((x, y) => {
+    const T = 256, tx = x % T, ty = y % T, e = Math.min(tx, ty, T - tx, T - ty), k = ceTint[(y / T | 0) * 4 + (x / T | 0)], f = N4[(y & 511) * S + (x & 511)], n = nz(N1, x / 2, y / 2), g = nz(N3, x / 2 + 200, y / 2);
+    const bar = e < 7, hole = !bar && nz(N4, x * .83, y * .83) > .7 ? .62 : 1, lip = !bar && e < 12 ? .72 : 1, st = sm(.5, .66, g * .7 + k * .25), ring = sm(.5, .53, g * .7 + k * .25) * (1 - sm(.53, .58, g * .7 + k * .25));
+    const v = (bar ? 132 : mix(112, 146, k) * hole * lip) * (.72 + n * .45);
+    return [v * (1 - st * .2 - ring * .2), v * (1 - st * .27 - ring * .27), v * (1 - st * .35 - ring * .34) * .98, bar ? .9 : .42 * hole + f * .2, bar ? .6 : .95];
+  }, [2.4, 2.4], 1024);
   const metalF = (r, g, b, rust, size) => { const m = make((x, y, i) => {
     const s = N4[(y * S + (x >> 4)) % (S * S)], ru = sm(rust, rust + .07, N2[i] * .7 + N1[i] * .3), v = .78 + N1[i] * .35 + s * .08;
     return [mix(r * v, 92 * (.5 + N4[i]), ru), mix(g * v, 48 * (.5 + N4[i]), ru), mix(b * v, 26 * (.5 + N4[i]), ru), cl(.5 + ru * .3 * N4[i]), mix(.34 + N2[i] * .25, .95, ru)];
@@ -80,9 +84,9 @@ const TEX = (() => {
   const steel = metalF(158, 164, 162, .60), paintM = metalF(120, 134, 128, .57), dark = metalF(46, 49, 50, .64);
   steel.metalness = .75;
   const door = make((x, y, i) => { const v = .68 + N1[i] * .5, sc = sm(.64, .68, N2[i]) * .3, k = N4[(y * S + (x >> 3)) % (S * S)] * .1;
-    return [104 * (v - sc + k), 118 * (v - sc + k), 108 * (v - sc + k), .5 + N4[i] * .1, .5 + N2[i] * .3]; }, [1.3, 2.1]);
+    return [122 * (v - sc + k), 121 * (v - sc + k), 112 * (v - sc + k), .5 + N4[i] * .1, .5 + N2[i] * .3]; }, [1.3, 2.1]);
   const wood = make((x, y, i) => { const g = N2[(((y >> 0) * S) + ((x / 14 | 0) + S)) % (S * S)], w = Math.sin((x + N1[i] * 160) * .16) * .5 + .5, v = .55 + w * .22 + N1[i] * .35 + g * .12;
-    return [112 * v, 78 * v, 50 * v, .5 + w * .15, .5 + N2[i] * .3]; }, [1, 1]);
+    return [100 * v, 73 * v, 52 * v, .5 + w * .15, .5 + N2[i] * .3]; }, [1, 1]);
   const cloth = make((x, y, i) => { const w = ((x & 3) < 2) ^ ((y & 3) < 2) ? .95 : 1.03, st = sm(.56, .7, N3[i]), v = (.72 + N1[i] * .42) * w;
     return [178 * v * (1 - st * .28), 176 * v * (1 - st * .45), 164 * v * (1 - st * .62), cl(N1[i] * .8 + (w - 1) * 2), .97]; }, [1, 1]);
   const curtain = make((x, y, i) => { const v = .7 + N1[i] * .4, st = sm(.6, .72, N3[i]); return [104 * v * (1 - st * .1), 138 * v * (1 - st * .4), 130 * v * (1 - st * .5), .5, .95]; }, [1, 1]);

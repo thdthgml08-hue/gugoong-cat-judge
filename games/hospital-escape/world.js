@@ -5,7 +5,7 @@ function buildWorld(scene) {
   const lam = (c, r = .8, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r }, o));
   mats.black = lam(0x0b0c0d, .6); mats.rubber = lam(0x17181a, .9); mats.brown = lam(0x3a1410, .35);
   mats.glass = lam(0x182022, .08, { metalness: .3 }); mats.bag = lam(0x8b1a14, .25);
-  mats.cream = lam(0xa19c86, .55); mats.skin = lam(0x8e8578, .7);
+  mats.pane = lam(0x2c383f, .25, { metalness: .2, emissive: 0x070c10 }); mats.cream = lam(0xa19c86, .55); mats.skin = lam(0x8e8578, .7);
   mats.sheet = mats.cloth.clone(); mats.sheet.side = 2; mats.drape = mats.curtain.clone(); mats.drape.side = 2;
   mats.black.userData.size = null;
 
@@ -52,8 +52,16 @@ function buildWorld(scene) {
   box('wall', 17, 2.62, 20, 6, .36, T);
   box('floor', W / 2, -.05, D / 2, W, .1, D); box('ceil', W / 2, H + .05, D / 2, W, .1, D);
   // 복도 손잡이 난간
-  const rail = (k, line, a, b, s) => { if (k === 'h') { box('wood', (a + b) / 2, .88, line + s * .13, b - a, .11, .035); for (let i = a + .2; i < b; i += 1.2) box('steel', i, .88, line + s * .1, .04, .04, .06); } else { box('wood', line + s * .13, .88, (a + b) / 2, .035, .11, b - a); } };
+  const rail = (k, line, a, b, s) => { if (k === 'h') { box('wood', (a + b) / 2, .9, line + s * .135, b - a, .17, .045); for (let i = a + .2; i < b; i += 1.2) box('steel', i, .88, line + s * .1, .04, .04, .06); } else { box('wood', line + s * .135, .9, (a + b) / 2, .045, .17, b - a); } };
   [[0, 3.9], [5.1, 7.9], [9.1, 13.9], [15.1, 19.9], [21.1, 24.9], [26.1, 30.9]].forEach(([a, b]) => rail('h', 6, a, b, 1)); rail('h', 9, 12.1, 26.9, -1); rail('h', 17, 14.1, 17.9, 1); rail('h', 17, 19.1, 26.9, 1); rail('h', 20, 4.1, 8.9, -1); rail('v', 27, 9.1, 12.9, 1); rail('v', 9, 9.1, 16.9, -1);
+  // 천장: 환풍구, 빠진 텍스와 늘어진 전선
+  [[5.1, 7.5], [16.5, 7.5], [28.5, 7.5], [11.7, 18.9], [23.1, 18.9], [7.5, 15.9], [2.7, 23.1], [14.1, 2.7], [31.5, 14.1]].forEach(([x, z]) => { box('black', x, H - .006, z, .54, .012, .54); [-1, 1].forEach(s => { box('cream', x + s * .285, H - .012, z, .05, .025, .62); box('cream', x, H - .012, z + s * .285, .52, .025, .05); }); for (let i = 0; i < 6; i++) box('steel', x, H - .012, z - .21 + i * .084, .52, .008, .045, .6); });
+  [[10.5, 8.1], [21.9, 6.9], [33.3, 8.1], [6.3, 18.3], [17.7, 18.3], [28.5, 11.1], [8.7, 3.9], [25.5, 22.5]].forEach(([x, z], i) => { box('black', x, H - .003, z, .58, .008, .58); tube('black', [[x - .2, H, z], [x - .1, H - .28 - i % 3 * .1, z + .05], [x + .08, H - .2, z + .1], [x + .2, H, z + .15]], .008); });
+  { // 벽을 따라 쌓인 부스러기: 회벽 조각, 벗겨진 페인트, 마른 잎
+    const C = [0x8a877c, 0x6f6c62, 0x2f4252, 0x3c2f20, 0x54504a].map(c => new THREE.Color(c)), n = 1100, chips = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1), new THREE.MeshStandardMaterial({ roughness: .95 }), n), cells = [];
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (at(x, z) !== '.' && at(x + dx, z + dz) !== at(x, z)) { cells.push([x, z, dx, dz]); if (at(x, z) === 'c') cells.push([x, z, dx, dz], [x, z, dx, dz]); }
+    const m4 = new M4(), q = new THREE.Quaternion(), e = new THREE.Euler(); for (let i = 0; i < n; i++) { const [x, z, dx, dz] = cells[R() * cells.length | 0], d = .5 - T / 2 - .02 - R() * R() * .5, a = R() - .5, s = .006 + R() * R() * .034; m4.compose(new V3(x + .5 + dx * d + (dx ? 0 : a), .004 + s * .15, z + .5 + dz * d + (dz ? 0 : a)), q.setFromEuler(e.set(R() * .4, R() * 7, R() * .4)), new V3(s, s * .35, s * (.6 + R()))); chips.setMatrixAt(i, m4); chips.setColorAt(i, C[R() * C.length | 0]); }
+    chips.receiveShadow = true; chips.frustumCulled = false; scene.add(chips); }
   // 화장실·수술실 타일
   const tilePanel = r => { const y = 1.05, h = 2.1, t = .02, o = T / 2 + t / 2; box('tileW', r.cx, y, r.z + o, r.w - T, h, t); box('tileW', r.x + o, y, r.cz, t, h, r.d - T); box('tileW', r.x + r.w - o, y, r.cz, t, h, r.d - T); };
   tilePanel(rooms.E); tilePanel(rooms.G); tilePanel(rooms.P);
@@ -146,7 +154,8 @@ function buildWorld(scene) {
     [-.47, .47].forEach(a => add(fr, mats.dark, a, 1.05, 0, .06, 2.1, T + .05)); add(fr, mats.dark, 0, 2.12, 0, 1, .06, T + .05);
     wallTop(cx, cz, h);
     const piv = new THREE.Group(); piv.position.set(-.44, 0, 0); fr.add(piv);
-    add(piv, mats.door, .44, .53, 0, .87, 1.02, .045); add(piv, mats.door, .44, 1.86, 0, .87, .43, .045); add(piv, mats.door, .2, 1.34, 0, .39, .62, .045); add(piv, mats.door, .76, 1.34, 0, .23, .62, .045); add(piv, mats.glass, .52, 1.34, 0, .26, .62, .012);
+    add(piv, mats.door, .44, .47, 0, .87, .9, .045); add(piv, mats.door, .44, 1.9, 0, .87, .36, .045); add(piv, mats.door, .1725, 1.32, 0, .335, .8, .045); add(piv, mats.door, .7875, 1.32, 0, .175, .8, .045); add(piv, mats.pane, .52, 1.32, 0, .37, .8, .012); // 영상처럼 길쭉한 유리창
+   
     [-1, 1].forEach(s => { add(piv, mats.steel, .8, 1, s * .06, .03, .18, .02); add(piv, mats.steel, .75, 1.02, s * .085, .13, .022, .022); add(piv, mats.steel, .44, .14, s * .025, .84, .2, .004); });
     const outward = h ? (at(x, z) === 'c' ? 1 : -1) : (at(x, z) === 'c' ? 1 : -1);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(.5, .19), new THREE.MeshStandardMaterial({ map: TEX.sign(rooms[id].name), roughness: .5 })); if (at(x, z) === 'c' || at(h ? x : x - 1, h ? z - 1 : z) === 'c') { s.position.set(0, 2.3, outward * (T / 2 + .012)); if (outward < 0) s.rotation.y = Math.PI; if (!h) { s.position.z *= 1; } fr.add(s); signs.push([s, id]); }
@@ -168,7 +177,7 @@ function buildWorld(scene) {
   es(17, 2.55, D - .16, 0); es(17, 2.3, 19.85, 0); 
 
   // ---------- 천장등 ----------
-  const lampG = new THREE.BoxGeometry(1.2, .05, .22), fixtures = [];
+  const lampG = new THREE.BoxGeometry(1.16, .03, .34), fixtures = [];
   const lamp = (x, z, mode, turn) => { const m = new THREE.Mesh(lampG, new THREE.MeshBasicMaterial({ color: 0 })); m.position.set(x, H - .03, z); if (turn) m.rotation.y = Math.PI / 2; scene.add(m); fixtures.push({ x, z, mode, m, v: 0, t: R() * 9 }); };
   [[2.5, 'off'], [8, 'flick'], [13.5, 'off'], [19, 'on'], [25, 'flick'], [31.5, 'off']].forEach(([x, m]) => lamp(x, 7.5, m)); [[3, 'flick'], [9, 'off'], [14.5, 'on'], [20, 'off'], [26, 'flick'], [33, 'on']].forEach(([x, m]) => lamp(x, 18.5, m));
   lamp(7.5, 13, 'off', 1); lamp(28.5, 13, 'on', 1); lamp(17, 23, 'flick'); lamp(3, 3, 'off'); lamp(9, 3, 'flick'); lamp(26, 3, 'on'); lamp(12.5, 11, 'flick'); lamp(26.5, 23, 'flick'); lamp(20.5, 3.5, 'flick'); lamp(3, 13, 'off');
@@ -244,7 +253,7 @@ function buildWorld(scene) {
     [['구겨진 응급 기록', '환자들이 전부 천장만 쳐다본다.\n\n묻고 싶은데 아무도 입을 열지 않는다. 소리를 내면 온다고 했다.'], ['접수실 메모', '눈은 나쁘다. 불빛은 잘 모른다.\n\n귀가 아주 밝다. 뛰지 말고 앉아서 걸을 것.'], ['보안 일지', '03시 07분, 복도 카메라에 아무도 없음.\n\n카메라를 위로 돌렸다.\n끄고 자리를 떴다.'], ['응급실 접수증', '도착: 새벽 3시 07분, 교통사고\n의식: 없음\n보호자: 복도에서 대기 중\n\n이름 칸을 읽었다.\n…내 이름이다.']],
     [['젖은 쪽지', '분명히 정문으로 나갔는데, 눈을 뜨니 여기다.\n\n주머니에 손거울이 들어 있다. 내 것이 아니다.'], ['관리실 메모', '그 여자는 눈으로 봐서는 안 보인다. 거울에는 비친다.\n\n입김이 하얗게 나오면 가까이 온 것이다. 뒤를 비춰 볼 것.'], ['당직자의 기록', '거울로 비추고 있으면 걸음이 느려진다.\n\n비춘 채로 부적을 쓰면 붙는다. 거울을 내리면 다시 온다.'], ['보관함 배정표', '7번 칸: 비어 있음\n이름표: 붙였는데 자꾸 사라짐\n\n7번 칸의 이름을 읽었다.\n…내 이름이다. 들어온 날짜는 아직 비어 있다.']],
     [['누렇게 바랜 쪽지', '여기는 색이 없다.\n누가 찍은 사진 속에 들어온 것 같다.\n\n사진실에 카메라를 두고 왔다. 꼭 챙길 것.'], ['사진사의 메모', '그 검은 것은 사진에 찍히면 굳는다. 몇 초뿐이다.\n\n찍고, 도망치고, 필름이 감기면 또 찍을 것.'], ['찢어진 앨범', '사진 한 장이 세 조각으로 찢겨 벽에 붙어 있다.\n\n손으로는 안 떨어진다. 카메라로 찍어야 모인다.'], ['마지막 쪽지', '세 조각을 다 모으면 그분이 데리러 온다.\n\n검은 갓을 쓴 분이다.\n도망쳐도 소용없다. 그래도 문까지는 가 봐.']]];
-  const tint = [['wall', 0xffffff, 0xffd2bf, 0x97a6b4, 0x8fae9f, 0xd8d2c4], ['floor', 0xffffff, 0xe8d3b4, 0x9aa3ab, 0x7f9490, 0xb5b0a4], ['ceil', 0xffffff, 0xffe9d6, 0x8f959c, 0x748079, 0xb0aca2], ['door', 0xffffff, 0xf2c96e, 0xc86a5c, 0x8fa3a0, 0xb8b2a6], ['drape', 0xffffff, 0xffb3a6, 0x9fb7c9, 0xa9b5ad, 0xd0cabc], ['paintM', 0xffffff, 0xf3cf9a, 0x8fa0b4, 0x7f9c98, 0xaaa598]].map(([k, ...c]) => [mats[k], mats[k].color.clone(), c.map(x => new THREE.Color(x))]);
+  const tint = [['wall', 0xf1f0dc, 0xffdcc6, 0xdfe5ec, 0x9fb8a8, 0xd8d2c4], ['floor', 0xf4f2e4, 0xe8d3b4, 0xc9d0d6, 0x8b9f9a, 0xb5b0a4], ['ceil', 0xffffff, 0xffe9d6, 0xcfd3d8, 0x86938b, 0xb0aca2], ['door', 0xdfeadd, 0xf2c96e, 0xf4ecd8, 0x8fa3a0, 0xb8b2a6], ['drape', 0xffffff, 0xffb3a6, 0x9fb7c9, 0xa9b5ad, 0xd0cabc], ['paintM', 0xffffff, 0xf3cf9a, 0x8fa0b4, 0x7f9c98, 0xaaa598]].map(([k, ...c]) => [mats[k], mats[k].color.clone(), c.map(x => new THREE.Color(x))]);
   const lampM = fixtures.map(f => f.mode), stairMat = new THREE.MeshBasicMaterial({ map: TEX.canvasTex(256, 592, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#06100c'); g.addColorStop(1, '#020303'); c.fillStyle = g; c.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) { c.fillStyle = `rgba(110,170,140,${.3 - i * .03})`; c.fillRect(20 + i * 9, h * .55 + i * 26, w - 40 - i * 18, 5); } c.fillStyle = '#5fae86'; c.font = '700 46px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.fillText('계단', w / 2, 150); }), fog: false }), signT = [{}, {}, {}, {}, {}];
   // 무너진 가구로 막힌 복도: 층마다 자리가 달라서 돌아가는 길이 다르다 [x0, z0, 가로, 세로]
   const bars = [[6, 13, 3, 1], [11, 17, 1, 3], [27, 15, 3, 1], [24, 6, 1, 3], [16, 6, 1, 3]], shut = new Set(); let barSolid = null;
@@ -254,7 +263,7 @@ function buildWorld(scene) {
       for (let i = 0; i < 5; i++) for (const s of [-1, 1]) B(i % 2 ? wd : pale, 1.5 + R() * 1.1, .13, .03, (R() - .5) * .7, .35 + i * .42, s * (.31 + R() * .05), 0, 0, (R() - .5) * .8);
       for (let i = 0; i < 14; i++) B([wd, pale, st][i % 3], .1 + R() * .3, .03 + R() * .08, .08 + R() * .2, (R() - .5) * 2.7, .04, (R() < .5 ? -1 : 1) * (.42 + R() * .3), 0, R() * 3, (R() - .5) * .3);
       g.position.set(x + w / 2, 0, z + d / 2); g.rotation.y = d > w ? Math.PI / 2 : 0; put(f, g); }); }
-  let floorNo = -1; function setFloor(n) { if (n === floorNo) return; floorNo = n; { const [x, z, w, d] = bars[n]; if (barSolid) solids.splice(solids.indexOf(barSolid), 1); barSolid = { x0: d > w ? x + .2 : x, x1: d > w ? x + .8 : x + w, z0: d > w ? z : z + .2, z1: d > w ? z + d : z + .8, h: 2.4, bar: true }; solids.push(barSolid); shut.forEach(k => { blocked[k / W | 0][k % W] = false; }); shut.clear(); for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const k = x + i + (z + j) * W; if (!blocked[z + j][x + i]) shut.add(k); blocked[z + j][x + i] = true; } barCells = new Set(Array.from({ length: w * d }, (_, i) => x + i % w + (z + (i / w | 0)) * W)); } deco.forEach((g, i) => g.visible = i === n); for (const id in rooms) rooms[id].name = names[n][id]; signs.forEach(([m, id]) => { m.material.map = signT[n][id] || (signT[n][id] = TEX.sign(names[n][id])); m.material.needsUpdate = true; }); noteActs.forEach((a, i) => { a.title = papers[n][i][0]; a.body = papers[n][i][1]; }); tint.forEach(([m, base, c]) => m.color.copy(base).multiply(c[n])); panes.forEach(p => p.material = n !== 2 ? stairMat : nightMat); fixtures.forEach((f, i) => f.mode = n === 0 ? lampM[i] : n === 1 ? (i % 3 ? 'flick' : 'on') : (i % 3 ? 'off' : n === 3 && i % 2 ? 'on' : 'flick')); }
+  let floorNo = -1; function setFloor(n) { if (n === floorNo) return; floorNo = n; { const [x, z, w, d] = bars[n]; if (barSolid) solids.splice(solids.indexOf(barSolid), 1); barSolid = { x0: d > w ? x + .2 : x, x1: d > w ? x + .8 : x + w, z0: d > w ? z : z + .2, z1: d > w ? z + d : z + .8, h: 2.4, bar: true }; solids.push(barSolid); shut.forEach(k => { blocked[k / W | 0][k % W] = false; }); shut.clear(); for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const k = x + i + (z + j) * W; if (!blocked[z + j][x + i]) shut.add(k); blocked[z + j][x + i] = true; } barCells = new Set(Array.from({ length: w * d }, (_, i) => x + i % w + (z + (i / w | 0)) * W)); } deco.forEach((g, i) => g.visible = i === n); for (const id in rooms) rooms[id].name = names[n][id]; signs.forEach(([m, id]) => { m.material.map = signT[n][id] || (signT[n][id] = TEX.sign(names[n][id])); m.material.needsUpdate = true; }); noteActs.forEach((a, i) => { a.title = papers[n][i][0]; a.body = papers[n][i][1]; }); tint.forEach(([m, base, c]) => m.color.copy(base).multiply(c[n])); panes.forEach(p => p.material = n !== 2 ? stairMat : nightMat); fixtures.forEach((f, i) => f.mode = n === 2 ? (i % 4 === 1 ? 'flick' : i % 7 === 4 ? 'off' : 'on') : n === 0 ? lampM[i] : n === 1 ? (i % 3 ? 'flick' : 'on') : (i % 3 ? 'off' : n === 3 && i % 2 ? 'on' : 'flick')); }
 
   // ---------- 길찾기 (귀신용) ----------
   let barCells = new Set();
