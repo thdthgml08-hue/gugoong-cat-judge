@@ -60,7 +60,7 @@
   let snapQ = null;
   function drawScene() { const live = stage === 3 && (mode === 'play' || mode === 'pause' || mode === 'note' || mode === 'won'), gs = live ? ghosts.filter(g => g.kind === 3 && g.state !== 'off') : []; if (live) drawMirrors(gs); const hid = gs.filter(g => !(g.sealed > 0) && g.root.visible); hid.forEach(g => g.root.visible = false); hand.visible = live && mirUp > .02; if (hand.visible) { const p = cam.aspect < 1; hand.position.set(p ? -.035 : -.17, -.36 + (p ? .38 : .3) * mirUp, -.42); hand.rotation.z = p ? .04 : .1; } renderer.setRenderTarget(rt); renderer.render(scene, cam); hid.forEach(g => g.root.visible = true); }
   const toggleMir = () => { if (stage !== 3 || mode !== 'play' || P.hide) return; mirOn = !mirOn; SND.mirror(); };
-  function draw() { if (mode === 'end') { if (!STORY.draw(renderer)) { renderer.setRenderTarget(null); renderer.clear(); } return; } drawScene(); const q = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(qs, qc); }; blur.uniforms.t.value = rt.texture; blur.uniforms.k.value = 1; blur.uniforms.d.value.set(1.6 / ba.width, 0); q(blur, bb); blur.uniforms.t.value = bb.texture; blur.uniforms.k.value = 0; blur.uniforms.d.value.set(0, 1.6 / ba.height); q(blur, ba); post.uniforms.old.value = stage === 4 && mode !== 'menu' && mode !== 'over' ? 1 : 0; q(post, null); if (snapQ) { const f = snapQ; snapQ = null; f(); } }
+  function draw() { if (mode === 'cine' && ct > 31) return; if (mode === 'end') { if (!STORY.draw(renderer)) { renderer.setRenderTarget(null); renderer.clear(); } return; } drawScene(); const q = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(qs, qc); }; blur.uniforms.t.value = rt.texture; blur.uniforms.k.value = 1; blur.uniforms.d.value.set(1.6 / ba.width, 0); q(blur, bb); blur.uniforms.t.value = bb.texture; blur.uniforms.k.value = 0; blur.uniforms.d.value.set(0, 1.6 / ba.height); q(blur, ba); post.uniforms.old.value = stage === 4 && mode !== 'menu' && mode !== 'over' ? 1 : 0; q(post, null); if (snapQ) { const f = snapQ; snapQ = null; f(); } }
 
   // ---------- 상태 ----------
   const store = { get: k => { try { return localStorage.getItem('simya-' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('simya-' + k, v); } catch (e) {} } };
@@ -112,7 +112,7 @@
   // ---------- 챕터마다 다른 할 일: 0 열쇠, 1 인형, 2 스위치, 3 거울 숫자 ----------
   let quest = [], dollsOn = [], numT = 0;
   const ready = () => stage === 1 ? ev.placed === 3 : stage === 3 ? !!ev.open : keys === 3;
-  function clearQuest() { quest.forEach(a => { const i = W.acts.indexOf(a); if (i >= 0) W.acts.splice(i, 1); if (a.g) scene.remove(a.g); }); dollsOn.forEach(m => scene.remove(m)); quest = []; dollsOn = []; numT = 4; $('pad').hidden = true; $('bye').hidden = true; camT = pop = reapT = 0; snapQ = null; $('shot').hidden = true; }
+  function clearQuest() { quest.forEach(a => { const i = W.acts.indexOf(a); if (i >= 0) W.acts.splice(i, 1); if (a.g) scene.remove(a.g); }); dollsOn.forEach(m => scene.remove(m)); quest = []; dollsOn = []; numT = 4; $('pad').hidden = true; if (byeOn) byeOff(); camT = pop = reapT = 0; snapQ = null; $('shot').hidden = true; }
   function pickWalls() { const s = new Set([roomOf(P.x, P.z)]); return AREA.map(g => { const c = g.filter(r => !s.has(r)).map(r => [r, W.wallSpots(r)]).filter(q => q[1].length), [r, l] = c[rnd(c.length) | 0]; s.add(r); return l[rnd(l.length) | 0]; }); }
   function seat() { dollsOn.forEach(m => scene.remove(m)); dollsOn = (ev.got || []).slice(0, ev.placed || 0).map((n, i) => { const m = W.dollMesh(n, true); m.position.set(W.cot.x - .3 + i * .3, .66, W.cot.z - .75); scene.add(m); return m; }); }
   const SEAL_Y = 1.42;
@@ -366,11 +366,20 @@
     if (mode === 'play' && raw < .5) { slow += raw; if (++frames === 50) { const a = slow / 50; if (a > .027 && pr > .6) { pr = Math.max(.6, pr * .85); resize(); } slow = frames = 0; } }
   }
   // ---------- 마지막 장면: 저승사자를 막아서는 귀신들 ----------
-  const CUE = [[.6, '방울 소리가 멈췄다.'], [3.2, '“시간이 되었다. 나와 함께 가자.”'], [7.6, '그때, 뒤에서 발소리가 들렸다.'], [10.6, '나를 쫓아오던 것들이 내 앞을 막아섰다.'], [15, '“안 된다. 이 사람은 아직이야.”'], [19, '303호 환자가 돌아보지 않고 말했다. “어서 가.”'], [23.6, '아이가 작게 중얼거렸다.'], [26.2, '“…잘됐으면 좋겠다.”'], [29.8, '“잘 지내.”'], [34.4, '']], CEND = 39;
+  const CUE = [[.6, '방울 소리가 멈췄다.'], [3.2, '“시간이 되었다. 나와 함께 가자.”'], [7.6, '그때, 뒤에서 발소리가 들렸다.'], [10.6, '나를 쫓아오던 것들이 내 앞을 막아섰다.'], [15, '“안 된다. 이 사람은 아직이야.”'], [19, '303호 환자가 돌아보지 않고 말했다. “어서 가.”'], [23.6, '아이가 작게 중얼거렸다.'], [26.2, '“…잘됐으면 좋겠다.”'], [29.8, '“잘 지내.”'], [34.2, '']], CEND = 41.5, BYE = 30.5;
   let ct = 0, ci = 0, cineGood = false, peeking = false;
-  function endStory() { const good = cineGood || dia().size === 8; $('bye').hidden = true; if (!peeking) store.set(good ? 'endA' : 'endB', 1); mode = 'end'; unlockPtr(); $('hud').classList.remove('cine'); $('hud').hidden = $('touch').hidden = true; $('mapBox').hidden = true; $('frost').style.opacity = 0; $('fade').style.opacity = 0; cast.forEach(g => g.root.visible = false); ghosts.forEach(g => { g.state = 'off'; g.root.visible = false; g.root.scale.setScalar(1); }); ghosts[0].setKind(FL[4].pair[0]); return STORY.start(W, SND, good, missing(), () => { mode = 'over'; resize(); menu(good ? '잘 잤어?' : '심야병동 탈출', good ? '곰인형 아이가 손을 흔들어 준다. 일기는 [설정과 기록]에서 다시 읽을 수 있어.' : missing(), false); }); }
+  // 마지막 인사: 그림이 떠오르고, 영상으로 움직이고, 모든 게 흐릿해진다. 영상을 못 틀면 그림만 남는다
+  function byeStep() {
+    const b = $('bye'), v = $('byeV'), o = ease((ct - 29) / 1.5), k = Math.max(0, Math.min(1, (ct - 34.8) / 4.6)), blur = k * k * 34; b.hidden = o <= 0; if (b.hidden) return;
+    b.style.opacity = o; b.style.filter = blur > .3 ? `blur(${blur.toFixed(1)}px) brightness(${(1 + k * .35).toFixed(2)})` : ''; b.style.transform = `scale(${(1 + k * .12).toFixed(3)})`;
+    if (ct >= BYE && !byeOn) { byeOn = 1; v.currentTime = 0; const p = v.play(); if (p) p.then(() => v.classList.add('on')).catch(() => {}); SND.bye(0); }
+    else if (byeOn && v.classList.contains('on') && v.paused && !v.ended) v.play().catch(() => {});
+  }
+  function byeOff() { byeOn = 0; const v = $('byeV'); v.pause(); v.classList.remove('on'); $('bye').hidden = true; $('bye').style.filter = ''; SND.byeOff(); }
+  let byeOn = 0;
+  function endStory() { const good = cineGood || dia().size === 8; byeOff(); if (!peeking) store.set(good ? 'endA' : 'endB', 1); mode = 'end'; unlockPtr(); $('hud').classList.remove('cine'); $('hud').hidden = $('touch').hidden = true; $('mapBox').hidden = true; $('frost').style.opacity = 0; $('fade').style.opacity = 0; cast.forEach(g => g.root.visible = false); ghosts.forEach(g => { g.state = 'off'; g.root.visible = false; g.root.scale.setScalar(1); }); ghosts[0].setKind(FL[4].pair[0]); return STORY.start(W, SND, good, missing(), () => { mode = 'over'; resize(); menu(good ? '잘 잤어?' : '심야병동 탈출', good ? '곰인형 아이가 손을 흔들어 준다. 일기는 [설정과 기록]에서 다시 읽을 수 있어.' : missing(), false); }); }
   function startCine() {
-    mode = 'cine'; ct = ci = 0; clearInput(); unlockPtr(); ghosts.forEach(g => { g.unseal(); g.state = 'off'; g.root.visible = false; }); if (!cast.length) for (const k of [5, 0, 2, 3, 1, 4]) { const g = buildGhost(scene, W); g.setKind(k); cast.push(g); }
+    mode = 'cine'; ct = ci = 0; byeOff(); $('byeV').preload = 'auto'; $('byeV').load(); SND.loadBye(); clearInput(); unlockPtr(); ghosts.forEach(g => { g.unseal(); g.state = 'off'; g.root.visible = false; }); if (!cast.length) for (const k of [5, 0, 2, 3, 1, 4]) { const g = buildGhost(scene, W); g.setKind(k); cast.push(g); }
     cast.forEach(g => { g.root.visible = false; g.speed = 0; g.up = 0; g.root.rotation.set(0, 0, 0); }); $('touch').hidden = true; $('mapBox').hidden = $('shot').hidden = true; $('prompt').textContent = ''; $('slats').hidden = true; $('say').style.opacity = 0; $('hud').hidden = false; $('hud').classList.add('cine'); $('blood').style.opacity = 0; $('menu').hidden = true; SND.tense(0); SND.bell(); black = 0; keys = 0;
     W.doors.forEach(d => d.want = 0); W.chairG.position.set(16.5, 0, 8.3); Object.assign(P, { x: 17, z: 20.75, yaw: Math.PI, pitch: -.02, hide: null, light: true, batt: 1, vx: 0, vz: 0, eye: 1.55, crouch: false });
   }
@@ -385,9 +394,9 @@
       sp.root.visible = true; sp.pos.set(17 - (wide ? 1.3 : .8), 0, 20.8 + 2.9 * w); sp.root.rotation.y = 0; sp.up = 1; sp.speed = mv ? 1 : 0; if (mv) sp.walk += dt; sp.pose(false, time); }
     P.pitch = -.06 - ease((ct - 22.6) / 2.6) * .13 + ease((ct - 31) / 3) * .1; cam.fov = cam.aspect < 1 ? 78 : 62; cam.updateProjectionMatrix(); P.yaw = Math.PI; cam.rotation.set(P.pitch + Math.sin(time * .7) * .004, P.yaw, 0); shake = Math.max(0, shake - dt); cam.position.set(P.x + Math.sin(time * 31) * shake * .02, 1.5 + Math.sin(time * .9) * .008, P.z);
     lights(dt); torch.intensity *= .75; hemi.intensity = .75; glitch = Math.max(0, glitch - dt); post.uniforms.glitch.value = glitch; post.uniforms.time.value = time % 100; SND.listener(cam.position, P.yaw);
-    if (sayT > 0 && (sayT -= dt) <= 0) $('say').style.opacity = 0; $('fade').style.opacity = ct < 1.4 ? 1 - ct / 1.4 : ease((ct - 36.2) / 2.4); { const o = ease((ct - 29) / 1.6), b = $('bye'); b.hidden = o <= 0; b.style.opacity = o; b.style.transform = `scale(${1.02 + Math.max(0, ct - 29) * .006})`; } if (ct >= CEND) endStory();
+    if (sayT > 0 && (sayT -= dt) <= 0) $('say').style.opacity = 0; $('fade').style.opacity = ct < 1.4 ? 1 - ct / 1.4 : ease((ct - 38.6) / 2.6); byeStep(); if (ct >= CEND) endStory();
   }
-  view.addEventListener('pointerup', () => { if (mode === 'cine' && ct > 1.5 && ci < CUE.length) ct = Math.max(ct, CUE[ci][0]); }); // 톡 누르면 다음 대사로
+  view.addEventListener('pointerup', () => { if (mode === 'cine' && ct > 1.5 && ct < 28.9 && ci < CUE.length) ct = Math.max(ct, CUE[ci][0]); }); // 톡 누르면 다음 대사로
   function step(dt) {
     if (mode === 'menu' || mode === 'over') { P.x = 10.6 + Math.sin(time * .1) * .3; P.z = 7.5; P.eye = 1.5; P.yaw = -Math.PI / 2 + Math.sin(time * .22) * .1; P.pitch = -.03; P.vx = P.vz = 0; P.batt = 1; P.light = true; clock = 9; ghost.root.visible = Math.sin(time * .9) > -.55; ghost.pos.set(15.6, 0, 7.15); ghost.yaw = -Math.PI / 2; ghost.root.rotation.y = ghost.yaw; ghost.pose(false, time); if (mode === 'over') $('fade').style.opacity = 0; }
     if (mode === 'play') { play(dt); const f = $('fade'), o = +f.style.opacity; if (o > 0 && mode === 'play') f.style.opacity = Math.max(0, o - dt * .55); }
