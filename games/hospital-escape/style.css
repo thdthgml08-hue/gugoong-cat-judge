@@ -25,7 +25,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3
 #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.5)}
 #prompt{position:absolute;left:0;right:0;top:56%;text-align:center;font-weight:600}
 #prompt kbd{font:600 14px/1 inherit;border:1px solid currentColor;border-radius:4px;padding:2px 7px;margin-right:7px}
-#say{position:absolute;left:8%;right:8%;bottom:calc(17% + var(--sb));text-align:center;font-size:18px;opacity:0;transition:opacity .4s;text-wrap:balance}
+#say{position:absolute;left:8%;right:8%;bottom:calc(17% + var(--sb));text-align:center;font-size:18px;opacity:0;transition:opacity .4s;text-wrap:balance;word-break:keep-all}
 #prog{position:absolute;left:50%;top:62%;width:200px;height:6px;margin-left:-100px;background:rgba(255,255,255,.2);visibility:hidden}
 #touch button{position:absolute;width:64px;height:64px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(8,12,12,.45);font-size:13px;font-weight:600;padding:0;touch-action:none}
 #touch button.on{background:rgba(228,232,226,.8);color:#111}

@@ -46,6 +46,8 @@ const SND = (() => {
   S.heart = w(v => { [0, .17].forEach(d => tone(out, 'sine', 62, 38, v, .01, .15, d)); });
   S.breath = w(v => { hit(out, 900, .8, v, .5); hit(out, 600, .8, v * .7, .6, 'bandpass', .75); });
   S.phone = w(p => { const d = at(p); for (let r = 0; r < 4; r++) for (let i = 0; i < 18; i++) tone(d, 'square', i % 2 ? 1050 : 880, i % 2 ? 1050 : 880, .3, .003, .04, r * 2.2 + i * .05); });
+  // 저승사자가 나타날 때: 땅이 울리는 낮은 굉음과 쇠가 우는 듯한 긴 울림
+  S.boom = w((k = 1) => { hit(out, 70, .4, 1.9 * k, 3.6 * k, 'lowpass'); hit(rev, 150, .6, 1.1 * k, 2.4 * k, 'lowpass', .05); tone(out, 'sine', 64, 27, .8 * k, .02, 3.4 * k); [87, 92.5, 131, 138].forEach((f, i) => { tone(rev, 'sawtooth', f, f * .72, .16 * k, .5 + i * .12, 3.2 * k); tone(out, 'triangle', f * 2, f * 1.42, .12 * k, .3 + i * .1, 2.8 * k); }); });
   S.thunder = w(() => { hit(out, 80, .4, 1.4, 3.2, 'lowpass'); hit(out, 160, .5, .5, 1.6, 'lowpass', .35); });
   S.whisper = w(p => { const d = loud(p, 4); for (let i = 0; i < 9; i++) hit(d, 1700 + Math.random() * 3000, 3.5, .9, .1 + Math.random() * .1, 'bandpass', i * .16 + Math.random() * .06); });
   S.wheel = w(p => { const d = at(p); for (let i = 0; i < 12; i++) tone(d, 'triangle', 900 + (i % 3) * 180, 760, .3, .03, .12, i * .21); hit(d, 200, .8, .8, 2.4); });
