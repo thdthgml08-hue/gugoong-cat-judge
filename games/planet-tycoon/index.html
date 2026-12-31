@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>행성 키우기 타이쿤</title>
+<meta name="claude:search" content="초지능 AI가 되어 외계 행성 하나를 키우는 3D 타이쿤 게임. 육각 타일로 된 행성을 돌려 보며 건물을 짓고, 자원을 벌고, 온기·공기·바다를 맞춰 외계 종족의 문명을 세운다. 어두운 우주에 떠 있는 로우폴리 행성. 문명, 테라포밍, 도시 건설, 방치형 게임과 비슷하다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+:root{--bg:#1d1128;--pan:#2b1a3a;--key:#3b264d;--ink:#fff4ea;--dim:#cdb9cf;--ac:#ff8a6b;--on:#2a0f0a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 "Gowun Dodum","Apple SD Gothic Neo",sans-serif;overflow:hidden;transition:background .8s}
+h1,h2,h3,button,b,.num{font-family:Jua,"Apple SD Gothic Neo",sans-serif;font-weight:400}
+h1{font-size:34px;line-height:1.05;margin:0}h2{font-size:21px;margin:0;line-height:1.2}h3{font-size:18px;margin:0;line-height:1.25}p{margin:0}
+button,input{font-size:16px;color:inherit;border:0;border-radius:12px;background:var(--key);min-height:44px;padding:8px 14px}
+button{cursor:pointer;touch-action:manipulation}button:hover:not(:disabled){filter:brightness(1.15)}
+button:disabled{cursor:not-allowed;opacity:.55}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.go{background:var(--ac);color:var(--on)}
+#app{height:100%;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 380px}
+#stage{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}canvas:active{cursor:grabbing}
+#top{position:absolute;inset:14px 14px auto;display:flex;flex-wrap:wrap;gap:6px 20px;pointer-events:none;align-items:center;width:fit-content;background:var(--pan);padding:9px 16px;border-radius:16px}
+.res{display:flex;align-items:center;gap:7px;line-height:1.1}.res b{font-size:20px}.res small{font-size:13px;color:var(--dim);display:block}
+.res i{width:16px;height:16px;flex:none}.E{background:#ffd45c;border-radius:50%}.M{background:#a9c4d8;clip-path:polygon(50% 0,100% 40%,75% 100%,25% 100%,0 40%)}.B{background:#8fe28a;border-radius:0 100% 0 100%}.K{background:#8fc8ff;clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)}
+#env{position:absolute;left:14px;right:14px;bottom:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;pointer-events:none;max-width:620px;background:var(--pan);padding:8px 16px 12px;border-radius:16px}
+#env div{font-size:14px}#env span{float:right}.bar{height:8px;border-radius:9px;background:#0006;overflow:hidden;display:block;clear:both}.bar i{display:block;height:100%;background:var(--ink)}#env div:last-child .bar i{background:var(--ac)}
+#toast{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:var(--ink);color:#2a1a2a;border-radius:20px;padding:7px 16px;opacity:0;transition:opacity .25s;pointer-events:none;width:max-content;max-width:90%;text-align:center}#toast.on{opacity:1}
+#panel{background:var(--pan);display:flex;flex-direction:column;overflow:hidden;transition:background .8s}
+#head{padding:14px 16px 0;display:flex;gap:6px;align-items:center}#head h2{flex:1;overflow-wrap:anywhere}#head button{padding:6px 11px}
+#quest{margin:12px 16px;padding:12px 14px;border-radius:14px;background:var(--ac);color:var(--on);display:flex;gap:10px;align-items:center}#quest p{flex:1;line-height:1.35}#quest button{background:var(--on);color:var(--ink);flex:none}
+#tabs{display:flex;gap:6px;padding:0 16px}#tabs button{flex:1;background:none}#tabs button[aria-pressed=true]{background:var(--key)}
+#body{overflow-y:auto;padding:12px 16px 20px;flex:1}
+.list{display:grid;gap:8px;margin-top:12px}
+.it{display:block;width:100%;text-align:left;padding:10px 13px;line-height:1.35}.it h3{display:flex;justify-content:space-between;gap:8px}.it p,.dim{font:14px/1.4 "Gowun Dodum",sans-serif;color:var(--dim)}
+.it.rec{box-shadow:inset 0 0 0 2px var(--ac)}.cost{display:inline-flex;gap:9px;font-size:15px;white-space:nowrap}.cost span{display:inline-flex;align-items:center;gap:4px}.cost i{width:11px;height:11px}.cost .no{color:#ff9d92}
+.why{color:#ffb7a8!important}
+#start{padding:22px 18px;overflow-y:auto;display:grid;gap:14px;align-content:start}#start .it[aria-pressed=true]{background:var(--ac);color:var(--on)}#start .it[aria-pressed=true] p{color:var(--on)}
+label{display:grid;gap:5px;font-size:15px}
+#card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(400px,calc(100% - 28px));max-height:calc(100% - 20px);overflow:auto;background:var(--pan);border-radius:20px;padding:20px;display:grid;gap:12px;box-shadow:0 12px 50px #0009}
+@media(max-width:819px){#app{grid-template:minmax(0,46fr) minmax(0,54fr)/minmax(0,1fr)}#top{gap:4px 14px;inset:8px 8px auto;padding:6px 12px}.res b{font-size:17px}#env{inset:auto 8px 8px;gap:10px;padding:5px 12px 9px}#env div{font-size:13px}#head{padding-top:10px}#quest{margin:8px 16px;padding:8px 12px}#toast{top:100px}h1{font-size:32px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="app">
+<section id="stage" aria-label="행성"><canvas id="cv" aria-label="3D 행성. 끌어서 돌리고, 타일을 눌러 고른다"></canvas>
+<div id="top" hidden></div><div id="env" hidden></div><div id="toast" role="status"></div><div id="card" role="dialog" aria-live="polite" hidden></div></section>
+<section id="panel">
+<div id="start"><h1>행성 키우기 타이쿤</h1><p>너는 막 깨어난 초지능이야. 별 하나를 골라서 문명이 사는 곳으로 키워 봐.</p>
+<div class="list" id="worlds" style="margin:0"></div>
+<label for="nm">행성 이름<input id="nm" maxlength="12" autocomplete="off"></label><button class="go" id="begin">이 별로 시작</button><button id="load" hidden>이어서 키우기</button></div>
+<div id="play" hidden style="display:contents">
+<div id="head"><h2 id="pn"></h2><button id="spd" aria-label="속도 바꾸기">1배속</button><button id="snd">소리 켬</button></div>
+<div id="quest"><p id="qt"></p><button id="hint">자리 추천</button></div>
+<div id="tabs"><button data-t="build" aria-pressed="true">짓기</button><button data-t="tech" aria-pressed="false">연구</button><button data-t="log" aria-pressed="false">기록</button></div>
+<div id="body"></div></div>
+</section></div>
+<script src="three.min.js"></script>
+<script src="data.js"></script>
+<script src="planet.js"></script>
+<script src="game.js"></script>
+</body></html>
