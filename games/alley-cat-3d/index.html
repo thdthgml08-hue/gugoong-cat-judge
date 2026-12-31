@@ -67,7 +67,7 @@ button.main{background:var(--cheese);color:#2a1606;border-color:#a65c17;font-wei
 #say{min-height:3.1em;font-size:17px}
 .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .acts button{font-size:15px;line-height:1.3}
-.row{display:flex;gap:8px}.row button{flex:1}
+.row{display:flex;gap:8px}.row button{flex:1 1 auto;font-size:14px;padding:6px 4px}
 .cover{position:absolute;inset:auto 0 0;padding:90px 18px 14px;background:linear-gradient(#2b211d00,#2b211de8 45%,#2b211d);pointer-events:none}
 .cover>*{max-width:724px;margin-inline:auto}
 .cover h1{font-size:clamp(30px,9vw,46px);line-height:1.1;margin-bottom:8px}
@@ -85,6 +85,13 @@ dialog ul{margin:6px 0;padding-left:1.2em;font-size:15px}
 .ends span{padding:4px 9px;border-radius:6px;background:#e9d4b2;color:#6d543f}
 .ends .got{background:#2b211d;color:#fff3df}
 dialog button{width:100%;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin-top:10px}
+.grid button{margin:0;padding:5px 5px 8px;min-height:0;background:#fffaf0;color:#2b211d;border:0;border-radius:4px;box-shadow:0 2px 6px #2b211d55;font-size:13px;line-height:1.3;display:flex;flex-direction:column;gap:6px}
+.grid i{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:10/9;background:#d9c3a3;color:#6d543f;font-style:normal;font-weight:700;font-size:26px;background-size:cover}
+.grid button:disabled{opacity:1;background:#ecdcc0;box-shadow:none;color:#6d543f}
+.grid .wide:disabled i{aspect-ratio:10/3}
+.grid .wide{grid-column:1/-1;font-size:16px}
+#aPic{display:block;width:100%;margin:12px 0;border:8px solid #fffaf0;border-bottom-width:22px;box-shadow:0 3px 12px #2b211d88}
 footer{font-size:13px;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
 footer a{color:inherit;padding:4px 0}
 @media(max-height:620px){#say{font-size:15px}button{min-height:44px}.panel{gap:7px;padding-top:8px}}
@@ -124,7 +131,7 @@ footer a{color:inherit;padding:4px 0}
   </div>
   <div class="panel" id="menu">
     <button class="main" id="start" type="button">골목으로 나가기</button>
-    <div class="row"><button id="g1" type="button">고양이 수첩</button><button id="snd" type="button">소리 켬</button><button id="botOn" type="button">방해꾼 켬</button></div>
+    <div class="row"><button id="g1" type="button">수첩</button><button id="alb" type="button">추억 앨범</button><button id="snd" type="button">소리 켬</button><button id="botOn" type="button">방해꾼 켬</button></div>
     <footer><span>기획·이미지 러브선 · <span id="found"></span></span><a href="../../shelter/#play">AI 쉼터로</a></footer>
   </div>
   <div class="panel" id="play" hidden>
@@ -135,6 +142,8 @@ footer a{color:inherit;padding:4px 0}
   </div>
 </div>
 <dialog id="guide" aria-labelledby="gT"><h2 id="gT">고양이 수첩</h2><div id="gBody"></div><button class="main" id="gX" type="button">수첩 닫기</button></dialog>
+<dialog id="album" aria-labelledby="aT"><div id="aList"><h2 id="aT">추억 앨범</h2><p id="aSum"></p><div id="aBody"></div><button class="main" id="aX" type="button">앨범 닫기</button></div>
+<div id="aView" hidden><h2 id="aName" tabindex="-1"></h2><img id="aPic" alt=""><p id="aText"></p><p id="aHint">사진을 꾹 누르면 저장할 수 있어요.</p><button class="main" id="aBack" type="button">앨범으로 돌아가기</button></div></dialog>
 <script src="../../kua-3d/three.min.js"></script>
 <script src="../alley-cat/art.js"></script>
 <script src="art3d.js"></script>

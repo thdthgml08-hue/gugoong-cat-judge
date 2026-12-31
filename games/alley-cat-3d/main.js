@@ -391,14 +391,56 @@ function end(k) {
   if (fresh) { found[c.id].push(k); try { localStorage.setItem(KEY[c.id], JSON.stringify(found[c.id])); } catch (e) {} }
   c.pose('end_' + k); S = null; ui('end'); $('damp').style.opacity = k === 'soaked' ? 1 : 0;
   $('cTitle').textContent = E[0]; $('cText').textContent = E[1]; $('cSub').textContent = E[2] + (fresh ? ' · 새 엔딩 발견!' : '');
-  try { snap(c.id, k, $('photo')); $('photo').setAttribute('aria-label', E[0] + ' 추억 사진'); } catch (e) { $('shot').hidden = true; }
-  $('photo').style.animation = 'none'; void $('photo').offsetWidth; $('photo').style.animation = ''; $('shot').style.paddingBottom = $('cover').offsetHeight - 30 + 'px';
-  $('start').textContent = '다시 골목 걷기'; showMenu(); $('start').focus({ preventScroll: true });
+  photo(c.id, k, E[0]);
+  $('start').textContent = homeReady() && !homeSeen ? '다 같이 집으로 가기' : '다시 골목 걷기'; showMenu(); $('start').focus({ preventScroll: true });
   if (k === 'hiss' && c.id !== 'mist') play('meow', .6); else if (['lap', 'hidden', 'butler', 'pal', 'sock', 'queen', 'maid', 'friend', 'pocket', 'follow'].includes(k)) play('purr', .7);
 }
+
+/* ---------- 집사 엔딩: 다섯 마리와 모두 단짝이 되면 우리 집으로 ---------- */
+const BEST = { cheese: ['lap', 'hidden'], tux: ['pal', 'hidden'], button: ['queen', 'hidden'], mist: ['friend', 'hidden'], kkami: ['pocket', 'hidden'] };
+const HOME = ['집사 엔딩: 우리 집', '치즈는 무릎, 단추는 방석, 달빛이는 창가, 점박이는 화분 뒤, 까미는 상자. 앉을 자리는 없지만 이제 다 같이 산다.', '다섯 마리와 모두 단짝이 되기'];
+const pals = () => IDS.filter(i => BEST[i].some(k => found[i].includes(k)));
+let homeSeen = false; try { homeSeen = localStorage.getItem('alleycat.home') === '1'; } catch (e) {}
+const homeReady = () => pals().length === IDS.length;
+function photo(id, k, name) {
+  try { snap(id, k, $('photo')); $('photo').setAttribute('aria-label', name + ' 추억 사진'); } catch (e) { $('shot').hidden = true; }
+  $('photo').style.animation = 'none'; void $('photo').offsetWidth; $('photo').style.animation = ''; $('shot').style.paddingBottom = $('cover').offsetHeight - 30 + 'px';
+}
+function goHome() {
+  homeSeen = true; try { localStorage.setItem('alleycat.home', '1'); } catch (e) {}
+  if (!who) who = cats.cheese; live = false; clearTimeout(timer); S = null; ui('end'); $('damp').style.opacity = 0;
+  $('cTitle').textContent = HOME[0]; $('cText').textContent = HOME[1]; $('cSub').textContent = HOME[2]; photo('home', 'all', HOME[0]);
+  $('start').textContent = '다시 골목 걷기'; showMenu(); $('start').focus({ preventScroll: true }); play('purr', .8);
+}
+
+/* ---------- 추억 앨범 ---------- */
+const thumbs = {}; let albumRun = 0;
+function openAlbum() {
+  const n = pals(), left = IDS.filter(i => !n.includes(i)).map(i => CATS[i].name), run = ++albumRun, card = (id, k, name, need, got, cls = '') => `<button type="button" ${cls} data-p="${id}_${k}" ${got ? '' : 'disabled'}><i>${got ? '' : '?'}</i>${got ? name : need}</button>`;
+  $('aSum').textContent = `${total()}. ${left.length ? '단짝이 될 고양이: ' + left.join(', ') + '. 모두 단짝이 되면 집으로 함께 간다.' : '다섯 마리 모두 단짝이 됐다.'}`;
+  $('aBody').innerHTML = `<div class="grid">${card('home', 'all', HOME[0], `집사 엔딩 · 단짝 ${n.length}/${IDS.length}`, homeReady(), 'class="wide"')}</div>` + IDS.map(id => `<section><h3>${CATS[id].name} ${found[id].length}/${Object.keys(CATS[id].ends).length}</h3><div class="grid">${Object.entries(CATS[id].ends).map(([k, e]) => card(id, k, e[0], k === 'hidden' ? '히든 엔딩' : e[2], found[id].includes(k))).join('')}</div></section>`).join('');
+  $('aList').hidden = false; $('aView').hidden = true; dropKeys(); $('album').showModal(); $('album').scrollTop = 0;
+  const list = [...$('aBody').querySelectorAll('button:not(:disabled)')], cv = document.createElement('canvas'), sm = document.createElement('canvas'); sm.width = 300; sm.height = 270;
+  delete thumbs.home_all;                                 // 32장을 다 모으면 집 사진이 바뀐다
+  (function next() {                                      // 한 장씩 천천히 그려 화면이 멈추지 않게 한다
+    const b = list.shift(); if (!b || run !== albumRun || !$('album').open) return; const p = b.dataset.p;
+    if (!thumbs[p]) try { const [i, k] = p.split('_'); snap(i, k, cv); sm.getContext('2d').drawImage(cv, 0, 0, 300, 270); thumbs[p] = sm.toDataURL('image/jpeg', .8); } catch (e) {}
+    if (thumbs[p]) b.firstChild.style.backgroundImage = `url(${thumbs[p]})`; setTimeout(next, 30);
+  })();
+}
+let albumAt = 0;
+$('aBody').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const [i, k] = b.dataset.p.split('_');
+  if (i === 'home' && !homeSeen) { $('album').close(); goHome(); return; }
+  const E = i === 'home' ? HOME : CATS[i].ends[k], cv = document.createElement('canvas'); snap(i, k, cv); albumAt = $('album').scrollTop; albumRun++;
+  $('aPic').src = cv.toDataURL('image/jpeg', .9); $('aPic').alt = E[0] + ' 추억 사진'; $('aName').textContent = E[0]; $('aText').textContent = E[1]; $('aList').hidden = true; $('aView').hidden = false; $('album').scrollTop = 0; $('aName').focus({ preventScroll: true });
+};
+$('aBack').onclick = () => { $('album').close(); const y = albumAt; openAlbum(); $('album').scrollTop = y; };
+$('alb').onclick = openAlbum; $('aX').onclick = () => $('album').close();
 $('acts').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) act(b.dataset.a); };
 $('start').onclick = () => {
   wake();
+  if (mode === 'end' && homeReady() && !homeSeen) return goHome();
   if (mode === 'end') { const id = who.id; place(id); me.yaw += Math.PI; me.pitch = 0; const o = nextOf(id); goWalk(CATS[o].seek[3], o); }
   else goWalk('오늘도 고양이를 찾는다… 발자국을 따라가 보자.');
 };
@@ -416,7 +458,7 @@ $('snd').onclick = () => { sound = !sound; wake(); if (!sound) hush(); try { loc
 /* ---------- 조작 ---------- */
 const keys = {}, touch = { move: null, look: null, mx: 0, my: 0 };
 function dropKeys() { for (const k in keys) keys[k] = false; touch.move = touch.look = null; touch.mx = touch.my = 0; $('stick').hidden = true; }
-addEventListener('keydown', e => { if (mode === 'walk' && !$('guide').open) { keys[e.code] = true; if (e.code === 'KeyF' && !e.repeat) pass(); if (e.code === 'KeyG' && !e.repeat) BOT.hush(); if (/Arrow|Space/.test(e.code) && e.target.tagName !== 'BUTTON') e.preventDefault(); } });
+addEventListener('keydown', e => { if (mode === 'walk' && !$('guide').open && !$('album').open) { keys[e.code] = true; if (e.code === 'KeyF' && !e.repeat) pass(); if (e.code === 'KeyG' && !e.repeat) BOT.hush(); if (/Arrow|Space/.test(e.code) && e.target.tagName !== 'BUTTON') e.preventDefault(); } });
 addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', dropKeys);
 $('run').onclick = () => { runOn = !runOn; $('run').setAttribute('aria-pressed', runOn); };
 const pad = $('cv');
@@ -479,7 +521,7 @@ let before = 0;
 const eul = new THREE.Euler(0, 0, 0, 'YXZ'), look = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
 function frame(ms) {
   requestAnimationFrame(frame);
-  now = ms / 1000; const dt = Math.min(.1, now - before); before = now; const open = $('guide').open;
+  now = ms / 1000; const dt = Math.min(.1, now - before); before = now; const open = $('guide').open || $('album').open;
   if (mode === 'walk' && !open && !passing && !BOT.talking) { walk(dt); if (mode === 'walk') BOT.step(dt); } BOT.draw();
   if (live && !open) { left -= dt; $('time').style.transform = `scaleX(${Math.max(0, left / limit())})`; if (left <= 0) act(CATS[who.id].idle, true); }
   const close = who && (mode === 'meet' || mode === 'end');
