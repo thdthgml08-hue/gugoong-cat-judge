@@ -551,14 +551,16 @@ function glassChart(sg, L) {
     const inL = half - rw, inR = far - inL;   // 가운데 쪽 자리
     let kind = on[0] > 2 || b === last ? 'taps' : on.length <= 6 ? CALM[calm++ % 4] : BUSY[busy++ % 8];
     if (kind === 'mirror') {          // 양쪽 리본이 모였다가 벌어진다
-      ribbon(0, 6, [0, inL], GLASS.slide2); ribbon(0, 6, [far, inR], GLASS.slide);
-      ribbon(8, 14, [inL, 0], GLASS.slide); ribbon(8, 14, [inR, far], GLASS.slide2);
+      ribbon(on[0], 6, [0, inL], GLASS.slide2); ribbon(on[0], 6, [far, inR], GLASS.slide);
+      const s2 = on.find(s => s >= 8 && s <= 10);   // 소리가 나는 곳에서만 시작한다
+      if (s2 !== undefined) { ribbon(s2, 14, [inL, 0], GLASS.slide); ribbon(s2, 14, [inR, far], GLASS.slide2); }
     } else if (kind === 'cross') {    // X자 교차 뒤 넓은 플릭
-      ribbon(0, 10, [0, far], GLASS.slide); ribbon(0, 10, [far, 0], GLASS.flick);
-      tap(12, 0, half); tap(14, R0, half, true);
+      ribbon(on[0], 10, [0, far], GLASS.slide); ribbon(on[0], 10, [far, 0], GLASS.flick);
+      if (on.includes(12)) tap(12, 0, half);
+      if (on.includes(14)) tap(14, R0, half, true);
     } else if (kind === 'ribbonL' || kind === 'ribbonR') {   // 한 손은 리본, 다른 손은 톡톡 (8분음표까지)
       const left = kind === 'ribbonL';
-      ribbon(0, 14, left ? [0, inL, 0, inL] : [far, inR, far, inR], left ? GLASS.slide : GLASS.slide2);
+      ribbon(on[0], 14, left ? [0, inL, 0, inL] : [far, inR, far, inR], left ? GLASS.slide : GLASS.slide2);
       const base = left ? R0 : 0;
       on.filter(s => s % 2 === 0 && s < 15).forEach((s, i) => tap(s, base + (left ? i % half : half - 1 - i % half), 1, s === 14));
     } else if (kind === 'stairs') {   // 계단: 끝까지 갔다가 되돌아온다
@@ -568,7 +570,7 @@ function glassChart(sg, L) {
         tap(s, k < L ? k : span - k, 1, s === on[on.length - 1] && s % 4 === 0);
       });
     } else if (kind === 'flicks') {   // 왼쪽 쿵, 오른쪽 휙
-      for (let q = 0; q < 4; q++) tap(q * 4, q % 2 ? R0 : 0, half, q % 2 === 1);
+      for (let q = 0; q < 4; q++) if (on.includes(q * 4)) tap(q * 4, q % 2 ? R0 : 0, half, q % 2 === 1);
       on.filter(s => s % 4 === 2).forEach(s => tap(s, (s >> 2) % 2 ? 0 : L - 1));
     } else {                          // taps / doubles
       let i = 0;
