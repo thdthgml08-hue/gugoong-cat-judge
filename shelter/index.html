@@ -4245,7 +4245,7 @@ footer a{color:#c9b28f;}
   const links = document.querySelectorAll('nav a');
   function show() {
     const h = location.hash.slice(1);
-    if (h === 'robot-xpeng-iron-flying-car-2026') { location.replace('../robots/#' + h); return; }
+    if (h === 'robot-nora-idol-2026' || h === 'robot-xpeng-iron-flying-car-2026') { location.replace('../robots/#' + h); return; }
     const cur = aiAnchors.includes(h) ? 'ai' : ids.includes(h) ? h : (h === 'hero-jensen-huang' ? 'heroes' : (historyAnchors.includes(h) ? 'history' : (galleryAnchors.includes(h) ? 'gallery' : (miscAnchors.includes(h) ? 'misc' : (newsAnchors.includes(h) ? 'news' : (papersAnchors.includes(h) ? 'papers' : (expeditionAnchors.includes(h) ? 'expedition' : (studyAnchors.includes(h) ? 'study' : 'play'))))))));
     ids.forEach(id => document.getElementById(id).classList.toggle('on', id === cur));
     links.forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'true' : 'false'));
