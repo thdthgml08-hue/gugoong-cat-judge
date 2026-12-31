@@ -92,7 +92,7 @@
   const dia = () => new Set((store.get('dia') || '').split(',').filter(x => x !== '' && STORY.pages[+x]).map(Number)); let bpT = 9, bpN = 0;
   const missing = () => { const d = dia(), c = [0, 1, 2, 3].filter(k => !d.has(k * 2) || !d.has(k * 2 + 1)).map(k => k + 1); return `일기 조각 ${d.size}/8. 못 읽은 이야기는 챕터 ${c.join(', ')}에 남아 있다.`; };
   // ---------- 챕터 5: 카메라. 사진 조각을 찍어서 모으고, 귀신을 찍으면 굳는다 ----------
-  let camT = 0, pop = 0, reapT = 0; const BITS = ['곰인형을 안은 아이가 찍혀 있다.', '침대에 누가 누워 있다. 손에 손전등을 쥐고 있다.', '붕대 감은 아저씨와 거울 든 여자가 침대를 지키고 있다.'];
+  let camT = 0, pop = 0, reapT = 0; const BITS = ['곰인형을 안은 아이가 찍혀 있다.', '침대에 누가 누워 있다. 손에 손전등을 쥐고 있다.', '붕대 감은 이모와 거울 든 여자가 침대를 지키고 있다.'];
   function camUi() { const t = Math.ceil(camT); $('bCam').hidden = stage !== 4 || !ev.cam; $('bCam').textContent = camT > 0 ? '필름 ' + t : '찰칵'; $('bCam').classList.toggle('none', camT > 0); }
   function showShot(f) { const v = $('shot'), c = v.firstElementChild.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); f(c); v.hidden = true; void v.offsetWidth; v.hidden = false; clearTimeout(showShot.t); showShot.t = setTimeout(() => { v.hidden = true; }, 3400); }
   function drawBits(c) { c.fillStyle = '#17130d'; c.fillRect(0, 0, 600, 420); quest.forEach(q => { if (q.type !== 'bit') return; W.bitPath(c, q.k); if (q.w.on) { c.save(); c.clip(); c.drawImage(W.photoArt(), 0, 0); c.restore(); } c.strokeStyle = q.w.on ? '#f6efdc' : 'rgba(246,239,220,.25)'; c.lineWidth = 3; c.stroke(); }); }
@@ -164,7 +164,7 @@
     { const i = $('intro'); i.hidden = true; if (stage === 1 && !sv) { void i.offsetWidth; i.hidden = false; } }
     if (carry) { save(); }
   }
-  function floorUi() { document.querySelectorAll('#kinds button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.floor === set.floor)); $('floorHint').textContent = FL[set.floor].name + '. ' + FL[set.floor].goal + ' ' + ['303호 환자가 나와. 발소리와 불빛을 조심해.', '곰인형 아이가 나와. 귀엽다고 오래 쳐다보면 안 돼.', '거미귀신이 나와. 천장을 기어 다니고 귀가 밝아.', '거울 귀신이 나와. 눈에는 안 보여. 손거울로 뒤를 비춰 봐.', '검은 형체가 나와. 카메라로 찍으면 몇 초 동안 굳어. 마지막 이야기가 나와.'][set.floor] + (set.floor > 3 ? '' : ` 일기 조각 ${[0, 1].filter(k => dia().has(set.floor * 2 + k)).length}/2`); }
+  function floorUi() { document.querySelectorAll('#kinds button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.floor === set.floor)); $('floorHint').textContent = FL[set.floor].name + '. ' + FL[set.floor].goal + ' ' + ['303호 이모 귀신이 나와. 발소리와 불빛을 조심해.', '곰인형 아이가 나와. 귀엽다고 오래 쳐다보면 안 돼.', '거미귀신이 나와. 천장을 기어 다니고 귀가 밝아.', '거울 귀신이 나와. 눈에는 안 보여. 손거울로 뒤를 비춰 봐.', '검은 형체가 나와. 카메라로 찍으면 몇 초 동안 굳어. 마지막 이야기가 나와.'][set.floor] + (set.floor > 3 ? '' : ` 일기 조각 ${[0, 1].filter(k => dia().has(set.floor * 2 + k)).length}/2`); }
   // ---------- 부적·자명종 ----------
   let inv = { seal: 0, bell: 0 }, clocks = [];
   function invUi() { $('inv').innerHTML = isTouch ? '' : `<span class="${inv.seal ? 'has' : ''}"><kbd>1</kbd>부적 ${inv.seal}</span><span class="${inv.bell ? 'has' : ''}"><kbd>2</kbd>자명종 ${inv.bell}</span>` + (stage === 3 ? '<span class="has"><kbd>3</kbd>손거울</span>' : stage === 4 && ev.cam ? '<span class="has"><kbd>3</kbd>카메라</span>' : ''); $('bSeal').textContent = '부적 ' + inv.seal; $('bBell').textContent = '자명종 ' + inv.bell; $('bSeal').classList.toggle('none', !inv.seal); $('bBell').classList.toggle('none', !inv.bell); $('bMap').classList.toggle('none', !inv.map); }
@@ -366,7 +366,7 @@
     if (mode === 'play' && raw < .5) { slow += raw; if (++frames === 50) { const a = slow / 50; if (a > .027 && pr > .6) { pr = Math.max(.6, pr * .85); resize(); } slow = frames = 0; } }
   }
   // ---------- 마지막 장면: 저승사자를 막아서는 귀신들 ----------
-  const CUE = [[.6, '방울 소리가 멈췄다.'], [3.2, '“시간이 되었다. 나와 함께 가자.”'], [7.6, '그때, 뒤에서 발소리가 들렸다.'], [10.6, '나를 쫓아오던 것들이 내 앞을 막아섰다.'], [15, '“안 된다. 이 사람은 아직이야.”'], [19, '303호 환자가 돌아보지 않고 말했다. “어서 가.”'], [23.6, '아이가 작게 중얼거렸다.'], [26.2, '“…잘됐으면 좋겠다.”'], [29.8, '“잘 지내.”'], [34.2, '']], CEND = 41.5, BYE = 30.5;
+  const CUE = [[.6, '방울 소리가 멈췄다.'], [3.2, '“시간이 되었다. 나와 함께 가자.”'], [7.6, '그때, 뒤에서 발소리가 들렸다.'], [10.6, '나를 쫓아오던 것들이 내 앞을 막아섰다.'], [15, '“안 된다. 이 사람은 아직이야.”'], [19, '303호 이모가 돌아보며 말했다. “어서 가.”'], [23.6, '아이가 작게 중얼거렸다.'], [26.2, '“…잘됐으면 좋겠다.”'], [29.8, '“잘 지내.”'], [34.2, '']], CEND = 41.5, BYE = 30.5;
   let ct = 0, ci = 0, cineGood = false, peeking = false;
   // 마지막 인사: 그림이 떠오르고, 영상으로 움직이고, 모든 게 흐릿해진다. 영상을 못 틀면 그림만 남는다
   function byeStep() {
