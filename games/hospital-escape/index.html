@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>심야병동 탈출</title>
-<meta name="claude:search" content="심야병동 탈출은 1인칭 3D 공포 탈출 게임입니다. 새벽 3시 7분, 캠코더와 손전등만 들고 폐병원에서 열쇠 3개를 찾아 정문으로 탈출합니다. 소리와 불빛을 쫓아오는 귀신을 피해 침대 밑과 캐비닛에 숨습니다. 컴퓨터와 휴대폰에서 모두 할 수 있습니다.">
+<meta name="claude:search" content="심야병동 탈출은 1인칭 3D 공포 탈출 게임입니다. 새벽 3시 7분, 캠코더와 손전등만 들고 폐병원에서 다섯 챕터를 탈출합니다. 챕터마다 할 일이 다릅니다: 열쇠 찾기, 인형 찾아 주기, 전기 스위치 올리기, 거울로 숫자 찾기, 카메라로 사진 조각 모으기. 소리와 불빛을 쫓아오는 귀신을 피해 침대 밑과 캐비닛에 숨습니다. 컴퓨터와 휴대폰에서 모두 할 수 있습니다.">
 <meta name="theme-color" content="#030506">
 <link rel="stylesheet" href="./style.css">
 </head>
@@ -38,12 +38,15 @@
   <button id="bSeal">부적 0</button>
   <button id="bBell">자명종 0</button>
   <button id="bMir" hidden>거울</button>
+  <button id="bCam" hidden>찰칵</button>
   <button id="bMap">지도</button>
   <button id="bPause">멈춤</button>
 </div>
 
 <div id="mapBox" hidden><canvas id="map" width="1080" height="800"></canvas></div>
 <div id="note" hidden><article><h2></h2><p></p><button id="noteClose">접어 두기</button></article></div>
+
+<div id="shot" hidden><canvas width="600" height="420"></canvas></div>
 
 <div id="pad" hidden role="dialog" aria-label="문 번호"><div><p id="padN">_ _ _</p><p id="padM"></p><div id="padB"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button></div><button id="padClose">물러나기</button></div></div>
 
@@ -52,8 +55,9 @@
 <main id="menu">
   <h1>심야병동 탈출</h1>
   <p id="lead">새벽 3시 7분. 문 닫은 병원의 병실에서 눈을 떴다. <br>무서운 게 다가오기 전에 이 층에서 나가야 한다.</p>
+  <button id="peek" hidden>마지막 장면 보기</button>
   <button id="cont" hidden>이어하기</button>
-  <div id="kinds" role="group" aria-label="챕터 고르기"><button data-floor="0">챕터 1</button><button data-floor="1">챕터 2</button><button data-floor="2">챕터 3</button><button data-floor="3">챕터 4</button></div>
+  <div id="kinds" role="group" aria-label="챕터 고르기"><button data-floor="0">챕터 1</button><button data-floor="1">챕터 2</button><button data-floor="2">챕터 3</button><button data-floor="3">챕터 4</button><button data-floor="4">챕터 5</button></div>
   <p id="floorHint"></p>
   <div id="modes">
     <button data-mode="0"><b>순한맛</b><span>귀신이 느리고, 기회가 7번 있어. 부적은 5장, 벽에서 붉게 빛나</span></button>
@@ -74,6 +78,7 @@
   <h2>기록</h2>
   <p id="best"></p>
   <table id="recs"></table>
+  <button id="again" hidden>마지막 장면 다시 보기</button>
   <h2 id="diaN"></h2>
   <div id="diaL"></div>
   <button id="setClose">닫기</button>
