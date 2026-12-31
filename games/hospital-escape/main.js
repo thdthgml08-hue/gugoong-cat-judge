@@ -227,7 +227,7 @@
     if (keys === 3) { SND.sting(); glitch = 1; hearAll(P.x, P.z, 60); } save(); }
   let woke = null; // 순한맛: 잡히면 열쇠와 물건은 그대로 두고 처음 그 방에서 다시 눈뜬다 (시간 제한 없음)
   // 거미귀신·거울 귀신에게 잡히면 작가님 영상이 나온다. 영상을 못 틀면(절전 모드 등) 원래 얼굴 장면으로 넘어간다
-  let lunge = 0, lungeOk = 0, lungeCry = 0, lungeK = null, lungeV = $('lungeV'); const LUNGE = { 1: ['lunge', 1.15], 3: ['shard', 1.62] }; // 귀신: [영상, 비명 시각]
+  let lunge = 0, lungeOk = 0, lungeCry = 0, lungeK = null, lungeV = $('lungeV'); const LUNGE = { 0: ['aunt', 2.86], 1: ['lunge', 1.15], 3: ['shard', 1.62] }; // 귀신: [영상, 비명 시각]
   function lungeLoad() { for (const g of ghosts) { const k = LUNGE[g.kind]; if (!k) continue; const v = $(k[0] + 'V'); if (v.preload !== 'auto') { v.preload = 'auto'; v.load(); } SND.loadLunge(k[0]); } }
   function lungeEnd() { lunge = 0; $('lunge').hidden = true; $('hud').style.visibility = ''; lungeV.pause(); }
   function lungeShow() { if (!lunge || lungeOk) return; lungeOk = 1; $('lunge').hidden = false; $('hud').style.visibility = 'hidden'; $('say').style.opacity = 0; SND.lunge(lungeK[0]); }
@@ -444,7 +444,7 @@
     // 저승사자가 문 쪽에서 걸어온다. 막아서면 멈추고, 끝에 물러선다
     const beat = q => q < 28 ? q / 1.05 : 28 / 1.05 + (q - 28) / .62; if (ct > 19.5 && ct < 40.5 && Math.floor(beat(ct - dt)) !== Math.floor(beat(ct))) SND.beep(.12, 1);
     W.lockG.visible = false; W.barG[4].visible = false; // 뛰는 길의 판자는 치운다
-    const wide = cam.aspect > 1, rz = 25.4 - ease(ct / 8) * .6 + ease((ct - 18.6) / .35) * .35 ; put(rp, 17 + (ct > 18.6 ? Math.sin(time * 47) * .03 * Math.max(0, 1 - (ct - 18.6) / 1.4) : 0), rz, Math.PI, ct < 8 && ct > .5); rp.root.scale.setScalar(1.18);
+    const wide = cam.aspect > 1, rz = 25.4 - ease(ct / 8) * .6 + ease((ct - 18.6) / .35) * .35 ; rp.hold = ct > 18.6 ? 23 : ct > 2.6 && ct < 7 ? 0 : null; put(rp, 17 + (ct > 18.6 ? Math.sin(time * 47) * .03 * Math.max(0, 1 - (ct - 18.6) / 1.4) : 0), rz, Math.PI, ct < 8 && ct > .5); rp.root.scale.setScalar(1.18);
     // 저승사자는 저 끝에서 이쪽을 보고, 귀신들은 나한테 등을 돌린 채 저승사자를 막아선다. 이모와 아이만 말할 때 돌아본다
     if (ct > 8) { const w = ease((ct - 8) / 3), mv = w < 1, a = wide ? 1.15 : .7, b = wide ? 2.2 : 1.15, near = ease((ct - 21.4) / 2.2); g0.turn = ease((ct - 24.6) / .9); kid.turn = ease((ct - 21.4) / .9); mir.turn = 0; mir.guard = bl.guard = ease((ct - 9.5) / 2) * (wide ? 1 : .62);
       put(g0, 17 + a * (1.6 - .6 * w), 20.1 + 2.75 * w, 0, mv); put(mir, 17 - a * (1.6 - .6 * w), 20.1 + 2.75 * w, 0, mv); put(bl, 17 - b, 20.3 + 3.2 * w, 0, mv); put(kid, 17 - (1 - w) * 1.4, 20.2 + 2.45 * w - near * .45, 0, mv);
