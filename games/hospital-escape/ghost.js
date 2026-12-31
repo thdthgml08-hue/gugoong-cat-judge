@@ -94,6 +94,14 @@ function buildGhost(scene, world) {
   const lady = new THREE.Mesh(mg, paint('./mirror1.webp')), ladyT = lady.material.map, ladyF = new THREE.Mesh(new THREE.PlaneGeometry(180 * MS, 205 * MS), paint('./mirror2.webp', 1)); let ladyB = null; ladyF.position.set(0, (1505 - 182.5) * MS, .006); ladyF.renderOrder = 1; lady.material.color.setHex(0x74767f); lady.castShadow = true; lady.visible = ladyF.visible = false; lady.add(ladyF); root.add(lady); lady.onBeforeRender = (r, sc, cam) => toCam(lady, cam);
   const ladyPose = (chase, time) => { const t = g.turn < .5 ? ladyB || (ladyB = tex('./mirrorb.webp')) : ladyT, n = Math.floor(time * 12) / 12; if (lady.material.map !== t) lady.material.map = lady.material.emissiveMap = t; ladyF.visible = chase; lady.position.y = .035 + Math.sin(time * 1.3) * .02; lady.rotation.z = Math.sin(time * .5) * .035 + (chase ? Math.sin(n * 47) * .03 : Math.sin(n * 2.3) > .95 ? .07 : 0);
     for (let i = 0; i < mp.count; i++) { const x = m0[i * 3], y = m0[i * 3 + 1], hem = Math.max(0, 1 - y / 1) ** 1.3, side = Math.max(0, Math.min(1, (Math.abs(x) / MW * 2 - .5) * 2.5)) * (y > .45 && y < 1.15 ? 1 : 0); mp.setX(i, x + Math.sin(time * (chase ? 3 : 1.5) + y * 5) * .035 * hem + Math.sin(time * 1.2 + y * 4 + x) * .018 * side); } mp.needsUpdate = true; };
+  // 저승사자: 작가님 그림. 발소리 없이 미끄러져 오고, 발밑에서 검은 연기가 피어오른다
+  const RS = 1.98 / 1730, RW = 820 * RS, RH = 1760 * RS, rg = new THREE.PlaneGeometry(RW, RH, 12, 30); rg.translate(0, RH / 2 - 13 * RS, 0); const rq = rg.attributes.position, rn = rg.attributes.normal, r0 = rq.array.slice(); for (let i = 0; i < rn.count; i++) { const v = new V3(r0[i * 3] / RW * 1.2, .12, 1).normalize(); rn.setXYZ(i, v.x, v.y, v.z); }
+  const rep = new THREE.Mesh(rg, paint('./reaper1.webp')); rep.material.color.setHex(0xc4c8d2); rep.material.emissiveIntensity = .16; rep.castShadow = true; rep.visible = false; root.add(rep); rep.onBeforeRender = (r, sc, cam) => toCam(rep, cam);
+  const fumeT = buildGhost.fume || (buildGhost.fume = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), a = x.createRadialGradient(32, 32, 0, 32, 32, 32); a.addColorStop(0, 'rgba(8,9,13,.75)'); a.addColorStop(.5, 'rgba(8,9,13,.35)'); a.addColorStop(1, 'rgba(8,9,13,0)'); x.fillStyle = a; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })());
+  const fumes = Array.from({ length: 9 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: fumeT, transparent: true, depthWrite: false })); s.renderOrder = 2; rep.add(s); return s; });
+  const repPose = time => { rep.position.y = .02 + Math.sin(time * 1.1) * .015; rep.rotation.z = Math.sin(time * .6) * .008;
+    for (let i = 0; i < rq.count; i++) { const x = r0[i * 3], y = r0[i * 3 + 1], hem = y > .16 ? Math.max(0, 1 - y / 1.05) : 0; rq.setX(i, x + Math.sin(time * 1.4 + y * 5) * .022 * hem); } rq.needsUpdate = true;
+    fumes.forEach((s, i) => { const k = (time * .28 + i / 9) % 1, a = i * 2.4; s.position.set(Math.sin(a) * .42 + Math.sin(time + a) * .08, .06 + k * .75, i % 3 ? .03 : -.03); s.scale.setScalar(.28 + k * .5); s.material.opacity = Math.sin(k * Math.PI) * .7; }); };
   // 거미귀신: 작가님 그림 두 장. 천장에서는 거꾸로 매달린 그림, 떨어지면 웅크린 그림
   const QS = 2 / 1190, QW = 1254 * QS, qg = new THREE.PlaneGeometry(QW, QW, 24, 24), qp = qg.attributes.position, qn = qg.attributes.normal, q0 = qp.array.slice(); for (let i = 0; i < qn.count; i++) { const v = new V3(q0[i * 3] / QW * 1.1, .12, 1).normalize(); qn.setXYZ(i, v.x, v.y, v.z); }
   const FLOOR = QW / 2 - (1254 - 1172) * QS, CEIL = 2.78 - QW / 2 + 70 * QS; let bugB = null;
@@ -109,7 +117,7 @@ function buildGhost(scene, world) {
   // 천장 귀신: up 1이면 천장에 붙어 기고, 0이면 바닥에 선다
   g.kind = 0; g.up = 0;
   g.loadBack = () => { backT = backT || tex('./kidb.webp'); auntB = auntB || tex('./auntb.webp'); bugB = bugB || tex('./spiderb.webp'); ladyB = ladyB || tex('./mirrorb.webp'); };
-  g.setKind = k => { g.kind = k; g.up = k === 1 ? 1 : 0; dress(k); arms.forEach(a => a.sh.scale.setScalar(k === 1 ? 1.18 : 1)); const c = k === 2, m = k === 0, b = k === 1, l = k === 3; root.scale.setScalar(c ? .68 : 1); neck.scale.setScalar(c ? 1.42 : 1); body.visible = !c && !m && !b && !l; bug.visible = b; lady.visible = l; doll.visible = c; aunt.visible = m; scream.visible = false; calm.visible = true; (c ? doll : m ? aunt : b ? bug : l ? lady : neck).add(paper); if (c) paper.position.set(-.05, 1.67, .03); else if (m) paper.position.set(.05, 1.6, .03); else if (b) paper.position.set(.01, (627 - 285) * QS, .02); else if (l) paper.position.set(-.012, (1505 - 118) * MS, .02); else paper.position.set(0, .03, .128); paper.scale.setScalar(c ? 1.5 : l ? .75 : 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); };
+  g.setKind = k => { g.kind = k; g.up = k === 1 ? 1 : 0; dress(k); arms.forEach(a => a.sh.scale.setScalar(k === 1 ? 1.18 : 1)); const c = k === 2, m = k === 0, b = k === 1, l = k === 3, y = k === 5; root.scale.setScalar(c ? .68 : 1); neck.scale.setScalar(c ? 1.42 : 1); body.visible = !c && !m && !b && !l && !y; rep.visible = y; bug.visible = b; lady.visible = l; doll.visible = c; aunt.visible = m; scream.visible = false; calm.visible = true; (c ? doll : m ? aunt : b ? bug : l ? lady : neck).add(paper); if (c) paper.position.set(-.05, 1.67, .03); else if (m) paper.position.set(.05, 1.6, .03); else if (b) paper.position.set(.01, (627 - 285) * QS, .02); else if (l) paper.position.set(-.012, (1505 - 118) * MS, .02); else paper.position.set(0, .03, .128); paper.scale.setScalar(c ? 1.5 : l ? .75 : 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); };
   const go = (x, z) => { g.tgt.set(x, 0, z); g.path = world.path(g.pos.x, g.pos.z, x, z); };
   const freeIn = r => { for (let i = 0; i < 30; i++) { const x = r.x + (R() * r.w | 0), z = r.z + (R() * r.d | 0); if (world.at(x, z) === r.id && !world.blocked[z][x]) return [x + .5, z + .5]; } return [r.cx, r.cz]; };
   g.randomRoom = () => { const k = Object.keys(world.rooms); return world.rooms[k[R() * k.length | 0]]; };
@@ -121,6 +129,7 @@ function buildGhost(scene, world) {
   g.lure = (x, z, r) => { if (g.state === 'off' || g.sealed > 0 || Math.hypot(x - g.pos.x, z - g.pos.z) > r) return; if (g.state === 'chase' && g.sees) return; g.state = 'check'; g.alert = 0; go(x, z); };
   g.hear = (x, z, r) => { if (g.state === 'off' || g.state === 'chase' || g.sealed > 0) return; if (Math.hypot(x - g.pos.x, z - g.pos.z) < r * (g.kind === 1 ? 1.35 : 1)) { g.state = 'check'; go(x, z); g.t = 0; } };
   g.pose = (chase, time) => { // 뚝뚝 끊기는 움직임
+    if (g.kind === 5) return repPose(time);
     if (g.kind === 3) return ladyPose(chase, time);
     if (g.kind === 1) return bugPose(chase, time, world.doors.some(o => Math.hypot(o.pos.x - g.pos.x, o.pos.z - g.pos.z) < 1.1));
     const s = Math.floor(time * (chase ? 15 : 9)) / (chase ? 15 : 9), w = g.walk * 3.4, n = k => Math.sin(s * k * 7.3) * Math.sin(s * k * 3.1 + 2);
@@ -130,7 +139,6 @@ function buildGhost(scene, world) {
     neck.rotation.set((chase ? -.12 : .32) + n(1.7) * .07, n(1.1) * .12, (chase ? .1 : .3) + (n(2.3) > .55 ? n(9) * .5 : 0)); scream.visible = chase; calm.visible = !chase;
     if (g.kind === 4) { const q = Math.floor(time * 5) / 5; body.rotation.set(chase ? .14 : .02, 0, 0); neck.rotation.set(chase ? .1 : .22, Math.sin(q * 3.3) * .2, Math.sin(q * 7.7) * (chase ? .3 : .16)); }
     if (g.guard) arms.forEach((a, i) => { const m = i ? 1 : -1; a.sh.rotation.set(-.15, 0, m * (1.12 + Math.sin(time * 1.1 + i) * .03) * g.guard); a.el.rotation.x = -.12; }); // 두 팔을 벌려 막아선다
-    if (g.kind === 5) { neck.rotation.set(.12, 0, 0); body.rotation.set(0, 0, 0); body.position.y = Math.sin(time * 1.2) * .012; arms.forEach((a, i) => { a.sh.rotation.set(i ? -.34 : -.1, 0, (i ? 1 : -1) * .1); a.el.rotation.x = i ? -.35 : -.2; a.ha.rotation.x = 0; }); }
     if (g.kind === 2) return dollPose(chase, time); if (g.kind === 0) return auntPose(chase, time);
   };
   // p: 플레이어 정보, hooks: 소리·잡힘 콜백

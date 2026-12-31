@@ -405,7 +405,7 @@
     // 저승사자가 문 쪽에서 걸어온다. 막아서면 멈추고, 끝에 물러선다
     const beat = q => q < 28 ? q / 1.05 : 28 / 1.05 + (q - 28) / .62; if (ct > 19.5 && ct < 40.5 && Math.floor(beat(ct - dt)) !== Math.floor(beat(ct))) SND.beep(.12, 1);
     W.lockG.visible = false;
-    const wide = cam.aspect > 1, rz = 25.4 - ease(ct / 8) * .6 + ease((ct - 18.6) / .35) * .35 ; put(rp, 17 + (ct > 18.6 ? Math.sin(time * 47) * .03 * Math.max(0, 1 - (ct - 18.6) / 1.4) : 0), rz, Math.PI, ct < 8 && ct > .5); rp.root.scale.setScalar(1.3);
+    const wide = cam.aspect > 1, rz = 25.4 - ease(ct / 8) * .6 + ease((ct - 18.6) / .35) * .35 ; put(rp, 17 + (ct > 18.6 ? Math.sin(time * 47) * .03 * Math.max(0, 1 - (ct - 18.6) / 1.4) : 0), rz, Math.PI, ct < 8 && ct > .5); rp.root.scale.setScalar(1.18);
     // 저승사자는 저 끝에서 이쪽을 보고, 귀신들은 나한테 등을 돌린 채 저승사자를 막아선다. 이모와 아이만 말할 때 돌아본다
     if (ct > 8) { const w = ease((ct - 8) / 3), mv = w < 1, a = wide ? 1.15 : .7, b = wide ? 2.2 : 1.15, near = ease((ct - 21.4) / 2.2); g0.turn = ease((ct - 24.6) / .9); kid.turn = ease((ct - 21.4) / .9); mir.turn = 0; mir.guard = bl.guard = ease((ct - 9.5) / 2) * (wide ? 1 : .62);
       put(g0, 17 + a * (1.6 - .6 * w), 20.1 + 2.75 * w, 0, mv); put(mir, 17 - a * (1.6 - .6 * w), 20.1 + 2.75 * w, 0, mv); put(bl, 17 - b, 20.3 + 3.2 * w, 0, mv); put(kid, 17 - (1 - w) * 1.4, 20.2 + 2.45 * w - near * .45, 0, mv);
