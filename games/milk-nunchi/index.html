@@ -393,8 +393,13 @@ footer a{color:#cbb0c8;}
     } };
   }
   (async()=>{
-    try { const res=await fetch('../../assets/gugoong-3d.glb'); if(!res.ok) throw 0; cat3=buildCat3(readGlb(await res.arrayBuffer())); }
-    catch(e){ cat3=null; }
+    try {
+      const res=await fetch('../../assets/gugoong-3d.glb'); if (!res.ok) throw new Error('파일 '+res.status);
+      cat3=buildCat3(readGlb(await res.arrayBuffer()));
+    } catch(e){
+      cat3=null;   // 그림 구공이로 대신하고, 왜 그런지 아래에 알려 줘요
+      document.querySelector('.help').append(' (지금은 3D를 켜지 못해서 그림 구공이가 나왔어요: '+(e&&e.message||e)+')');
+    }
   })();
 
   function cat(t, o){
