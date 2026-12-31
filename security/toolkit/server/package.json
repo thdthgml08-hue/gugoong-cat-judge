@@ -1,5 +1,5 @@
 {
-  "name": "gugoong-security-cat",
+  "name": "gugoong-security-toolkit",
   "version": "0.1.0",
   "private": true,
   "description": "보안전문 구공이: 글·채팅·이미지 검열과 보안 로그·코드 점검 서버",

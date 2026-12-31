@@ -1,5 +1,5 @@
 {
-  "agent": "보안전문 구공이 (security-cat)",
+  "agent": "보안전문 구공이(902) 도구 상자 (security/toolkit)",
   "principle": "least-privilege",
   "allow": [
     "security_logs:read",

@@ -1,5 +1,5 @@
 // 키 없이 서버 동작을 확인하는 작은 시험 (AI 대신 가짜 응답을 쓴다)
-import worker, { judge } from "./src/index.js";
+import worker, { judge, combine } from "./src/index.js";
 
 const fake = {
   beta: { messages: { create: async (req) => {
@@ -23,3 +23,12 @@ console.log("image judge:", ri.level, fake.last.messages[0].content[0].type, fak
 console.log("bad image type:", (await worker.fetch(mk(env.ALLOWED_ORIGINS, { image: { media_type: "image/gif", data: "AAAA" } }), env)).status);
 console.log("bad base64:", (await worker.fetch(mk(env.ALLOWED_ORIGINS, { image: { media_type: "image/png", data: "<script>" } }), env)).status);
 console.log("image too big:", (await worker.fetch(mk(env.ALLOWED_ORIGINS, { image: { media_type: "image/png", data: "A".repeat(3000001) } }), env)).status);
+
+// 규칙이 AI보다 엄격하면 규칙을 따른다
+const strictRule = { level: "위험", title: "규칙 제목", reasons: ["규칙 이유"] };
+console.log("combine rule wins:", combine(strictRule, { level: "확인 필요", title: "t", reasons: ["r"] }).level);
+console.log("combine ai wins:", combine({ level: "확인 필요", title: "t", reasons: ["r"] }, { level: "주의", title: "a", reasons: ["x"] }).source);
+// AI가 실패해도(키 없음) 글은 규칙 판정으로 답한다
+const fb = await worker.fetch(mk(env.ALLOWED_ORIGINS, { text: "계정 정지 예정 http://203.0.113.9/login" }), env);
+const fbBody = await fb.json();
+console.log("ai fail → rules:", fb.status, fbBody.level, fbBody.source);
