@@ -42,17 +42,19 @@ const TEX = (() => {
   // 넓은 재질은 1024칸으로. 구름 무늬를 부드럽게 읽어 온다
   const nz = (N, x, y) => { const ix = Math.floor(x), iy = Math.floor(y), u = x - ix, v = y - iy, a = ix & 511, b = (ix + 1) & 511, c = (iy & 511) * S, d = ((iy + 1) & 511) * S; return (N[c + a] * (1 - u) + N[c + b] * u) * (1 - v) + (N[d + a] * (1 - u) + N[d + b] * u) * v; };
   // 벽: 위는 물때가 흘러내린 회색 콘크리트, 아래는 푸른 페인트가 크게 벗겨져 하얀 회벽이 드러난다 (가로 5.6m)
-  const wall = make((x, y) => {
+  // green: 챕터 1은 작가님 영상 속 복도처럼 초록 페인트에 허옇게 들뜬 벽지
+  const mkWall = green => make((x, y) => {
     const h = 1 - y / 1024, big = nz(N3, x / 2, y / 2), mid = nz(N2, x / 2 + 90, y / 2), fine = nz(N2, x, y), n = nz(N1, x, y), f = N4[(y & 511) * S + (x & 511)], run = nz(N2, x * 1.5, y * .035 + 40), thin = nz(N4, x * .5, y * .02);
     const line = .425 + (f - .5) * .004, low = h < line; let c, ht = .62 + f * .1, ro = .85;
     if (low) {
-      c = [62, 86, 106].map(v => v * (.78 + n * .45)); ht += .07; ro = .42 + fine * .3;
+      c = (green ? [86, 101, 90] : [62, 86, 106]).map(v => v * (.78 + n * .45)); ht += .07; ro = .42 + fine * .3;
       const p = mid * .5 + fine * .36 + f * .14 + sm(.16, .02, h) * .05, pe = sm(.572, .58, p), rim = sm(.555, .572, p) * (1 - pe), sh = sm(.58, .572, mid * .5 + nz(N2, x, y - 5) * .36 + f * .14 + sm(.16, .02, h) * .05) * pe;
       const pl = 172 * (.72 + n * .42) * (.92 + f * .16); c = c.map((v, k) => mix(v * (1 + rim * .45), pl * [1, .985, .94][k], pe) * (1 - sh * .5)); ht -= pe * .32; ro = mix(ro, .96, pe);
       const sc = sm(.7, .76, nz(N4, x * .12, y * 1.2)) * .16; c = c.map(v => v * (1 + sc));
     } else {
-      const v = 150 * (.7 + n * .52); c = [v, v * 1.005, v * .985];
-      const p = big * .5 + fine * .38 + f * .12, pe = sm(.6, .612, p), rim = sm(.585, .6, p) * (1 - pe); c = c.map((q, k) => mix(q * (1 + rim * .18), [104, 101, 94][k] * (.7 + n * .5), pe)); ht -= pe * .25;
+      const v = (green ? 166 : 150) * (.7 + n * .52); c = [v, v * 1.005, v * .985];
+      if (green) { const q = Y => nz(N2, x * .8 + 30, Y * .42 + 11) * .62 + nz(N1, x * 1.6, Y * .8) * .26 + f * .12, a = q(y), pe = sm(.56, .566, a), rim = sm(.53, .558, a) * (1 - pe), sh = sm(.566, .556, q(y - 9)) * pe; c = c.map((u, k) => mix(u * (1 + rim * .42), [92, 88, 80][k] * (.65 + n * .6), pe) * (1 - sh * .55)); ht += rim * .2 - pe * .3; }
+      const p = big * .5 + fine * .38 + f * .12 - (green ? .05 : 0), pe = sm(.6, .612, p), rim = sm(.585, .6, p) * (1 - pe); c = c.map((q, k) => mix(q * (1 + rim * .18), [104, 101, 94][k] * (.7 + n * .5), pe)); ht -= pe * .25;
       const d = sm(.5, .74, run) * (.35 + .65 * sm(.42, 1, h)) * .55 + sm(.56, .78, thin) * sm(.5, .98, h) * .4; c = c.map((q, k) => q * (1 - d * [.72, .76, .84][k])); ro -= d * .25;
     }
     if (Math.abs(h - line) < .007) c = c.map(v => v * .5);
@@ -60,6 +62,7 @@ const TEX = (() => {
     if (h < .045) { c = [36, 39, 43].map(v => v * (.8 + n * .4)); ht = .82; ro = .45; }
     return [...c.map(v => v * d * (.93 + f * .14)), cl(ht), cl(ro)];
   }, [5.6, 2.8], 1024);
+  const wall = mkWall(true); let wallB = null; const wallFor = n => { const s = n === 0 ? wall.userData.g || (wall.userData.g = [wall.map, wall.bumpMap, wall.roughnessMap]) : wallB || (wallB = (m => [m.map, m.bumpMap, m.roughnessMap])(mkWall(false))); [wall.map, wall.bumpMap, wall.roughnessMap] = s; };
   // 바닥: 닳아서 번들거리는 회색 바닥. 이음새는 희미하고, 때와 물기가 얼룩져 있다 (3.6m)
   const tileTint = Array.from({ length: 16 }, R);
   const floor = make((x, y) => {
@@ -109,5 +112,6 @@ const TEX = (() => {
   const sign = (t, bg = '#d9ddd2', fg = '#1b3a35') => canvasTex(256, 96, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; c.font = '700 44px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, w / 2, h / 2 + 3); for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(50,38,22,${R() * .22})`; c.fillRect(R() * w, R() * h, R() * 14, R() * 5); } });
   const night = canvasTex(256, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1c2b3c'); g.addColorStop(.7, '#3a5064'); g.addColorStop(1, '#141d26'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = '#05080b'; const br = (x, y, a, l, t) => { if (l < 6) return; const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; c.lineWidth = t; c.beginPath(); c.moveTo(x, y); c.lineTo(X, Y); c.stroke(); br(X, Y, a + .2 + R() * .5, l * .76, t * .66); br(X, Y, a - .2 - R() * .5, l * .74, t * .66); }; br(70, 256, -1.45, 62, 11); br(200, 256, -1.7, 50, 8); c.strokeStyle = 'rgba(170,195,215,.3)'; c.lineWidth = 1; for (let i = 0; i < 90; i++) { const x = R() * w, y = R() * h; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 2, y + 5 + R() * 22); c.stroke(); } });
   const cookie = canvasTex(256, 256, (c, w) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, w); const g = c.createRadialGradient(128, 128, 0, 128, 128, 126); [[0, 255], [.16, 235], [.27, 150], [.36, 172], [.42, 105], [.62, 62], [.86, 34], [.95, 14], [1, 0]].forEach(([p, v]) => g.addColorStop(p, `rgb(${v},${v * .97 | 0},${v * .9 | 0})`)); c.fillStyle = g; c.fillRect(0, 0, w, w); for (let i = 0; i < 10; i++) { c.strokeStyle = `rgba(0,0,0,${.05 + R() * .1})`; c.lineWidth = 2 + R() * 6; c.beginPath(); c.arc(128 + R() * 14 - 7, 128 + R() * 14 - 7, 16 + R() * 90, R() * 6, R() * 6 + 2); c.stroke(); } });
-  return { R, canvasTex, smear, words, sign, night, cookie, mats: { wall, floor, ceil, steel, paintM, dark, door, wood, cloth, curtain, vinyl, ceramic, tileW, paper, cardboard } };
+  wallFor(0);
+  return { wallFor, R, canvasTex, smear, words, sign, night, cookie, mats: { wall, floor, ceil, steel, paintM, dark, door, wood, cloth, curtain, vinyl, ceramic, tileW, paper, cardboard } };
 })();
