@@ -190,6 +190,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
       <div class="howto">
         🐾 <b>왼쪽</b> 끌기: 걷기 · 👀 <b>오른쪽</b> 끌기: 둘러보기<br>
         😺 눕기 · 📣 아오옹은 언제나, 나머지 버튼은 <b>상황에 맞게 하나씩</b> 떠<br>
+        🏮 서쪽 끝 <b>시장</b>: 아저씨가 등 돌릴 때 생선 슬쩍, 쫓기면 좌판 밑으로 쏙!<br>
         🐶 강아지 · 🏪 편의점 · 😾 대장냥 · 💕 나비… 동네를 돌아다니며 찾아봐!<br>
         📖 오른쪽 위 <b>탐험</b>을 누르면 힌트가 있어<br>
         ⌨️ WASD · M 울기 · L 눕기 · E 상황 버튼 · F 냥펀치 · T 소시지
@@ -1192,7 +1193,7 @@ function pushOut(o, r) {
       if (i === 0) o.x = b.minx - r; else if (i === 1) o.x = b.maxx + r; else if (i === 2) o.z = b.minz - r; else o.z = b.maxz + r;
     }
   }
-  o.x = clamp(o.x, -27, 27); o.z = clamp(o.z, -22.3, 8.0);
+  o.x = clamp(o.x, -49.5, 27); o.z = clamp(o.z, -22.3, 8.0);
 }
 function nearestDog(maxD) {
   let best = null, bd = maxD;
@@ -1566,9 +1567,9 @@ const clerk = (() => {
 clerk.g.position.set(clerk.x, 0, clerk.z); clerk.g.rotation.y = clerk.yaw;
 
 function updateLoot() {
-  const l = S.loot, n = l.churu + l.tuna;
+  const l = S.loot, n = l.churu + l.tuna + l.fish;
   ui.loot.style.display = n ? '' : 'none';
-  ui.loot.textContent = `😼 ${l.churu ? '츄르 ' + l.churu : ''}${l.churu && l.tuna ? ' · ' : ''}${l.tuna ? '참치 ' + l.tuna : ''}`;
+  ui.loot.textContent = '😼 ' + [l.churu && '츄르 ' + l.churu, l.tuna && '참치 ' + l.tuna, l.fish && '생선 ' + l.fish].filter(Boolean).join(' · ');
 }
 function clerkAlarm(line) {
   if (clerk.mode === 'chase' || clerk.mode === 'surprised') return;
@@ -1851,12 +1852,12 @@ function nabiAct() {
     romance.dateT = 0; nabi.mode = 'date'; nabi.heart.visible = true; sfx.meow(0.8, 0.5); sfx.purr(2);
     caption('나비: 같이 산책할래냥? 💕', 'yellow', 2.4); toast('💕 나비랑 데이트 중! 같이 걷거나, 나란히 누워 봐', 3.2); return;
   }
-  const kind = S.loot.churu > 0 ? 'churu' : S.loot.tuna > 0 ? 'tuna' : null;
+  const kind = S.loot.fish > 0 ? 'fish' : S.loot.churu > 0 ? 'churu' : S.loot.tuna > 0 ? 'tuna' : null;
   if (kind) {
     S.loot[kind]--; updateLoot(); sfx.pop();
-    romance.aff = Math.min(1, romance.aff + (kind === 'churu' ? 0.4 : 0.3));
+    romance.aff = Math.min(1, romance.aff + (kind === 'fish' ? 0.5 : kind === 'churu' ? 0.4 : 0.3));
     nabi.heart.visible = true; nabi.heartT = 1.6;
-    caption(kind === 'churu' ? '나비: 할짝할짝… 츄르 최고냥 💗' : '나비: 냠냠… 참치 맛있다냥 💗', '', 2.2);
+    caption(kind === 'fish' ? '나비: 우와 싱싱한 생선이다냥!! 💗💗' : kind === 'churu' ? '나비: 할짝할짝… 츄르 최고냥 💗' : '나비: 냠냠… 참치 맛있다냥 💗', '', 2.2);
   } else if (romance.greetCd <= 0) {
     romance.greetCd = 6; romance.aff = Math.min(1, romance.aff + 0.08); sfx.meow(0.8, 0.4);
     caption('나비가 눈을 천천히 깜빡였다 (고양이식 "좋아해")', '', 2.4);
@@ -1969,6 +1970,204 @@ function updateCats(dt, T) {
   if (f) { ui.fightBar.style.width = (f.tomHP * 100).toFixed(0) + '%'; ui.catBar.style.width = (f.catHP * 100).toFixed(0) + '%'; }
 }
 
+/* ───────────── 시장 골목 (서쪽 x -28.6 ~ -50) ───────────── */
+const MARKET = { x0: -50, x1: -28.6 };
+const inMarket = (x) => x < MARKET.x1;
+const STALLS = [];
+const market = { lanternM: null };
+{
+  const cx = (MARKET.x0 + MARKET.x1) / 2, L = MARKET.x1 - MARKET.x0;
+  // 바닥: 돌 블록
+  const stoneT = canvasTex(256, (g, s) => { noise(g, s, [170, 160, 146], 14); g.strokeStyle = 'rgba(90,80,70,0.7)'; g.lineWidth = 3;
+    for (let r = 0; r < 4; r++) { const y = r * s / 4; g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke();
+      for (let c = 0; c < 3; c++) { const x = (c + (r % 2) * 0.5) * s / 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + s / 4); g.stroke(); } } }, { repeat: [L / 1.6, 10 / 1.6] });
+  plane(L, 10.4, new THREE.MeshStandardMaterial({ map: stoneT, roughness: 0.95 }), cx, 0, 0.006);
+  // 양옆 건물(가게 2층) + 막다른 끝 건물
+  const facade = [0xe9dcc3, 0xd8c8a8, 0xcfd6d8, 0xe8d0c0];
+  for (let i = 0; i < 6; i++) for (const side of [-1, 1]) {
+    const x = MARKET.x1 - 1.8 - i * 3.6, h = rr(4.2, 5.6);
+    box(3.5, h, 2.4, new THREE.MeshStandardMaterial({ color: facade[(i + (side > 0 ? 1 : 0)) % 4], roughness: 0.9 }), x, h / 2, side * 6.3, { cast: true });
+  }
+  box(2.6, 6, 13, new THREE.MeshStandardMaterial({ color: 0xcdbfa6, roughness: 0.9 }), MARKET.x0 - 1.3, 3, 0);
+  colliders.boxes.push({ minx: -60, maxx: MARKET.x1, minz: 5.0, maxz: 40 });
+  colliders.boxes.push({ minx: -60, maxx: MARKET.x1, minz: -40, maxz: -5.0 });
+  colliders.boxes.push({ minx: -60, maxx: MARKET.x0, minz: -40, maxz: 40 });
+  // 입구 아치 + 간판
+  const gateM = new THREE.MeshStandardMaterial({ color: 0x8b2e22, roughness: 0.6 });
+  for (const z of [-4.7, 4.7]) { box(0.35, 4.2, 0.35, gateM, MARKET.x1 - 0.2, 2.1, z, { collide: true }); }
+  box(0.4, 0.5, 9.8, gateM, MARKET.x1 - 0.2, 4.2, 0);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.9), new THREE.MeshStandardMaterial({ map: labelTex('냥냥 전통시장', '#f7d26a', '#7a1e12', 1024, 200), roughness: 0.5, emissive: 0x221100 }));
+  sign.position.set(MARKET.x1 + 0.02, 3.75, 0); sign.rotation.y = Math.PI / 2; scene.add(sign);
+  // 홍등 줄
+  market.lanternM = new THREE.MeshStandardMaterial({ color: 0xe23b2a, emissive: 0xff5533, emissiveIntensity: 0.55, roughness: 0.4 });
+  const lanG = new THREE.SphereGeometry(0.16, 10, 8);
+  for (let x = MARKET.x1 - 3; x > MARKET.x0 + 1; x -= 4) {
+    for (let k = 0; k < 7; k++) { const z = -4.2 + k * 1.4; const m = new THREE.Mesh(lanG, market.lanternM);
+      m.position.set(x, 3.4 - Math.sin((k / 6) * Math.PI) * 0.35, z); m.scale.y = 1.25; scene.add(m); }
+  }
+  // 좌판: 탁자(밑으로 숨을 수 있음) + 천막 + 물건
+  const clothM = [0x2f6db5, 0xd8453a, 0x2e9b5b, 0xe0a72a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, side: THREE.DoubleSide }));
+  const woodM = new THREE.MeshStandardMaterial({ color: 0x9a7048, roughness: 0.8 });
+  const stripeT = (c1, c2) => canvasTex(128, (g, s) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? c1 : c2; g.fillRect(i * s / 8, 0, s / 8, s); } });
+  const awnT = [stripeT('#ffffff', '#d8453a'), stripeT('#ffffff', '#2f6db5'), stripeT('#ffe9a8', '#2e9b5b'), stripeT('#ffffff', '#e0a72a')];
+  const KINDS = ['fruit', 'veg', 'fish', 'ddeok', 'fruit', 'clothes', 'veg', 'ddeok', 'fruit', 'veg'];
+  let n = 0;
+  for (let i = 0; i < 5; i++) for (const side of [1, -1]) {
+    const x = MARKET.x1 - 3 - i * 4, z = side * 3.65, kind = KINDS[n], ci = n % 4; n++;
+    const st = { x, z, side, kind, hw: 1.45, hd: 0.55 }; STALLS.push(st);
+    box(2.9, 0.06, 1.1, woodM, x, 0.76, z);                                         // 탁자판
+    for (const lx of [-1.35, 1.35]) for (const lz of [-0.45, 0.45]) box(0.06, 0.74, 0.06, woodM, x + lx, 0.37, z + lz, { cast: false });
+    box(2.92, 0.32, 0.02, clothM[ci], x, 0.58, z - side * 0.56, { cast: false });   // 앞 천(고양이는 밑으로 쏙)
+    const awn = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.04, 1.9), new THREE.MeshStandardMaterial({ map: awnT[ci], roughness: 0.8 }));
+    awn.position.set(x, 2.25, z - side * 0.25); awn.rotation.x = side * 0.22; awn.castShadow = true; awn.receiveShadow = true; scene.add(awn);
+    for (const ax of [-1.5, 1.5]) box(0.07, 2.2, 0.07, woodM, x + ax, 1.1, z + side * 0.6, { cast: false });
+    st.goods = kind;
+  }
+  // 물건들: 종류별로 한 번에 (인스턴스)
+  const GOODS = { fruit: [0xff7b1c, 0xd8262a, 0xf2c230], veg: [0x3f9a3a, 0x7cc24a, 0xd9e6b8], ddeok: [0xd93a2a, 0xffffff, 0xf0a030], clothes: [0xe05a9a, 0x4a7bd0, 0xf2f2f2] };
+  const cnt = STALLS.filter((s) => s.kind !== 'fish').length * 24;
+  const ig = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.55 }), cnt);
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), col = new THREE.Color();
+  let k = 0;
+  for (const st of STALLS) {
+    if (st.kind === 'fish') continue;
+    for (let j = 0; j < 24; j++) {
+      const gx = st.x + (j % 8 - 3.5) * 0.32 + rr(-0.04, 0.04), gz = st.z + (Math.floor(j / 8) - 1) * 0.3;
+      let r = 0.07, sy = 1, y = 0.79 + r;
+      if (st.kind === 'veg') { r = 0.06; sy = 2.2; y = 0.79 + r * 1.2; }
+      if (st.kind === 'ddeok') { r = 0.05; sy = 0.6; y = 0.82; }
+      if (st.kind === 'clothes') { r = 0.12; sy = 0.35; y = 0.8 + Math.floor(j / 8) * 0.03; }
+      ps.set(gx, y, gz); sc.set(r, r * sy, st.kind === 'veg' ? r : r); q.setFromEuler(new THREE.Euler(st.kind === 'veg' ? 1.3 : 0, rr(0, 3), 0));
+      ig.setMatrixAt(k, mtx.compose(ps, q, sc)); ig.setColorAt(k, col.setHex(GOODS[st.kind][j % 3])); k++;
+    }
+  }
+  ig.castShadow = true; ig.receiveShadow = true; scene.add(ig);
+  // 떡볶이 냄비 김
+  // 생선 좌판: 얼음 상자 + 생선들
+  const fishSt = STALLS.find((s) => s.kind === 'fish'); market.fishSt = fishSt;
+  box(2.6, 0.12, 0.9, new THREE.MeshStandardMaterial({ color: 0xe8f4fa, roughness: 0.3 }), fishSt.x, 0.85, fishSt.z);
+  const fishM = new THREE.MeshStandardMaterial({ color: 0xb8c4cc, roughness: 0.25, metalness: 0.6 });
+  const finM = new THREE.MeshStandardMaterial({ color: 0x7f8c96, roughness: 0.4, metalness: 0.4 });
+  market.fishes = [];
+  for (let j = 0; j < 8; j++) {
+    const g = new THREE.Group(); g.position.set(fishSt.x - 1.05 + j * 0.3, 0.94, fishSt.z + (j % 2 ? 0.15 : -0.12)); g.rotation.y = Math.PI / 2 + rr(-0.2, 0.2);
+    pm(sphG, fishM, [0, 0, 0], [0.045, 0.03, 0.13], g);
+    pm(new THREE.ConeGeometry(0.04, 0.06, 4), finM, [0, 0, 0.15], null, g).rotation.x = Math.PI / 2;
+    pm(sphG, DM.nose, [0.03, 0.01, -0.09], [0.008, 0.008, 0.008], g);
+    scene.add(g); market.fishes.push(g);
+  }
+  const fishLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex('🐟 생선', '#ffffffee'), transparent: true, depthWrite: false }));
+  fishLabel.scale.set(0.34, 0.17, 1); fishLabel.position.set(fishSt.x, 1.35, fishSt.z); scene.add(fishLabel); market.fishLabel = fishLabel;
+}
+// 사람 만들기 (알바생과 같은 방식, 색만 다르게)
+function makePerson(o) {
+  const M_ = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const skin = M_(0xe9b994, 0.7), pants = M_(o.pants), shirt = M_(o.shirt), apron = M_(o.apron, 0.6), hair = M_(o.hair, 0.6), shoe = M_(o.shoe, 0.5);
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const legs = [], arms = [];
+  for (const s of [-1, 1]) {
+    const l = new THREE.Group(); l.position.set(s * 0.1, 0.86, 0); body.add(l);
+    pm(new THREE.CylinderGeometry(0.075, 0.065, 0.82, 10), pants, [0, -0.41, 0], null, l);
+    pm(new THREE.CylinderGeometry(0.075, 0.08, 0.3, 10), shoe, [0, -0.7, 0], null, l);   // 장화
+    legs.push(l);
+  }
+  pm(new THREE.CapsuleGeometry(0.19, 0.38, 4, 12), shirt, [0, 1.15, 0], [1, 1, 0.75], body);
+  pm(boxG, apron, [0, 1.0, -0.15], [0.34, 0.62, 0.02], body);                              // 앞치마
+  const head = new THREE.Group(); head.position.set(0, 1.6, 0); body.add(head);
+  pm(sphG, skin, [0, 0, 0], [0.115, 0.13, 0.115], head);
+  pm(sphG, hair, [0, 0.05, 0.015], [0.12, 0.09, 0.12], head);
+  pm(new THREE.TorusGeometry(0.115, 0.018, 6, 20), M_(o.band, 0.6), [0, 0.04, 0], null, head).rotation.x = Math.PI / 2; // 머리띠
+  for (const s of [-1, 1]) pm(sphG, M_(0x111111, 0.2), [s * 0.042, 0.0, -0.108], [0.012, 0.014, 0.008], head);
+  pm(sphG, M_(0x2a1d16, 0.6), [0, -0.055, -0.1], [0.04, 0.012, 0.01], head);             // 콧수염
+  for (const s of [-1, 1]) {
+    const a = new THREE.Group(); a.position.set(s * 0.23, 1.43, 0); body.add(a);
+    pm(new THREE.CylinderGeometry(0.055, 0.05, 0.55, 10), shirt, [0, -0.27, 0], null, a);
+    pm(sphG, skin, [0, -0.57, 0], [0.055, 0.065, 0.055], a);
+    arms.push(a);
+  }
+  const icons = {}; for (const [k, t, c] of o.icons) icons[k] = labelTex(t, c);
+  const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: Object.values(icons)[0], transparent: true, depthWrite: false }));
+  icon.scale.set(0.5, 0.25, 1); icon.position.y = 2.05; g.add(icon);
+  g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  scene.add(g);
+  return { g, body, head, legs, arms, icon, icons, speed: 0, phase: 0 };
+}
+const vendor = Object.assign(makePerson({ shirt: 0xf2efe6, pants: 0x3a4150, apron: 0x2c5fa0, hair: 0x222222, shoe: 0xf0c020, band: 0xffffff,
+  icons: [['look', '👀 손님 보는 중', '#fff3c4'], ['away', '🔪 생선 손질 중', '#ffffffee'], ['chase', '❗ 이 녀석!', '#ffd0c8'], ['search', '❓ 어디 갔지', '#e8e0ff'], ['back', '💦 헉헉', '#e0f2ff'], ['stumble', '💫 어이쿠', '#e8e0ff']] }),
+  { x: 0, z: 0, yaw: 0, mode: 'work', sub: 'look', t: 4, chaseT: 0 });
+vendor.home = [market.fishSt.x, market.fishSt.z + 0.95]; vendor.x = vendor.home[0]; vendor.z = vendor.home[1]; vendor.yaw = 0;
+function stallUnder(x, z) { return STALLS.find((s) => Math.abs(x - s.x) < s.hw - 0.05 && Math.abs(z - s.z) < s.hd); }
+function vendorGoal(tx, tz) { // 좌판 뒤 ↔ 길: 좌판 옆 통로로 돌아서 다닌다
+  const st = market.fishSt, lane = st.x + st.hw + 0.5, atLane = Math.abs(vendor.x - lane) < 0.25;
+  const vb = vendor.z > st.z + 0.45, tb = tz > st.z + 0.45;
+  if (vb === tb) return [tx, tz];
+  return atLane ? [lane, tb ? st.z + 0.95 : st.z - 0.9] : [lane, vendor.z];
+}
+function vendorMove(tx, tz, sp, dt) {
+  const [gx, gz] = vendorGoal(tx, tz), vx = gx - vendor.x, vz = gz - vendor.z, L = Math.hypot(vx, vz);
+  vendor.speed = damp(vendor.speed, L > 0.08 ? sp : 0, 6, dt);
+  if (L > 0.05) vendor.yaw += wrapA(Math.atan2(-vx, -vz) - vendor.yaw) * Math.min(1, dt * 8);
+  vendor.x += -Math.sin(vendor.yaw) * vendor.speed * dt; vendor.z += -Math.cos(vendor.yaw) * vendor.speed * dt;
+  return Math.hypot(tx - vendor.x, tz - vendor.z);
+}
+function grabFish() {
+  if (S.loot.fish >= 2) { caption('생선은 두 마리면 충분해', '', 1.6); return; }
+  const f = market.fishes.find((m) => m.visible); if (f) f.visible = false;
+  S.loot.fish++; S.fishHot++; updateLoot(); sfx.pop();
+  if (vendor.mode === 'work' && vendor.sub === 'look' && Math.hypot(S.x - vendor.x, S.z - vendor.z) < 5) { caption('생선 앙! …앗', 'yellow', 1.0); setTimeout(vendorAlarm, 400); }
+  else caption('살며시… 생선 한 마리 물었다 🐟', '', 2.0);
+}
+function vendorAlarm() {
+  if (vendor.mode === 'chase') return;
+  vendor.mode = 'chase'; vendor.chaseT = 0; caption('생선가게 아저씨: 야 이 녀석! 거기 서!!', 'yellow', 2.0); sfx.yelp(0.5);
+}
+function updateMarket(dt, T) {
+  const v = vendor, d = Math.hypot(S.x - v.x, S.z - v.z);
+  if (inMarket(S.x) && !S.marketSeen) { S.marketSeen = true; caption('시장 구경도 하고~ 🏮', 'yellow', 2.2); setTimeout(() => find('market'), 1000); }
+  S.hidden = !!stallUnder(S.x, S.z);
+  if (v.mode === 'work') {
+    v.t -= dt; v.speed = damp(v.speed, 0, 6, dt);
+    v.yaw += wrapA((v.sub === 'look' ? 0 + clamp(wrapA(Math.atan2(-(S.x - v.x), -(S.z - v.z))), -0.9, 0.9) : Math.PI) - v.yaw) * Math.min(1, dt * 4);
+    if (v.t <= 0) { v.sub = v.sub === 'look' ? 'away' : 'look'; v.t = v.sub === 'look' ? rr(3, 5) : rr(4, 7); }
+    if (v.sub === 'look' && S.fishHot > 0 && d < 3.5 && !S.hidden) vendorAlarm();
+    if (S.fishHot > 0 && (d > 7 || !inMarket(S.x)) && !S.fishSaid) { S.fishSaid = true; S.fishHot = 0; setTimeout(() => find('fish'), 600); }
+  } else if (v.mode === 'chase') {
+    v.chaseT += dt;
+    const dd = vendorMove(S.x, S.z, 1.9, dt);
+    for (const dg of dogs) if (dg.g.visible && Math.hypot(dg.x - v.x, dg.z - v.z) < 0.45 && v.stumbleCd <= 0) { v.mode = 'stumble'; v.t = 0; v.stumbleCd = 4; caption('어이쿠, 강아지야 비켜라!', '', 1.4); break; }
+    if (S.hidden && dd > 0.9) { v.mode = 'search'; v.t = 0; caption('아저씨: 어디 갔지…?', '', 1.8); }
+    else if (!inMarket(S.x) || v.chaseT > 12) { v.mode = 'return'; caption('아저씨: 헉헉… 다음엔 꼭 잡는다!', '', 2.2); S.fishSaid = false; }
+    else if (dd < 0.5) {
+      v.mode = 'return'; if (S.loot.fish > 0) { S.loot.fish--; updateLoot(); const f = market.fishes.find((m) => !m.visible); if (f) f.visible = true; }
+      S.fishHot = 0; caption('아저씨: 요 녀석! …에휴, 귀엽긴 해서 봐준다 (쓰담)', '', 2.4); sfx.purr(1);
+    }
+  } else if (v.mode === 'search') {
+    v.t += dt; v.speed = damp(v.speed, 0, 6, dt); v.yaw += Math.sin(v.t * 2.5) * dt * 2;
+    if (!S.hidden && d < 2.5) vendorAlarm();
+    else if (v.t > 3.5) { v.mode = 'return'; caption('아저씨: 에잇, 놓쳤네…', '', 1.8); if (S.hidden) { setTimeout(() => find('hide'), 800); } }
+  } else if (v.mode === 'stumble') {
+    v.t += dt; v.speed = damp(v.speed, 0, 8, dt); if (v.t > 1.2) v.mode = 'chase';
+  } else if (v.mode === 'return') {
+    if (vendorMove(v.home[0], v.home[1], 1.1, dt) < 0.12) { v.mode = 'work'; v.sub = 'away'; v.t = rr(3, 5); v.speed = 0; }
+  }
+  v.stumbleCd = (v.stumbleCd || 0) - dt;
+  // 고양이와 겹치지 않게
+  if (d < 0.32 && d > 1e-4 && !S.hidden) { S.x = v.x + (S.x - v.x) / d * 0.32; S.z = v.z + (S.z - v.z) / d * 0.32; }
+  // 자세
+  v.g.position.set(v.x, 0, v.z); v.g.rotation.y = v.yaw;
+  v.phase += v.speed * dt * 5.5;
+  const sw = Math.sin(v.phase) * 0.55 * clamp(v.speed, 0, 1), st = v.mode === 'stumble', away = v.mode === 'work' && v.sub === 'away';
+  v.legs[0].rotation.x = sw; v.legs[1].rotation.x = -sw;
+  v.arms[0].rotation.set(st ? 0 : away ? -0.9 + Math.sin(T * 9) * 0.25 : -sw * 0.8, 0, st ? -1.3 + Math.sin(T * 14) * 0.4 : 0);
+  v.arms[1].rotation.set(away ? -0.8 : st ? 0 : sw * 0.8, 0, st ? 1.3 : 0);
+  v.body.rotation.x = st ? Math.sin(v.t * 9) * 0.18 : v.mode === 'chase' ? 0.12 : 0;
+  v.head.rotation.y = v.mode === 'search' ? Math.sin(T * 3) * 0.7 : 0;
+  v.icon.material.map = v.icons[v.mode === 'work' ? v.sub : v.mode === 'return' ? 'back' : v.mode];
+  market.fishLabel.visible = Math.hypot(S.x - market.fishSt.x, S.z - market.fishSt.z) < 4;
+  // 홍등 살랑
+  market.lanternM.emissiveIntensity = 0.5 + Math.sin(T * 2) * 0.08;
+}
+
 /* ───────────── 구공이 동상 (집사가 만든 3D 구공이) ───────────── */
 const STATUE = { x: 2.2, z: -3.7 };
 {
@@ -2023,6 +2222,9 @@ const SPOTS = [
   { id: 'fight', e: '😾', n: '대장냥 이기기', h: '나비 곁을 지키는 대장냥과 냥냥펀치 대결' },
   { id: 'date', e: '💕', n: '나비랑 데이트', h: '츄르·참치로 호감 100% 채우고 같이 산책' },
   { id: 'statue', e: '🗿', n: '구공이 동상', h: '찻길 건너 인도에 서 있는 누군가의 동상 킁킁' },
+  { id: 'market', e: '🏮', n: '시장 구경', h: '동네 서쪽 끝, 홍등 달린 냥냥 전통시장' },
+  { id: 'fish', e: '🐟', n: '생선 슬쩍', h: '아저씨가 등 돌릴 때 생선 물고 무사히 빠져나오기' },
+  { id: 'hide', e: '🫥', n: '좌판 밑 숨바꼭질', h: '쫓기면 좌판 밑으로 쏙! 아저씨 따돌리기' },
 ];
 
 /* ───────────── 상태 ───────────── */
@@ -2040,7 +2242,7 @@ const S = {
   pounceT: -1, mouseNear: false,
   annoy: 0, swatT: -1, dogNear: false, swats: 0, grumbled: false, lickCd: 0,
   carry: 0, thrown: null, sausageSeen: false,
-  inStore: false, loot: { churu: 0, tuna: 0 }, hot: 0, lastKind: 'churu', storeTip: false,
+  inStore: false, loot: { churu: 0, tuna: 0, fish: 0 }, fishHot: 0, hidden: false, hot: 0, lastKind: 'churu', storeTip: false,
 };
 
 /* ───────────── UI ───────────── */
@@ -2137,8 +2339,9 @@ $('btn-start').addEventListener('click', () => {
 });
 
 /* ───────────── 동작 ───────────── */
-function zoneOf(x, z) { return z >= 3 ? '골목' : z <= -3 ? '공원' : '찻길'; }
+function zoneOf(x, z) { return x < -28.6 ? '시장' : z >= 3 ? '골목' : z <= -3 ? '공원' : '찻길'; }
 function surfaceAt(x, z) {
+  if (x < -28.6) return 'walk';
   if (z < -5.2) return 'snow';
   if (Math.abs(z) <= 3) return 'road';
   if (z < 5.2 && z > -5.2) return 'walk';
@@ -2182,6 +2385,8 @@ function sniffTarget() {
   }
   if (Math.hypot(S.x - nabi.x, S.z - nabi.z) < 1.1 && romance.dateT < 0 && !romance.fight) return 'nabi';
   if (Math.hypot(S.x - STATUE.x, S.z - STATUE.z) < 1.2) return 'statue';
+  if (Math.abs(S.x - market.fishSt.x) < 1.4 && S.z < market.fishSt.z - 0.3 && S.z > market.fishSt.z - 1.3 && market.fishes.some((f) => f.visible)) return 'fish';
+  if (S.hidden && vendor.mode !== 'chase') return 'hide';
   if (S.mouseNear) return 'mouse';
   if (S.nearPigeon) return 'pigeon';
   if (rectDist(FLOWER, S.x, S.z) < 1.4) return 'flower';
@@ -2195,6 +2400,8 @@ function sniff() {
   const t = sniffTarget(); if (!t) return;
   if (t === 'mouse') { pounce(); return; }
   if (t === 'nabi') { nabiAct(); return; }
+  if (t === 'fish') { S.sniffT = 0; S.sniffTarget = t; sfx.sniff(); grabFish(); return; }
+  if (t === 'hide') { caption(['좌판 밑은 아늑하다…', '여기 숨으면 아무도 몰라 🫥', '킁킁… 사과 냄새'][Math.floor(rnd() * 3)], '', 1.8); return; }
   if (t === 'statue') { S.sniffT = 0; S.sniffTarget = t; sfx.sniff(); caption(S.found.has('statue') ? '역시 잘생겼어… 우유도 들고 있네' : '어?! 나랑 똑같이 생겼다?! 😼', 'yellow', 2.4); setTimeout(() => find('statue'), 1200); return; }
   S.sniffT = 0; S.sniffTarget = t; sfx.sniff();
   if (t === 'churu' || t === 'tuna') grabItem(t);
@@ -2223,7 +2430,7 @@ function collide() {
       if (i === 0) S.x = b.minx - r; else if (i === 1) S.x = b.maxx + r; else if (i === 2) S.z = b.minz - r; else S.z = b.maxz + r;
     }
   }
-  S.x = clamp(S.x, -27, 27); S.z = clamp(S.z, -22.3, 8.1);
+  S.x = clamp(S.x, -49.5, 27); S.z = clamp(S.z, -22.3, 8.1);
 }
 
 /* ───────────── 화면 크기 ───────────── */
@@ -2305,7 +2512,7 @@ scene.updateMatrixWorld(true);
 }
 // 멀리 있는 동물은 쉬게(안 그림)
 function cullFar() {
-  for (const o of [...dogs, ...pigeons, tom, nabi]) { const p = o.g.position; o.g.visible = (p.x - S.x) ** 2 + (p.z - S.z) ** 2 < 576; }
+  for (const o of [...dogs, ...pigeons, tom, nabi, vendor]) { const p = o.g.position; o.g.visible = (p.x - S.x) ** 2 + (p.z - S.z) ** 2 < 576; }
   mouse.g && (mouse.g.visible = (mouse.g.position.x - S.x) ** 2 + (mouse.g.position.z - S.z) ** 2 < 400);
 }
 function loop(now) {
@@ -2421,14 +2628,15 @@ function update(dt, T) {
   updateSausages(dt, T);
   updateStore(dt, T);
   updateCats(dt, T);
+  updateMarket(dt, T);
   if (S.swatT >= 0) { S.swatT += dt; if (S.swatT > 0.5) S.swatT = -1; }
   ui.swat.classList.toggle('hidden', romance.fight ? false : (!S.dogNear || S.swatT >= 0 || S.lying));
   const swLabel = romance.fight ? '🐾 냥냥펀치' : '🐾 냥펀치'; if (ui.swat.textContent !== swLabel) ui.swat.textContent = swLabel;
 
   // 킁킁 버튼
   const st = sniffTarget();
-  const nabiLabel = !romance.beaten ? '나비한테 가기' : romance.aff >= 1 ? '💕 데이트' : S.loot.churu ? '🎁 츄르 주기' : S.loot.tuna ? '🎁 참치 주기' : '인사';
-  const label = { statue: '동상 킁킁', nabi: nabiLabel, churu: '츄르 물기', tuna: '참치캔 물기', shelf: '과자 툭!', mouse: '덮치기', pigeon: '인사', flower: '꽃냄새', clover: '풀 감상', snowman: '눈사람', car: '타이어' }[st] || '';
+  const nabiLabel = !romance.beaten ? '나비한테 가기' : romance.aff >= 1 ? '💕 데이트' : S.loot.fish ? '🎁 생선 주기' : S.loot.churu ? '🎁 츄르 주기' : S.loot.tuna ? '🎁 참치 주기' : '인사';
+  const label = { fish: '생선 물기', hide: '숨어 있기', statue: '동상 킁킁', nabi: nabiLabel, churu: '츄르 물기', tuna: '참치캔 물기', shelf: '과자 툭!', mouse: '덮치기', pigeon: '인사', flower: '꽃냄새', clover: '풀 감상', snowman: '눈사람', car: '타이어' }[st] || '';
   if (label !== S.lastNear) { S.lastNear = label; ui.sniffLabel.textContent = label; }
   // 상황 버튼은 한 번에 하나만: 대결 > 킁킁·물기·선물 > 소시지 던지기 > 냥펀치
   const canThrow = !ui.throwBtn.classList.contains('hidden'), canSwat = !ui.swat.classList.contains('hidden');
