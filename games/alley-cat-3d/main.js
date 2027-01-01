@@ -1,12 +1,13 @@
 const $ = i => document.getElementById(i);
 const TURNS = 12, LIMIT = 10, EYE = 1.5;
 const SND = { meow: '../../assets/sounds/cat-meow.mp3', purr: '../../assets/sounds/cat-purr.mp3' };
+const RATE = { kkami: 1.5, snow: 1.15, siam: .78 };          // 목소리 높이
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = v => Math.max(0, Math.min(100, v));
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 /* ---------- 저장: 치즈 엔딩은 2D판과 같은 수첩을 쓴다 ---------- */
-const KEY = { cheese: 'alleycat.ends', tux: 'alleycat.ends.tux', button: 'alleycat.ends.button', mist: 'alleycat.ends.mist', kkami: 'alleycat.ends.kkami' }, found = {};
+const KEY = { cheese: 'alleycat.ends', tux: 'alleycat.ends.tux', button: 'alleycat.ends.button', mist: 'alleycat.ends.mist', kkami: 'alleycat.ends.kkami', snow: 'alleycat.ends.snow', siam: 'alleycat.ends.siam' }, found = {};
 let sound = true;
 for (const c in CATS) { try { found[c] = JSON.parse(localStorage.getItem(KEY[c]) || '[]').filter(k => CATS[c].ends[k]); } catch (e) { found[c] = []; } }
 try { sound = localStorage.getItem('alleycat.snd') !== '0'; BOT.on = localStorage.getItem('alleycat.bot') !== '0'; } catch (e) {}
@@ -47,17 +48,19 @@ const LOOK = {
   tux: { tex: 'tux', size: [700, 840], piv: [330, 560], foot: 806, mid: 230, u: .00088, e1: [396, 228, -.6], e2: [495, 297, -.6], es: 1.45, neck: [330, 330], hd: [0, 90, 230, -.76, .65], face: [450, 262, 120], a: [430, 110, 437, 58], b: [572, 218, 628, 194], er: 58, limb: [268, 600, 45, 165], nose: [408, 322], body: [230, 420] },
   button: { tex: 'calico', size: [960, 1001], piv: [410, 640], foot: 965, mid: 490, u: .00086, e1: [402, 257, .1], e2: [563, 229, .3], es: 1.75, neck: [490, 440], hd: [0, 320, 490, 0, 1], face: [500, 290, 135], a: [340, 190, 292, 128], b: [600, 180, 612, 110], er: 72, limb: [845, 775, 75, 260], nose: [498, 300], body: [400, 620], sit: { tex: 'calicoSit', size: [760, 1001], limb: [90, 830, 70, 230] } },
   mist: { tex: 'mist', size: [720, 900], piv: [430, 560], foot: 868, mid: 414, u: .00096, e1: [506, 160, -.1], e2: [601, 171, -.1], es: .88, neck: [540, 290], hd: [0, 215, 335, 0, 1], face: [551, 185, 95], a: [500, 112, 470, 66], b: [636, 124, 664, 88], er: 46, limb: [70, 785, 45, 175], nose: [551, 214], body: [441, 585] },
-  kkami: { tex: 'kkami', size: [607, 930], piv: [300, 600], foot: 908, mid: 300, u: .00056, near: [.98, .37, .285, .13], night: 1, e1: [338, 273, .23], e2: [461, 244, .23], es: 1.25, neck: [400, 420], hd: [0, 330, 450, 0, 1], face: [410, 290, 125], a: [240, 160, 205, 130], b: [500, 130, 510, 70], er: 62, limb: [90, 830, 60, 230], nose: [412, 312], body: [320, 620] }
+  kkami: { tex: 'kkami', size: [607, 930], piv: [300, 600], foot: 908, mid: 300, u: .00056, near: [.98, .37, .285, .13], night: 1, e1: [338, 273, .23], e2: [461, 244, .23], es: 1.25, neck: [400, 420], hd: [0, 330, 450, 0, 1], face: [410, 290, 125], a: [240, 160, 205, 130], b: [500, 130, 510, 70], er: 62, limb: [90, 830, 60, 230], nose: [412, 312], body: [320, 620] },
+  snow: { tex: 'snow', size: [603, 875], piv: [290, 560], foot: 836, mid: 285, u: .00094, e1: [325, 182, -.19], e2: [405, 197, -.19], es: .76, neck: [350, 300], hd: [0, 250, 400, 0, 1], face: [362, 205, 90], a: [315, 110, 295, 62], b: [440, 120, 474, 88], er: 46, limb: [120, 770, 60, 190], nose: [360, 238], body: [290, 560] },
+  siam: { tex: 'siam', size: [348, 875], piv: [170, 560], foot: 843, mid: 170, u: .00106, e1: [125, 372, -.16], e2: [205, 372, .16], es: .74, neck: [172, 470], hd: [0, 440, 540, 0, 1], face: [165, 385, 80], a: [105, 310, 76, 268], b: [230, 310, 258, 268], er: 44, limb: [155, 800, 50, 190], nose: [165, 415], body: [180, 500] }
 };
 const VS = `uniform vec2 size,piv,pos;uniform vec3 tr,org;varying vec2 v;
 void main(){v=(position.xy*1.2-.1)*size;vec2 q=(v-piv)*tr.x;float c=cos(tr.y),s=sin(tr.y);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)+pos+piv;
 gl_Position=projectionMatrix*modelViewMatrix*vec4((q.x-org.x)*org.z,(org.y-q.y)*org.z,position.z,1.);}`;
 const FS = `precision highp float;varying vec2 v;uniform sampler2D tx;uniform vec2 size,face,neck,nosep,body;uniform vec3 e1,e2,facec,tint;uniform vec4 ea,eb,limb;uniform float hd[5];
-uniform float kind,eye,tail,hr,ear,nose,breath,pup,shine,es,er,night;
+uniform float kind,eye,wk,tail,hr,ear,nose,breath,pup,shine,es,er,night;
 float g(vec2 d,float r){return exp(-dot(d,d)/(r*r));}
 vec2 rot(vec2 d,float a){float c=cos(a),s=sin(a);return vec2(d.x*c-d.y*s,d.x*s+d.y*c);}
 vec2 lid(vec2 q,vec3 e){vec2 d=rot(q-e.xy,e.z)/es;d.y*=1.+min(eye,0.)*exp(-d.x*d.x/1400.-d.y*d.y/500.);d*=1.-pup*.42*exp(-dot(d,d)/170.);return e.xy+rot(d*es,-e.z);}
-vec4 shut(vec4 c,vec2 q,vec3 e){
+vec4 shut(vec4 c,vec2 q,vec3 e,float eye){
  float k=clamp(eye/3.,0.,1.);vec2 d=rot(q-e.xy,e.z)/es;float x=d.x/33.,edge=mix(-19.,9.,k)*(1.-x*x)+2.;
  float w=(1.-smoothstep(.72,1.,length(vec2(x,d.y/21.))))*(1.-smoothstep(edge-2.,edge+1.,d.y))*smoothstep(0.,.12,k);
  c=mix(c,texture2D(tx,(e.xy+rot((d-vec2(0,24))*es,-e.z))/size),w);
@@ -75,7 +78,7 @@ void main(){
  }
  vec2 u=q/size;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)discard;
  vec4 c=texture2D(tx,u);
- if(kind>.5&&eye>0.){c=shut(c,q,e1);c=shut(c,q,e2);}
+ if(kind>.5){float a=max(eye,3.3*wk),b=max(eye,-3.3*wk);if(a>0.)c=shut(c,q,e1,a);if(b>0.)c=shut(c,q,e2,b);}
  if(c.a<.01)discard;
  float gl=night*(1.-smoothstep(17.,25.,min(distance(q,e1.xy),distance(q,e2.xy))/es*1.18))*smoothstep(.18,.4,c.r);c.rgb*=mix(tint,vec3(1.12),gl);if(kind>.5)c.rgb+=shine*vec3(.85,1.,.45)*(g(q-e1.xy,11.*es)+g(q-e2.xy,11.*es))*c.a;gl_FragColor=c;}`;
 const quadGeo = new THREE.BufferGeometry();
@@ -88,12 +91,12 @@ function rawTex(img) {
 function sheet(img, L, kind, size) {
   rawTex(img); const V = a => new THREE.Vector2(...a), W = a => new THREE.Vector3(...a), f = n => ({ value: n });
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true,
-    uniforms: { tx: f(raw[img]), kind: f(kind), size: f(V(size || L.size)), piv: f(V(L.piv)), pos: f(V([0, 0])), tr: f(W([1, 0, 0])), org: f(W([L.mid, L.foot, L.u])), e1: f(W(L.e1)), e2: f(W(L.e2)), es: f(L.es), neck: f(V(L.neck)), hd: f(L.hd), facec: f(W(L.face)), face: f(V([0, 0])), ea: f(new THREE.Vector4(...L.a)), eb: f(new THREE.Vector4(...L.b)), er: f(L.er), limb: f(new THREE.Vector4(...L.limb)), nosep: f(V(L.nose)), body: f(V(L.body)), tint: f(W([1, 1, 1])), eye: f(0), tail: f(0), hr: f(0), ear: f(0), nose: f(0), breath: f(0), pup: f(0), shine: f(0), night: f(L.night || 0) } });
+    uniforms: { tx: f(raw[img]), kind: f(kind), size: f(V(size || L.size)), piv: f(V(L.piv)), pos: f(V([0, 0])), tr: f(W([1, 0, 0])), org: f(W([L.mid, L.foot, L.u])), e1: f(W(L.e1)), e2: f(W(L.e2)), es: f(L.es), neck: f(V(L.neck)), hd: f(L.hd), facec: f(W(L.face)), face: f(V([0, 0])), ea: f(new THREE.Vector4(...L.a)), eb: f(new THREE.Vector4(...L.b)), er: f(L.er), limb: f(new THREE.Vector4(...L.limb)), nosep: f(V(L.nose)), body: f(V(L.body)), tint: f(W([1, 1, 1])), eye: f(0), wk: f(0), tail: f(0), hr: f(0), ear: f(0), nose: f(0), breath: f(0), pup: f(0), shine: f(0), night: f(L.night || 0) } });
   const o = new THREE.Mesh(quadGeo, m); o.frustumCulled = false; return o;
 }
 
 /* ---------- 몸짓 ---------- */
-const BASE = { x: 0, y: 0, z: 0, s: 1, r: 0, um: 0, tw: 0, dk: 0, eye: 0, tail: 0, fx: 0, fy: 0, hr: 0, ear: 0, nose: 0, pup: 0, item: 0, ix: 0, iy: 0, ir: 0, red: 0 };
+const BASE = { x: 0, y: 0, z: 0, s: 1, r: 0, um: 0, tw: 0, dk: 0, eye: 0, wk: 0, tail: 0, fx: 0, fy: 0, hr: 0, ear: 0, nose: 0, pup: 0, item: 0, ix: 0, iy: 0, ir: 0, red: 0 };
 const POSE = {
   cheese(o, k, t, d, q) {
     const sn = f => Math.sin(t * f); o.tail = sn(1.3) * 8 * q;
@@ -197,6 +200,39 @@ const POSE = {
       case 'end_pocket': o.tw = 1; o.eye = 3.3; o.hr = sn(1.2) * .06; break;
       case 'end_follow': o.hr = .2 * sn(1.1); o.eye = -.3; o.pup = .6; o.tail = sn(3) * 20; break;
     }
+  },
+  snow(o, k, t, d, q) {                                     // wk: 한쪽 눈만 감기. -1은 노란 눈, 1은 파란 눈
+    const sn = f => Math.sin(t * f); o.tail = sn(1.1) * 8 * q;
+    switch (k) {
+      case 'blue': o.wk = -1; o.eye = 0; o.z = .1; break;
+      case 'amber': o.wk = 1; o.eye = 0; o.z = .1; o.hr = .1; break;
+      case 'groom': o.fy = 50; o.hr = sn(3) * .1 * q; o.eye = 2.5; break;
+      case 'curl': o.x = sn(26) * 5 * q; o.fy = 22; o.ear = .4; o.eye = 1; o.tail = 24; o.s = .97; break;
+      case 'gaze': o.fy = -48; o.hr = .16; o.eye = -.4; o.pup = .5; break;
+      case 'happy': o.eye = 3.3; o.hr = sn(2) * .08; o.z = .06; break;
+      case 'annoy': o.ear = .6; o.eye = .8; o.x = -40; o.s = 1.04; break;
+      case 'end_melt': case 'end_frost': o.x = -1900; break;
+      case 'end_hidden': o.fy = -40; o.hr = .1 + sn(.8) * .04; o.eye = -.2; break;
+      case 'end_coat': o.eye = 3.3; o.z = .2; break;
+      case 'end_amber': o.wk = d % 3 < 2.2 ? 1 : 0; break;
+    }
+  },
+  siam(o, k, t, d, q) {
+    const sn = f => Math.sin(t * f); o.tail = 0;
+    switch (k) {
+      case 'walk': o.tail = -Math.max(0, sn(7)) * 42 * q; o.r = sn(7) * .018 * q; o.y = -Math.abs(sn(7)) * 9 * q; break;
+      case 'circle': o.x = sn(1.5) * 150 * q; o.hr = -sn(1.5) * .1; o.tail = -Math.max(0, sn(7)) * 36 * q; o.y = -Math.abs(sn(7)) * 7 * q; break;
+      case 'sniff': o.fy = 46; o.z = .18; o.nose = sn(20) * 6; o.eye = .8; break;
+      case 'talk': o.fy = -30; o.hr = sn(6) * .09 * q; o.eye = 1.2; o.nose = Math.max(0, sn(6)) * 8; break;
+      case 'block': o.tail = -95; o.z = .14; o.eye = -.2; break;
+      case 'lead': o.z = -.45; o.hr = .22; o.fx = 22; break;
+      case 'happy': o.eye = 3.3; o.z = .08; o.hr = sn(2) * .08; break;
+      case 'annoy': o.ear = .7; o.eye = 1.1; o.x = -30; break;
+      case 'swat': o.tail = d < .5 ? -190 : 0; o.z = .14; o.ear = .8; o.red = d < .4 ? .3 : 0; break;
+      case 'end_ban': o.ear = .9; o.eye = .8; break;
+      case 'end_badge': case 'end_hidden': o.eye = 2.2 + sn(1.5); o.z = .1; break;
+      case 'end_list': case 'end_ticket': o.x = -1900; break;
+    }
   }
 };
 // 바닥에 닿는 자리 [사진 x, 사진 y, 너비, 진하기]: 발마다 그림자를 붙여 떠 보이지 않게 한다
@@ -205,7 +241,9 @@ const TOUCH = {
   tux: [[-320, 770, 760, .8], [-320, 796, 560, 1], [108, 796, 130, 1]],
   button: [[390, 915, 620, .55], [455, 958, 150, 1], [340, 925, 125, 1], [560, 920, 140, 1], [160, 938, 260, .9]],
   mist: [[420, 832, 480, .55], [515, 857, 95, 1], [600, 854, 90, 1], [400, 844, 150, 1], [130, 824, 220, .9]],
-  kkami: [[300, 850, 500, .55], [365, 900, 150, 1], [478, 886, 130, 1], [140, 890, 240, .9]]
+  kkami: [[300, 850, 500, .55], [365, 900, 150, 1], [478, 886, 130, 1], [140, 890, 240, .9]],
+  snow: [[270, 790, 480, .55], [310, 824, 300, 1], [120, 785, 200, .9], [420, 768, 90, .9]],
+  siam: [[170, 800, 280, .5], [155, 835, 95, 1], [210, 776, 85, 1]]
 };
 // 골목에서 쉬는 동안: 대부분은 가만히 있고, 가끔 천천히 한 가지만 한다. 몸은 움직이지 않는다
 function fidget(o, id, t, q) {
@@ -235,7 +273,7 @@ class Cat {
       this.item = new THREE.Group(); this.ih = [470, 600]; const red = new THREE.MeshBasicMaterial({ color: 0xd2402f, fog: false, transparent: true }), ball = new THREE.Mesh(new THREE.IcosahedronGeometry(.032, 2), red); ball.renderOrder = 5; this.item.add(ball);
       const yarn = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0], [.05, .1], [.14, .09], [.22, .22], [.4, .5]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 40, .0045, 6), red); yarn.renderOrder = 4; this.item.add(yarn);
       this.towel = new THREE.Mesh(new THREE.PlaneGeometry(.62, .4), new THREE.MeshLambertMaterial({ map: tex(paint(256, 160, g => { g.fillStyle = '#eadfca'; g.fillRect(0, 0, 256, 160); for (let y = 0; y < 160; y += 10) for (let x = 0; x < 256; x += 12) { g.strokeStyle = '#b9a98c'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y + 8); g.lineTo(x + 12, y); g.stroke(); } })), transparent: true })); this.towel.rotation.x = -Math.PI / 2; this.towel.position.set(0, .02, .02); this.towel.renderOrder = 0; this.g.add(this.towel);
-    } else if (id === 'mist') { this.item = new THREE.Group(); this.ih = [0, 0]; } else {
+    } else if (['mist', 'snow', 'siam'].includes(id)) { this.item = new THREE.Group(); this.ih = [0, 0]; } else {
       this.item = new THREE.Group(); this.toy = sheet('hand', L, 0, [572, 491]); this.toy.material.uniforms.org.value.set(0, 0, L.u); this.item.add(this.toy); this.toy.renderOrder = 5; this.ih = [560, 425];
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(.135, .17, 1.2, 14), new THREE.MeshBasicMaterial({ color: 0x14151b, fog: false, transparent: true })); arm.rotation.z = .87; arm.position.set(.875, -.8, 0); arm.renderOrder = 4; this.item.add(arm);
       [[-330, .3], [-190, .27], [30, .32], [190, .28], [330, .3]].forEach(([x, s], i) => { const k = sheet(L.tex, L, 1); k.userData = { x, s, i }; k.position.z = .3 + (i % 2) * .08; k.visible = false; k.renderOrder = 6 + i % 2; this.g.add(k); this.kids.push(k); });
@@ -256,7 +294,7 @@ class Cat {
     const d = Math.hypot(camera.position.x - this.x, camera.position.z - this.z), dim = close ? 1 : Math.max(.3, Math.min(.95, 1.25 - d / 13));
     this.g.rotation.y = Math.atan2(camera.position.x - this.x, camera.position.z - this.z);
     u.pos.value.set(c.x, c.y); u.tr.value.set(c.s, c.r, 0); u.face.value.set(c.fx, c.fy); u.breath.value = Math.sin(now * 2) * .018;
-    for (const n of ['eye', 'tail', 'hr', 'ear', 'nose', 'pup']) u[n].value = c[n];
+    for (const n of ['eye', 'wk', 'tail', 'hr', 'ear', 'nose', 'pup']) u[n].value = c[n];
     const N = this.L.night;   // 까미는 털이 어둠에 묻히고 눈만 빛난다
     u.shine.value = close ? 0 : Math.max(0, Math.min(.9, (d - 4) / 5)); u.tint.value.setScalar(dim * (1 - .93 * c.dk) * (N ? (close ? .86 : .55) : 1));
     this.skin.position.z = c.z; this.skin.visible = c.x > -1300;
@@ -342,7 +380,7 @@ function meet(id, resume) {
   $('acts').innerHTML = Object.entries(D.acts).map(([k, v]) => `<button type="button" id="act-${k}" data-a="${k}">${v}</button>`).join('');
   $('wLab').textContent = D.meter || '경계심'; lock(true); ui('meet'); hud(); who.pose(id === 'tux' ? 'peek' : 'idle'); $('time').style.transform = 'scaleX(1)';
   $('say').textContent = again ? '다시 찾았다! 점박이가 "어떻게 알았지" 하는 얼굴이다.' : (who.spook ? '뛰어온 발소리에 이미 표정이 안 좋다. ' : '') + (D.meetIn && roomAt(who.x, who.z) ? D.meetIn : D.meet);
-  if (id !== 'tux' && id !== 'mist') play('meow', .5, 0, id === 'kkami' ? 1.5 : 1);
+  if (id !== 'tux' && id !== 'mist') play('meow', .5, 0, RATE[id] || 1);
   later(next, 2300);
 }
 function hud() {
@@ -393,21 +431,21 @@ function end(k) {
   $('cTitle').textContent = E[0]; $('cText').textContent = E[1]; $('cSub').textContent = E[2] + (fresh ? ' · 새 엔딩 발견!' : '');
   photo(c.id, k, E[0]);
   $('start').textContent = homeReady() && !homeSeen ? '다 같이 집으로 가기' : '다시 골목 걷기'; showMenu(); $('start').focus({ preventScroll: true });
-  if (k === 'hiss' && c.id !== 'mist') play('meow', .6); else if (['lap', 'hidden', 'butler', 'pal', 'sock', 'queen', 'maid', 'friend', 'pocket', 'follow'].includes(k)) play('purr', .7);
+  if ((k === 'hiss' && c.id !== 'mist') || k === 'ban') play('meow', .6); else if (['lap', 'hidden', 'butler', 'pal', 'sock', 'queen', 'maid', 'friend', 'pocket', 'follow', 'coat', 'amber', 'badge', 'pass'].includes(k)) play('purr', .7);
 }
 
-/* ---------- 집사 엔딩: 다섯 마리와 모두 단짝이 되면 우리 집으로 ---------- */
-const BEST = { cheese: ['lap', 'hidden'], tux: ['pal', 'hidden'], button: ['queen', 'hidden'], mist: ['friend', 'hidden'], kkami: ['pocket', 'hidden'] };
-const HOME = ['집사 엔딩: 우리 집', '치즈는 무릎, 단추는 방석, 달빛이는 창가, 점박이는 화분 뒤, 까미는 상자. 앉을 자리는 없지만 이제 다 같이 산다.', '다섯 마리와 모두 단짝이 되기'];
+/* ---------- 집사 엔딩: 모두와 단짝이 되면 우리 집으로 ---------- */
+const BEST = { cheese: ['lap', 'hidden'], tux: ['pal', 'hidden'], button: ['queen', 'hidden'], mist: ['friend', 'hidden'], kkami: ['pocket', 'hidden'], snow: ['coat', 'hidden'], siam: ['badge', 'hidden'] };
+const HOME = ['집사 엔딩: 우리 집', '치즈는 무릎, 단추는 방석, 달빛이는 창가, 점박이는 화분 뒤, 까미는 상자, 설이는 서랍장 위. 탄이는 집 안도 순찰한다. 앉을 자리는 없지만 이제 다 같이 산다.', '일곱 마리와 모두 단짝이 되기'];
 const pals = () => IDS.filter(i => BEST[i].some(k => found[i].includes(k)));
-let homeSeen = false; try { homeSeen = localStorage.getItem('alleycat.home') === '1'; } catch (e) {}
+let homeSeen = false; try { homeSeen = localStorage.getItem('alleycat.home7') === '1'; } catch (e) {}
 const homeReady = () => pals().length === IDS.length;
 function photo(id, k, name) {
   try { snap(id, k, $('photo')); $('photo').setAttribute('aria-label', name + ' 추억 사진'); } catch (e) { $('shot').hidden = true; }
   $('photo').style.animation = 'none'; void $('photo').offsetWidth; $('photo').style.animation = ''; $('shot').style.paddingBottom = $('cover').offsetHeight - 30 + 'px';
 }
 function goHome() {
-  homeSeen = true; try { localStorage.setItem('alleycat.home', '1'); } catch (e) {}
+  homeSeen = true; try { localStorage.setItem('alleycat.home7', '1'); } catch (e) {}
   if (!who) who = cats.cheese; live = false; clearTimeout(timer); S = null; ui('end'); $('damp').style.opacity = 0;
   $('cTitle').textContent = HOME[0]; $('cText').textContent = HOME[1]; $('cSub').textContent = HOME[2]; photo('home', 'all', HOME[0]);
   $('start').textContent = '다시 골목 걷기'; showMenu(); $('start').focus({ preventScroll: true }); play('purr', .8);
@@ -417,11 +455,11 @@ function goHome() {
 const thumbs = {}; let albumRun = 0;
 function openAlbum() {
   const n = pals(), left = IDS.filter(i => !n.includes(i)).map(i => CATS[i].name), run = ++albumRun, card = (id, k, name, need, got, cls = '') => `<button type="button" ${cls} data-p="${id}_${k}" ${got ? '' : 'disabled'}><i>${got ? '' : '?'}</i>${got ? name : need}</button>`;
-  $('aSum').textContent = `${total()}. ${left.length ? '단짝이 될 고양이: ' + left.join(', ') + '. 모두 단짝이 되면 집으로 함께 간다.' : '다섯 마리 모두 단짝이 됐다.'}`;
+  $('aSum').textContent = `${total()}. ${left.length ? '단짝이 될 고양이: ' + left.join(', ') + '. 모두 단짝이 되면 집으로 함께 간다.' : '일곱 마리 모두 단짝이 됐다.'}`;
   $('aBody').innerHTML = `<div class="grid">${card('home', 'all', HOME[0], `집사 엔딩 · 단짝 ${n.length}/${IDS.length}`, homeReady(), 'class="wide"')}</div>` + IDS.map(id => `<section><h3>${CATS[id].name} ${found[id].length}/${Object.keys(CATS[id].ends).length}</h3><div class="grid">${Object.entries(CATS[id].ends).map(([k, e]) => card(id, k, e[0], k === 'hidden' ? '히든 엔딩' : e[2], found[id].includes(k))).join('')}</div></section>`).join('');
   $('aList').hidden = false; $('aView').hidden = true; dropKeys(); $('album').showModal(); $('album').scrollTop = 0;
   const list = [...$('aBody').querySelectorAll('button:not(:disabled)')], cv = document.createElement('canvas'), sm = document.createElement('canvas'); sm.width = 300; sm.height = 270;
-  delete thumbs.home_all;                                 // 32장을 다 모으면 집 사진이 바뀐다
+  delete thumbs.home_all;                                 // 다 모으면 집 사진이 바뀐다
   (function next() {                                      // 한 장씩 천천히 그려 화면이 멈추지 않게 한다
     const b = list.shift(); if (!b || run !== albumRun || !$('album').open) return; const p = b.dataset.p;
     if (!thumbs[p]) try { const [i, k] = p.split('_'); snap(i, k, cv); sm.getContext('2d').drawImage(cv, 0, 0, 300, 270); thumbs[p] = sm.toDataURL('image/jpeg', .8); } catch (e) {}
@@ -490,8 +528,12 @@ function walk(dt) {
   for (const id in cats) {
     const c = cats[id], d = Math.hypot(c.x - me.x, c.z - me.z), see = d < 9 && clearView(me.x, me.z, c.x, c.z);
     if (d < nd) { nd = d; near = c; }
+    if (id === 'siam' && target === id && !roomAt(c.x, c.z) && !roomAt(me.x, me.z) && d > 1.9 && d < 15 && now > grace && clearView(me.x, me.z, c.x, c.z)) {   // 탄이는 기다리지 않고 걸어온다
+      const v = Math.min(dt * 1.15, d - 1.9); c.x += (me.x - c.x) / d * v; c.z += (me.z - c.z) / d * v; c.g.position.set(c.x, 0, c.z); c.step = now; if (!c.seen) { c.seen = true; line('저 끝에서 파란 눈이 이쪽을 봤다. 걸어온다. 이쪽으로!'); } if (c.mood !== 'walk') c.pose('walk');
+      const X = cellOf(c.x), Y = cellOf(c.z); if (X !== c.spot[0] || Y !== c.spot[1]) { c.spot = [X, Y]; track(true); }
+    }
     if (!see || now < grace) continue;
-    if (d < 7 && !c.seen) { c.seen = true; line({ tux: '저 화분… 방금 귀가 움직였다. 살금살금 가 보자.', button: target === 'button' ? '비를 피하던 단추가 이쪽을 본다. 정확히는 우산을 본다.' : '삼색 고양이가 도도하게 앉아 있다. 어, 하늘이 흐려진다.', mist: '저 끝에 회색 그림자가 앉아 있다. 소리가 하나도 안 난다.', kkami: '어둠 속에 노란 눈 두 개가 떠 있다. 방금 깜빡였다!' }[id] || '찾았다! 천천히 다가가자.'); }
+    if (d < 7 && !c.seen) { c.seen = true; line({ tux: '저 화분… 방금 귀가 움직였다. 살금살금 가 보자.', button: target === 'button' ? '비를 피하던 단추가 이쪽을 본다. 정확히는 우산을 본다.' : '삼색 고양이가 도도하게 앉아 있다. 어, 하늘이 흐려진다.', mist: '저 끝에 회색 그림자가 앉아 있다. 소리가 하나도 안 난다.', kkami: '어둠 속에 노란 눈 두 개가 떠 있다. 방금 깜빡였다!', snow: '하얗고 폭신한 게 앉아 있다. 두 눈 색이 다르다!', siam: '까만 장갑을 낀 고양이가 골목을 지키고 서 있다.' }[id] || '찾았다! 천천히 다가가자.'); }
     if (id === 'mist' && !c.ghost && d < 5) {               // 다 왔다 싶으면 사라져서 등 뒤에 앉아 있다
       const X = cellOf(me.x), Y = cellOf(me.z), fx = c.x - me.x, fz = c.z - me.z;
       const b = CELLS.filter(([i, j]) => { const u = mid(i) - me.x, v = mid(j) - me.z, l = Math.hypot(u, v); return Math.abs(i - X) + Math.abs(j - Y) <= 2 && l > 2.6 && l < 6 && (u * fx + v * fz) / (l * d) < -.3 && clearView(me.x, me.z, mid(i), mid(j)) && !Object.values(cats).some(o => o !== c && o.spot[0] === i && o.spot[1] === j); })[0];
@@ -503,13 +545,14 @@ function walk(dt) {
     }
     if (d < 2.3) { c.seen = c.ran = false; return meet(id); }
   }
+  const T = cats.siam; if (T.mood === 'walk' && now - T.step > .3) T.pose('idle');
   track(); doors();
   if (now > meowAt) {
     let c = Math.random() < .85 ? cats[target] : near; if (c.id === 'mist') c = cats[pick(IDS.filter(i => i !== 'mist'))];   // 달빛이는 울지 않는다
     const R = roomAt(me.x, me.z), Q = roomAt(c.x, c.z), [hx, hz] = R === Q ? [c.x, c.z] : R ? doorIn(R) : Q ? doorOut(Q) : [c.x, c.z];   // 벽 너머 소리는 문 쪽에서 들린다
     const d = Math.hypot(hx - me.x, hz - me.z) + (R === Q ? 0 : 9);
     let a = Math.atan2(-(hx - me.x), -(hz - me.z)) - me.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));   // +왼쪽 / -오른쪽
-    play('meow', Math.max(.06, .75 - d / 34), Math.max(-1, Math.min(1, -Math.sin(a))), c.id === 'kkami' ? 1.5 : 1);
+    play('meow', Math.max(.06, .75 - d / 34), Math.max(-1, Math.min(1, -Math.sin(a))), RATE[c.id] || 1);
     const m = $('meow'), side = Math.abs(a) > .5; m.textContent = (side && a > 0 ? '← ' : '') + (d < 8 ? '야옹!' : d < 18 ? '야옹' : '야옹…') + (side && a < 0 ? ' →' : '');
     m.style.left = side ? (a > 0 ? '16%' : '84%') : '50%'; m.style.opacity = d < 8 ? 1 : d < 18 ? .8 : .55; setTimeout(() => { m.style.opacity = 0; }, 1500);
     meowAt = now + 4.5 + Math.random() * 3;
@@ -549,7 +592,7 @@ Promise.all([...Object.keys(SRC).map(k => pic(SRC[k]).then(i => [k, i])), docume
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.35;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(70, 1, .05, 200); camP = new THREE.Vector3(me.x, EYE, me.z); camQ = new THREE.Quaternion(); camera.position.copy(camP);
   world = buildWorld(scene, im); for (const id in CATS) cats[id] = new Cat(id);
-  BOT.build(); place('cheese', 5); place('tux', 7); place('button', 5); place('mist', 5); place('kkami', 5);
+  BOT.build(); place('cheese', 5); place('tux', 7); place('button', 5); place('mist', 5); place('kkami', 5); place('snow', 5); place('siam', 6);
   // 페이지가 새 버전으로 바뀌어도 하던 데서 이어 한다
   const hot = window.claude && window.claude.hot;
   if (hot) { hot.snapshot(() => ({ me, mode, S, id: who && who.id })); hot.ready(d => { if (!d || !d.me || d.mode === 'menu') return; Object.assign(me, d.me); if (d.mode === 'meet' && d.S && CATS[d.id]) { cats[d.id].move([cellOf(me.x), cellOf(me.z)]); me.x += .9; meet(d.id, d.S); } else goWalk('다시 골목이다.'); }); }
