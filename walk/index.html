@@ -1870,9 +1870,10 @@ function poseCat(c, dt, T) {
   const sw = Math.sin(c.phase) * 0.6 * clamp(c.speed / 0.6, 0, 1);
   const sitK = c.speed < 0.05 && c.mode !== 'fight' ? c.sit : 0;
   c.sitV = damp(c.sitV || 0, sitK, 4, dt);
-  c.legs.forEach((l, i) => { const v = i === 0 || i === 3 ? sw : -sw; l.rotation.x = v + (i > 1 ? -1.1 * c.sitV : 0);
-    l.knee.rotation.x = (l.front ? -1 : 1) * Math.max(0, v) * 1.1 + (i > 1 ? 1.6 * c.sitV : 0); });
-  c.body.rotation.x = -0.45 * c.sitV; c.body.position.y = -0.04 * c.sitV;
+  // 앉기: 엉덩이는 내리고 앞쪽(머리)은 들고, 앞다리는 똑바로 세우고 뒷다리는 접는다
+  c.legs.forEach((l, i) => { const v = i === 0 || i === 3 ? sw : -sw; l.rotation.x = v + (i > 1 ? -1.3 * c.sitV : -0.5 * c.sitV);
+    l.knee.rotation.x = (l.front ? -1 : 1) * Math.max(0, v) * 1.1 + (i > 1 ? 2.2 * c.sitV : 0); });
+  c.body.rotation.x = 0.5 * c.sitV; c.body.position.y = 0.015 - 0.01 * c.sitV;
   const angry = c.mode === 'fight' || c.mode === 'guard';
   c.tail.forEach((s, i) => {
     s.rotation.x = angry ? -0.15 : (i === 0 ? -0.5 - 0.6 * c.sitV : 0.25) + Math.sin(T * 2 + i) * 0.08;
@@ -1880,10 +1881,10 @@ function poseCat(c, dt, T) {
     if (i === 0) s.scale.set(angry ? 1.5 : 1, 1, angry ? 1.5 : 1); // 화나면 꼬리털 펑
   });
   if (c.mode === 'ko') { const k = Math.min(1, c.t * 4) * (c.t > 2.0 ? Math.max(0, (2.4 - c.t) / 0.4) : 1);
-    c.body.rotation.z = 1.45 * k; c.body.position.y = -0.02 * k; c.legs.forEach((l, i) => { l.rotation.x = Math.sin(c.t * 14 + i) * 0.3 * k; });
+    c.body.rotation.z = 1.45 * k; c.body.position.y = 0.16 * k; c.body.position.x = -0.05 * k; // 옆으로 누워도 땅에 안 박히게 c.legs.forEach((l, i) => { l.rotation.x = Math.sin(c.t * 14 + i) * 0.3 * k; });
     c.head.rotation.y = Math.sin(c.t * 7) * 0.4 * k; c.tag.material.map = c.koTag || (c.koTag = labelTex('💫 기절', '#ffe0e0')); return; }
   if (c.koTag && c.tag.material.map === c.koTag) c.tag.material.map = c.normTag;
-  c.head.rotation.y = 0;
+  c.head.rotation.y = 0; c.body.position.x = 0;
   if (c.hurt > 0) { c.hurt -= dt; c.body.rotation.z = Math.sin(c.hurt * 60) * 0.12; } else c.body.rotation.z = 0;
   c.body.scale.y = angry ? 1.12 + Math.sin(T * 20) * 0.01 : 1; // 등 부풀리기
   c.head.rotation.x = c === nabi && c.mode === 'date' ? Math.sin(T * 1.3) * 0.1 : 0;
