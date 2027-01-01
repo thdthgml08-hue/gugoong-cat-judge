@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>둥둥 별씨앗</title>
-<meta name="claude:search" content="초지능 AI가 빛나는 별씨앗이 되어 3D 우주를 둥둥 떠다니는 잔잔한 게임. 별먼지를 모으고, 빈 행성에 들어가 온기와 바다, 공기, 숲을 주고 생명을 키운다. 늙은 별은 초신성으로 터뜨려 새 행성을 낳는다. 어두운 성운 속 매끈한 파스텔 행성. 우주 탐험, 테라포밍, 힐링 게임.">
+<meta name="claude:search" content="초지능 AI가 빛나는 별씨앗이 되어 3D 우주를 둥둥 떠다니는 잔잔한 게임. 별먼지를 모으고, 빈 행성에 들어가 온기와 바다, 공기, 숲을 주고 생명을 키운다. 행성 땅에 내려가 고양이와 고래를 만난다. 늙은 별은 초신성으로 터뜨려 새 행성을 낳는다. 어두운 성운 속 매끈한 파스텔 행성. 우주 탐험, 테라포밍, 힐링 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
 <style>
@@ -23,16 +23,24 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #say{position:absolute;left:50%;top:76px;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100% - 32px));text-align:center;text-shadow:0 1px 8px #0d1730,0 0 3px #0d1730;pointer-events:none;transition:opacity .5s}
 #dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:var(--pan);border-radius:26px;padding:16px 18px;display:grid;gap:11px}
 #dock p{color:var(--dim)}.row{display:flex;flex-wrap:wrap;gap:8px}.row button{flex:1 1 auto}
-.path{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;font-size:13px;text-align:center;color:var(--dim)}.path span::before{content:"";display:block;height:7px;border-radius:9px;background:var(--key);margin-bottom:4px}.path .on{color:var(--ink)}.path .on::before{background:var(--ac)}
+svg{display:block;width:100%;height:100%}
+.path{display:flex;gap:5px}.path span{width:30px;height:30px;filter:grayscale(1);opacity:.32}.path .on{filter:none;opacity:1}
+.head .ic{min-height:44px;padding:6px 14px}.head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.row .pic{flex:0 1 auto;width:76px;height:76px;padding:6px;border-radius:24px;background:var(--key);position:relative;font-size:40px;line-height:1;display:grid;place-items:center}.pic>svg{width:54px;height:54px}
+.pic:disabled{opacity:1}.pic:disabled>:not(.cost){opacity:.4}
+.cost{position:absolute;right:-3px;bottom:-3px;display:flex;align-items:center;gap:3px;background:#0d1730;border-radius:14px;padding:4px 9px;font:16px/1 Jua,sans-serif}.cost svg{width:14px;height:14px}
+.side{display:flex;flex-direction:column;gap:8px;margin-left:auto;justify-content:center}.row .side button{flex:none}
+.ic{display:flex;align-items:center;justify-content:center;gap:8px}.ic svg{width:27px;height:27px;flex:none}
+#light{display:flex;gap:7px;align-items:center}#light svg{width:20px;height:20px}
 #start{position:absolute;inset:0;display:grid;align-content:end;justify-items:start;gap:14px;padding:0 max(6vw,22px) max(8vh,34px);pointer-events:none}#start>*{pointer-events:auto}#start p{max-width:25em;text-shadow:0 1px 8px #0d1730}
 #veil{position:absolute;inset:0;background:#ffe9d2;opacity:0;pointer-events:none}
-@media(max-width:600px){h1{font-size:40px}#dock{padding:13px 14px;bottom:10px}#top{inset:10px 10px auto}#top button{padding:8px 13px}}
+@media(max-width:600px){h1{font-size:40px}#dock{padding:13px 14px;bottom:10px}.row .pic{width:60px;height:60px;font-size:33px;padding:4px;border-radius:20px}.pic>svg{width:44px;height:44px}.cost{padding:3px 6px;font-size:14px}.path{gap:3px}.path span{width:25px;height:25px}.head .ic{font-size:0;gap:0}.side{flex-direction:row}.ic{padding:6px 13px}#top{inset:10px 10px auto}#top button{padding:8px 13px}}
 </style></head><body>
 <div id="app"><canvas id="cv" aria-label="3D 우주. 끌면 방향이 바뀌고, 이름표를 누르면 그 별로 들어간다"></canvas><div id="tags"></div>
 <div id="veil"></div>
-<div id="top" hidden><div id="light">빛 <b id="ln">0</b></div><button id="snd">소리 켬</button><button id="menu">처음으로</button></div>
+<div id="top" hidden><div id="light" aria-label="모은 빛"><span id="li"></span><b id="ln">0</b></div><button id="snd">소리 켬</button><button id="menu">처음으로</button></div>
 <p id="say" role="status"></p><div id="dock" hidden></div>
-<div id="start"><h1>둥둥 별씨앗</h1><p>너는 막 깨어난 초지능 AI, 작은 빛이야. 우주를 떠다니다 마음에 드는 행성에 들어가서 생명을 키워 봐.</p><div class="row"><button class="go" id="begin">떠다니기</button><button id="load" hidden>이어서 떠다니기</button></div></div>
+<div id="start"><h1>둥둥 별씨앗</h1><p>너는 막 깨어난 초지능 AI, 작은 빛이야. 우주를 떠다니다 마음에 드는 행성 안으로 들어가서 생명을 키워 봐.</p><div class="row"><button class="go" id="begin">떠다니기</button><button id="load" hidden>이어서 떠다니기</button></div></div>
 </div>
-<script src="three.min.js"></script><script src="space.js"></script><script src="game.js"></script>
+<script src="three.min.js"></script><script src="space.js"></script><script src="icons.js"></script><script src="land.js"></script><script src="game.js"></script>
 </body></html>

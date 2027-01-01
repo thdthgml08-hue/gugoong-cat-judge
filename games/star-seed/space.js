@@ -14,6 +14,7 @@ float fb(vec3 p){return n3(p)*.55+n3(p*2.1+7.)*.29+n3(p*4.3+3.)*.16;}`;
   const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.65)'); g.addColorStop(.5, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
   const glow = (col, s, o = 1) => { const m = new T.Sprite(new T.SpriteMaterial({ map: soft, color: col, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: o })); m.scale.setScalar(s); return m; };
   const points = (n, size, col, o) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); const m = new T.Points(g, new T.PointsMaterial({ map: soft, size, color: col, transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending })); m.frustumCulled = false; scene.add(m); return m; };
+  const dots = (n, s, c) => { const m = points(n, s, c, 1); scene.remove(m); return m; };
   const far = points(420, 14, '#fff3e0', .9); { const a = far.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const v = new T.Vector3().randomDirection().multiplyScalar(1200); a.setXYZ(i, v.x, v.y, v.z); } }
 
   // 매끈한 행성. grow 값 여섯 개(온기 바다 공기 숲 생명 노래)가 0에서 1로 자라며 모습이 바뀐다
@@ -58,5 +59,5 @@ float rim=pow(1.-v.z,3.);col+=r*rim*(.25+.75*g[2])*(.3+.7*day);gl_FragColor=vec4
     if (nova) { const n = nova; n.t += dt; n.shells.forEach((m, i) => { const q = Math.max(0, n.t - i * .35); m.scale.setScalar(.1 + 30 * (1 - Math.exp(-q * .55)) * (1 - i * .16)); m.material.uniforms.a.value = Math.min(1, q * 1.5) * Math.max(0, 1 - q / 7.5); }); n.fl.scale.setScalar(12 + n.t * 16); n.fl.material.opacity = .85 * Math.max(0, 1 - n.t / 3); if (n.done && n.t > 2.6) { n.done(); n.done = null; } if (n.t > 8.5) { scene.remove(n.g); nova = null; } }
     gl.render(scene, cam);
   }
-  return { ok: true, T, scene, cam, cv, me, mv, planet, pals, star, burst, link, draw, busy: () => !!nova, clear: l => l.forEach(o => scene.remove(o.g)), trailReset: () => tp.length = 0 };
+  return { ok: true, gl, glow, dots, emoji, T, scene, cam, cv, me, mv, planet, pals, star, burst, link, draw, busy: () => !!nova, clear: l => l.forEach(o => scene.remove(o.g)), trailReset: () => tp.length = 0 };
 })();
