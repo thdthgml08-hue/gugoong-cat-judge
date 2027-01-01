@@ -49,23 +49,23 @@ const LOOK = {
   button: { tex: 'calico', size: [960, 1001], piv: [410, 640], foot: 965, mid: 490, u: .00086, e1: [402, 257, .1], e2: [563, 229, .3], es: 1.75, neck: [490, 440], hd: [0, 320, 490, 0, 1], face: [500, 290, 135], a: [340, 190, 292, 128], b: [600, 180, 612, 110], er: 72, limb: [845, 775, 75, 260], nose: [498, 300], body: [400, 620], sit: { tex: 'calicoSit', size: [760, 1001], limb: [90, 830, 70, 230] } },
   mist: { tex: 'mist', size: [720, 900], piv: [430, 560], foot: 868, mid: 414, u: .00096, e1: [506, 160, -.1], e2: [601, 171, -.1], es: .88, neck: [540, 290], hd: [0, 215, 335, 0, 1], face: [551, 185, 95], a: [500, 112, 470, 66], b: [636, 124, 664, 88], er: 46, limb: [70, 785, 45, 175], nose: [551, 214], body: [441, 585] },
   kkami: { tex: 'kkami', size: [607, 930], piv: [300, 600], foot: 908, mid: 300, u: .00056, near: [.98, .37, .285, .13], night: 1, e1: [338, 273, .23], e2: [461, 244, .23], es: 1.25, neck: [400, 420], hd: [0, 330, 450, 0, 1], face: [410, 290, 125], a: [240, 160, 205, 130], b: [500, 130, 510, 70], er: 62, limb: [90, 830, 60, 230], nose: [412, 312], body: [320, 620] },
-  snow: { tex: 'snow', size: [603, 875], piv: [290, 560], foot: 836, mid: 285, u: .00094, e1: [325, 182, -.19], e2: [405, 197, -.19], es: .76, neck: [350, 300], hd: [0, 250, 400, 0, 1], face: [362, 205, 90], a: [315, 110, 295, 62], b: [440, 120, 474, 88], er: 46, limb: [120, 770, 60, 190], nose: [360, 238], body: [290, 560] },
+  snow: { tex: 'snow', size: [603, 875], piv: [290, 560], foot: 836, mid: 285, u: .00094, e1: [325, 182, -.19], e2: [405, 197, -.19], es: .9, lid: 1, neck: [350, 300], hd: [0, 250, 400, 0, 1], face: [362, 205, 90], a: [315, 110, 295, 62], b: [440, 120, 474, 88], er: 46, limb: [120, 770, 60, 190], nose: [360, 238], body: [290, 560] },
   siam: { tex: 'siam', size: [348, 875], piv: [170, 560], foot: 843, mid: 170, u: .00106, e1: [125, 372, -.16], e2: [205, 372, .16], es: .74, neck: [172, 470], hd: [0, 440, 540, 0, 1], face: [165, 385, 80], a: [105, 310, 76, 268], b: [230, 310, 258, 268], er: 44, limb: [155, 800, 50, 190], nose: [165, 415], body: [180, 500] }
 };
 const VS = `uniform vec2 size,piv,pos;uniform vec3 tr,org;varying vec2 v;
 void main(){v=(position.xy*1.2-.1)*size;vec2 q=(v-piv)*tr.x;float c=cos(tr.y),s=sin(tr.y);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c)+pos+piv;
 gl_Position=projectionMatrix*modelViewMatrix*vec4((q.x-org.x)*org.z,(org.y-q.y)*org.z,position.z,1.);}`;
 const FS = `precision highp float;varying vec2 v;uniform sampler2D tx;uniform vec2 size,face,neck,nosep,body;uniform vec3 e1,e2,facec,tint;uniform vec4 ea,eb,limb;uniform float hd[5];
-uniform float kind,eye,wk,tail,hr,ear,nose,breath,pup,shine,es,er,night;
+uniform float kind,eye,wk,lidk,tail,hr,ear,nose,breath,pup,shine,es,er,night;
 float g(vec2 d,float r){return exp(-dot(d,d)/(r*r));}
 vec2 rot(vec2 d,float a){float c=cos(a),s=sin(a);return vec2(d.x*c-d.y*s,d.x*s+d.y*c);}
 vec2 lid(vec2 q,vec3 e){vec2 d=rot(q-e.xy,e.z)/es;d.y*=1.+min(eye,0.)*exp(-d.x*d.x/1400.-d.y*d.y/500.);d*=1.-pup*.42*exp(-dot(d,d)/170.);return e.xy+rot(d*es,-e.z);}
 vec4 shut(vec4 c,vec2 q,vec3 e,float eye){
- float k=clamp(eye/3.,0.,1.);vec2 d=rot(q-e.xy,e.z)/es;float x=d.x/33.,edge=mix(-19.,9.,k)*(1.-x*x)+2.;
+ float k=clamp(eye/3.,0.,1.);vec2 d=rot(q-e.xy,e.z)/es;float x=d.x/33.,edge=mix(-19.,9.+lidk*6.,k)*(1.-x*x)+2.;
  float w=(1.-smoothstep(.72,1.,length(vec2(x,d.y/21.))))*(1.-smoothstep(edge-2.,edge+1.,d.y))*smoothstep(0.,.12,k);
- c=mix(c,texture2D(tx,(e.xy+rot((d-vec2(0,24))*es,-e.z))/size),w);
- float ln=(1.-smoothstep(1.,3.2,abs(d.y-edge)))*(1.-smoothstep(.6,.85,abs(x)))*smoothstep(.1,.4,k);
- c.rgb=mix(c.rgb,es>1.2?vec3(.42,.34,.27):c.rgb*.25,ln*.8);return c;}
+ c=mix(c,texture2D(tx,(e.xy+rot(mix(d-vec2(0,24),vec2(d.x,d.y*.3-31.),lidk)*es,-e.z))/size),w);
+ float ln=(1.-smoothstep(.6,2.9-1.6*x*x,abs(d.y-edge)))*(1.-smoothstep(.6,.85,abs(x)))*smoothstep(.1,.4,k);
+ c.rgb=mix(c.rgb,es>1.2?vec3(.42,.34,.27):c.rgb*.38,ln*.8);return c;}
 void main(){
  vec2 q=v;
  if(kind>.5){
@@ -91,7 +91,7 @@ function rawTex(img) {
 function sheet(img, L, kind, size) {
   rawTex(img); const V = a => new THREE.Vector2(...a), W = a => new THREE.Vector3(...a), f = n => ({ value: n });
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true,
-    uniforms: { tx: f(raw[img]), kind: f(kind), size: f(V(size || L.size)), piv: f(V(L.piv)), pos: f(V([0, 0])), tr: f(W([1, 0, 0])), org: f(W([L.mid, L.foot, L.u])), e1: f(W(L.e1)), e2: f(W(L.e2)), es: f(L.es), neck: f(V(L.neck)), hd: f(L.hd), facec: f(W(L.face)), face: f(V([0, 0])), ea: f(new THREE.Vector4(...L.a)), eb: f(new THREE.Vector4(...L.b)), er: f(L.er), limb: f(new THREE.Vector4(...L.limb)), nosep: f(V(L.nose)), body: f(V(L.body)), tint: f(W([1, 1, 1])), eye: f(0), wk: f(0), tail: f(0), hr: f(0), ear: f(0), nose: f(0), breath: f(0), pup: f(0), shine: f(0), night: f(L.night || 0) } });
+    uniforms: { tx: f(raw[img]), kind: f(kind), size: f(V(size || L.size)), piv: f(V(L.piv)), pos: f(V([0, 0])), tr: f(W([1, 0, 0])), org: f(W([L.mid, L.foot, L.u])), e1: f(W(L.e1)), e2: f(W(L.e2)), es: f(L.es), neck: f(V(L.neck)), hd: f(L.hd), facec: f(W(L.face)), face: f(V([0, 0])), ea: f(new THREE.Vector4(...L.a)), eb: f(new THREE.Vector4(...L.b)), er: f(L.er), limb: f(new THREE.Vector4(...L.limb)), nosep: f(V(L.nose)), body: f(V(L.body)), tint: f(W([1, 1, 1])), eye: f(0), wk: f(0), lidk: f(L.lid || 0), tail: f(0), hr: f(0), ear: f(0), nose: f(0), breath: f(0), pup: f(0), shine: f(0), night: f(L.night || 0) } });
   const o = new THREE.Mesh(quadGeo, m); o.frustumCulled = false; return o;
 }
 
@@ -103,7 +103,7 @@ const POSE = {
     switch (k) {
       case 'squint': o.eye = 1.6 + sn(1.5) * .9; o.hr = .03; break;
       case 'tail': o.tail = sn(13) * 42 * q; o.ear = .25; break;
-      case 'away': o.fx = 75; o.fy = -22; o.hr = .3; o.x = 45; o.eye = 3; o.ear = .1; break;
+      case 'away': o.fx = 60; o.fy = -14; o.hr = .36; o.x = 45; o.eye = 3; o.ear = .1; break;
       case 'nose': case 'beg': o.nose = sn(22) * 7; o.z = .06; o.fy = 10; if (k === 'beg') { o.fx = sn(2.2) * 30; o.eye = .8; } break;
       case 'belly': o.r = 2.25; o.s = .8; o.x = -45; o.y = 40 + sn(3) * 5 * q; o.hr = sn(3) * .12; o.eye = -.3; break;
       case 'fake': o.eye = -.48; o.hr = sn(3.2) * .2; o.z = .05; o.tail = sn(5) * 22 * q; o.pup = .5; break;
@@ -288,7 +288,7 @@ class Cat {
     const o = { ...BASE }, q = calm.matches ? .25 : 1, c = this.cur, u = this.skin.material.uniforms;
     if (now % 5 < .16) o.eye = 3.3;
     POSE[this.id](o, this.mood, now, now - this.since, q); if (!close && this.mood === 'idle') fidget(o, this.id, now, q);
-    o.fx *= .55; o.fy *= .6; o.hr *= .5; o.tail *= .6; if (Math.abs(o.x) < 200) o.x *= .45;   // 사진이 고무처럼 휘지 않을 만큼만
+    o.fx *= .3; o.fy *= .42; o.hr *= .6; o.tail *= .6; if (Math.abs(o.x) < 200) o.x *= .45;   // 사진이 고무처럼 휘지 않을 만큼만
     if (this.L.sit) { const u = this.skin.material.uniforms, s = close ? this.L : this.L.sit; u.tx.value = rawTex(s.tex); u.size.value.set(...s.size); u.limb.value.set(...s.limb); }   // 소매가 없을 땐 앞발을 내린다
     const k = 1 - Math.exp(-dt * 11); for (const n in c) c[n] += (o[n] - c[n]) * (n === 'item' || n === 'x' && Math.abs(o.x) > 200 ? k : k * .6);
     const d = Math.hypot(camera.position.x - this.x, camera.position.z - this.z), dim = close ? 1 : Math.max(.3, Math.min(.95, 1.25 - d / 13));
@@ -298,7 +298,7 @@ class Cat {
     const N = this.L.night;   // 까미는 털이 어둠에 묻히고 눈만 빛난다
     u.shine.value = close ? 0 : Math.max(0, Math.min(.9, (d - 4) / 5)); u.tint.value.setScalar(dim * (1 - .93 * c.dk) * (N ? (close ? .86 : .55) : 1));
     this.skin.position.z = c.z; this.skin.visible = c.x > -1300;
-    if (this.pot) this.pot.material.uniforms.tint.value.setScalar(dim);
+    if (this.pot) { this.pot.material.uniforms.tint.value.setScalar(dim); this.pot.material.uniforms.pos.value.set(close ? -822 : -860, close ? -6 : -56); }   // 마주 앉으면 원래 사진처럼 화분 바로 뒤에 붙는다
     for (const m of this.parts) m.material.depthTest = !close;   // 마주 앉았을 땐 발끝이 바닥에 잘리지 않게
     this.item.visible = close && c.item > .03; const L = this.L, off = this.id === 'button' ? 0 : (1 - c.item) * 750;
     if (this.arm) { this.arm.visible = close && c.x > -300; this.arm.position.z = c.z * .5; c.ix = -70 * c.um; c.iy = 46 * c.um - 700 * (1 - c.item); }
@@ -574,7 +574,8 @@ function frame(ms) {
   } else { const sway = mode === 'menu' && !calm.matches ? Math.sin(now * .25) * .12 : 0; camP.set(me.x, EYE + Math.sin(me.bob) * .025, me.z); eul.set(me.pitch, me.yaw + sway, 0); camQ.setFromEuler(eul); }
   const k = close || now < grace ? 1 - Math.exp(-dt * 5) : 1; camera.position.lerp(camP, k); camera.quaternion.slerp(camQ, k);
   for (const id in cats) cats[id].update(dt, who === cats[id] && close);
-  const inside = roomAt(me.x, me.z); for (const id in cats) { const c = cats[id], v = roomAt(c.x, c.z) === inside; c.g.visible = v; if (!v) c.sh.visible = false; }
+  const inside = roomAt(me.x, me.z); for (const id in cats) { const c = cats[id], v = roomAt(c.x, c.z) === inside && (!close || c === who);   // 밀당 중에는 한 마리만
+    c.g.visible = v; if (!v) c.sh.visible = false; }
   const raining = close ? who.id === 'button' && who.mood !== 'end_hidden' : mode === 'walk' && target === 'button'; world.weather(raining && !inside, dt, camera.position.x, camera.position.z); patter(raining, inside);
   renderer.toneMappingExposure = 1.35 * (1 - .88 * (close ? who.cur.dk : 0));   // 까미가 숨으면 골목도 어두워진다
   const e = who ? who.cur.red : 0; $('red').style.opacity = e;
