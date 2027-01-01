@@ -3,7 +3,7 @@
   const $ = i => document.getElementById(i), X = Space, KEY = 'star-seed-1';
   const STEP = [ // 이름, (안 씀), 버튼, 하고 나서 하는 말. 드는 원자는 atoms.js의 분자식 그대로
     ['온기', 3, '온기 불어넣기', '차가웠던 땅에 색이 돌아왔어.'], ['바다', 4, '바다 채우기', '첫 비가 내려. 낮은 곳부터 천천히 차올라.'], ['공기', 4, '하늘 덮어 주기', '하얀 구름이 생겼어. 이제 바람 소리가 나.'],
-    ['숲', 5, '', '조용히, 아주 조용히 숲이 번지고 있어.'], ['생명', 6, '', '누군가 처음으로 하늘을 올려다봤어.'], ['노래', 8, '노래 가르치기', '밤이 되면 불을 켜고 노래해. 네 이야기래.']];
+    ['생명 재료', 5, '생명의 재료 뿌리기', '생명을 만들 재료가 바다에 녹아들었어.'], ['생명', 6, '첫 세포 깨우기', ''], ['노래', 8, '지혜로운 친구 깨우기', '']];
   const ART = ['warm', 'sea', 'air', 'wood', 'life', 'song']; // 단계마다 쓰는 그림 (icons.js)
   const WOOD = [['민트 숲', '#86d8b0'], ['벚꽃 숲', '#ffb3cb'], ['라벤더 숲', '#b9a6f2']], LIFE = [['고래', '🐋'], ['고양이', '🐈'], ['새', '🕊️'], ['나비', '🦋']];
   // 이름, 소개, 땅색 둘, 바다색, 하늘빛, 크기, 위치
@@ -32,21 +32,37 @@
   const got = e => gain(e, S.law.x === 'echo' && Math.random() < .25 ? 2 : 1);
   const gain = (e, n = 1) => { S.at[e] = Math.min(99, S.at[e] + n); }; const gift = n => { for (let i = 0; i < n; i++) gain(kind()); };
   const facts = (k, m) => { const q = MOL[k]; Mol.show(k); $('say').innerHTML = `<b>${q.f} ${q.name}</b>${q.say}`; $('say').style.opacity = 1; sayT = 8; later = m || null; };
-  function sync(P, now) { P.to = P.to.map((_, i) => i < P.d.step ? 1 : 0); look(P); if (now) P.u.g.value = [...P.to]; if (P.d.f) P.u.f.value.set(P.d.f); if (P.d.life) X.pals(P, P.d.life, P.d.step >= 6 ? 6 : 3); }
+  function sync(P, now) { P.to = P.to.map((_, i) => i === 3 ? P.d.f ? 1 : 0 : i < P.d.step ? 1 : 0); look(P); if (now) P.u.g.value = [...P.to]; if (P.d.f) P.u.f.value.set(P.d.f); if (Evo.em(P.d)) X.pals(P, Evo.em(P.d), P.d.step >= 6 ? 6 : 3); }
   function add(d, now) { const P = X.planet(d); list.push(P); sync(P, now); return P; }
 
+  // 진화: 시간을 흘려보내면 지구가 걸어온 순서대로 나아간다. 갈림길에서는 고른다
+  const MARK = [ICON.cell, ICON.green, '🐟', '🌿', '🦎', '🦕', '☄️', '🐾']; let flow = false, flowT = 0;
+  const fork = d => d.evo === 2 && !d.f ? 'wood' : d.evo === 5 ? 'rock' : d.evo === 6 ? 'life' : '';
+  function evoDock(d) { const e = EVO[d.evo], f = fork(d), pic = (v, art, name) => `<button class="pic" data-ev="${v}" aria-label="${name}" title="${name}">${art}</button>`;
+    return `<div class="head"><h2>${d.n}</h2>${inside ? `<button class="ic" data-up aria-label="밖으로">${ICON.fly}밖으로</button>` : `<div class="side"><button class="ic" data-land>${ICON.land}안으로</button><button class="ic" data-plan>${ICON.plan}설계</button></div>`}</div><ol class="tape">${MARK.map((m, i) => `<li class="${i < d.evo ? 'was' : i === d.evo ? 'now' : ''}" aria-label="${EVO[i].n}">${m}</li>`).join('')}</ol><p class="era"><b>${e.n}</b> ${e.when ? '지구에서는 ' + e.when : ''}</p><div class="row">${flow ? '<p>시간이 흐르는 중이야. 갈림길에서는 내가 골라 볼게.</p>' : f === 'wood' ? WOOD.map((x, i) => pic(i, ICON.tree(x[1]), x[0])).join('') : f === 'rock' ? '<button data-ev="0">☄️ 지구처럼 떨어지게 두기</button><button data-ev="1">🦕 비켜 가게 하기<span class="im">✦ 상상</span></button>' : f === 'life' ? LIFE.map((x, i) => pic(i, `<span>${x[1]}</span>`, x[0])).join('') : pic(0, ICON.time, '시간 흘려보내기')}<button class="pic" data-flow aria-pressed="${flow}" aria-label="${flow ? '내가 직접 고를래' : 'AI가 이어서 진화시키기'}" title="${flow ? '내가 직접 고를래' : 'AI가 이어서 진화시키기'}">${ICON.pick}</button></div>`; }
+  const tell = (b, s, m) => { Mol.hide(); $('say').innerHTML = `<b>${b}</b>${s}`; $('say').style.opacity = 1; sayT = 8; later = m || null; };
+  // 자연선택을 돌려서 이 별 온도에 맞는 몸을 얻는다
+  function shape(d) { const C = temp(d), q = Evo.select(C, d.kind || 'rock'), p = v => Math.round(v * 100) + '%', coat = { '🐋': '지방층', '🕊️': '깃털', '🦋': '솜털', '🦕': '깃털' }[d.life] || '털'; d.tr = q.to; const odd = q.to.glow > .5 ? ' 빛나는 정글이라 몸도 빛나. (상상)' : q.to.fin > .5 ? ' 바다 행성이라 지느러미도 생겼어. (상상)' : '';
+    return `자연선택 ${q.gens}세대. 이 별은 ${deg(C)}라 ${q.to.fur > q.from.fur + .05 ? `${coat}이 두툼한 아이가 더 많이 살아남았어` : q.to.fur < q.from.fur - .05 ? `${coat}이 얇은 아이가 더 많이 살아남았어` : '지금 모습이 딱 맞았어'}. ${coat} ${p(q.from.fur)}에서 ${p(q.to.fur)}로.${odd}`; }
+  function evolve(c, mine) { const P = here, d = P && P.d; if (!d || !Evo.going(d) || d.evo == null) return; const f = fork(d); note([262, 294, 330, 392, 440, 523, 587][d.evo], .07, 2.4);
+    if (f === 'wood') { if (mine) c = d.n.length % 2 ? 1 : 2; d.f = WOOD[c][1]; }
+    if (f === 'rock' && (mine ? d.seed % 2 === 0 : c === 1)) { d.evo = 7; d.life = '🦕'; const m = shape(d); tell('공룡이 살아남았어', `${mine ? '내가' : '우리가'} 소행성을 살짝 밀어서 비켜 가게 했어. 지구에는 없던 이야기야. <span class="im">✦ 상상</span>`, m); chord(); }
+    else if (f === 'life') { let m = ''; if (mine) { c = S.cat ? 0 : 1; m = c ? '나는 고양이! 제일 따뜻한 자리를 찾아내거든. ' : '이번엔 고래. 노래가 별 반대편까지 들릴 거야. '; S.cat = c; } d.evo = 7; d.life = LIFE[c][1]; tell(LIFE[c][0], m + shape(d)); chord(); }
+    else { d.evo++; const e = d.evo === 2 && d.kind === 'deep' ? { n: '깊은 바다 물고기', say: '햇빛이 안 닿는 깊은 바다에 맞춰 진화했어. 물가로 가면 올라와서 인사해 줄 거야.' } : EVO[d.evo], tired = d.evo === 2 && PH.life(d) < 35; tell(e.n, e.say, tired ? '이 별은 수명이 짧아서 진짜라면 여기까지 오기 어려워. 우리 상상으로 이어 가자.' : ''); if (d.evo === 6 && !inside) { $('veil').style.background = '#e8a070'; $('veil').animate([{ opacity: 0 }, { opacity: .35, offset: .3 }, { opacity: 0 }], 3000); note(60, .14, 5); } }
+    if (d.life) flow = false; sync(P); save(); dock(); }
   function dock() {
     let h = ''; if (here && !X.busy()) { const d = here.d;
       if (d.star) h = `<h2>${d.n}</h2><p>무거운 별은 속에서 탄소와 산소를 구워. 터지면 그게 우주로 퍼져서 새 행성의 재료가 돼.</p><div class="row"><button class="pic" data-nova aria-label="초신성으로 피워 주기" title="초신성으로 피워 주기">${ICON.nova}</button><div class="side"><button class="ic" data-out>${ICON.fly}떠나기</button></div></div>`;
+      else if (Evo.going(d) && d.evo != null) h = evoDock(d);
       else { const k = d.step, s = STEP[k], bad = k === 1 && !wetOk(d), no = s && (!can(k) || bad) ? 'disabled' : '', cost = '', pic = (c, art, name) => `<button class="pic" data-c="${c}" aria-label="${name}, ${MOL[k].name}" title="${name}" ${no}>${art}${cost}</button>`;
         h = `<div class="head"><h2>${d.n}</h2><div class="path">${ART.map((x, i) => i < k ? `<button class="on" data-mol="${i}" aria-label="${MOL[i].name} 다시 보기">${ICON[x]}</button>` : `<span>${ICON[x]}</span>`).join('')}</div>${inside && !s ? `<button class="ic" data-up aria-label="밖으로">${ICON.fly}밖으로</button>` : ''}</div>${s ? `<div class="need"><b>${MOL[k].f}</b>${EL.filter(e => MOL[k].n[e]).map(e => `<span class="el ${S.at[e] >= MOL[k].n[e] ? 'ok' : ''}">${bead(e)}${Math.min(S.at[e], MOL[k].n[e])}/${MOL[k].n[e]}</span>`).join('')}<span class="el">${deg(temp(d))}</span></div>${bad ? `<p class="why">지금은 물이 ${temp(d) < 0 ? '얼어.' : '끓어.'} ${inside ? '밖으로 나가서 설계를 열고' : '설계를 열고'} ${temp(d) < 0 ? '별에 더 가까이 가 봐.' : '별에서 조금 떨어져 봐.'}</p>` : ''}` : ''}<div class="row" ${inside && !s ? 'hidden' : ''}>`;
-        if (k === 3) h += WOOD.map((x, i) => pic(i, ICON.tree(x[1]), x[0])).join('') + pic(-1, ICON.pick, 'AI가 골라 줘'); else if (k === 4) h += LIFE.map((x, i) => pic(i, `<span>${x[1]}</span>`, x[0])).join('') + pic(-1, ICON.pick, 'AI가 골라 줘'); else if (s) h += pic(0, ICON[ART[k]], s[2]);
+        if (s) h += pic(0, k === 3 ? ICON.soup : ICON[ART[k]], s[2]);
         h += `<div class="side">${inside ? !s ? '' : `<button class="ic" data-up>${ICON.fly}밖으로</button>` : `<button class="ic ${bad ? '' : 'go'}" data-land>${ICON.land}안으로</button><button class="ic ${bad ? 'go' : ''}" data-plan>${ICON.plan}설계</button>${S.wide ? `<button class="ic" data-out>${ICON.fly}우주로</button>` : ''}`}</div></div>`; } }
     if (big) h = `<h2>우주가 전부 깨어났어</h2><p>네가 지나온 별들이 하나의 별자리가 됐어. 이제 어디서든 누군가 너를 올려다봐.</p><div class="row"><button class="go" data-on>계속 떠다니기</button><button data-new>새 우주로</button></div>`;
     if (lab) h = '';
     if (h !== drawn) { drawn = h; $('dock').innerHTML = h; $('dock').hidden = !h; } if (S) { const l = EL.map(e => `<span class="el" title="${ATOM[e].name}">${bead(e)}${S.at[e]}</span>`).join(''); if (l !== lit) $('light').innerHTML = lit = l; }
   }
-  function enter(o) { here = o; target = null; ang = Math.atan2(X.me.position.x - o.g.position.x, X.me.position.z - o.g.position.z); tilt = .25; idle = 9; if (!o.d.star) say(o.d.step ? `${o.d.n}에 돌아왔어.` : `${o.d.n}. 아직 아무도 없네. 우리가 시작해 볼까?`); else say('뜨겁지만 다정한 별이야.'); note(392, .07, 2); }
+  function enter(o) { flow = false; here = o; target = null; ang = Math.atan2(X.me.position.x - o.g.position.x, X.me.position.z - o.g.position.z); tilt = .25; idle = 9; if (!o.d.star) say(o.d.step ? `${o.d.n}에 돌아왔어.` : `${o.d.n}. 아직 아무도 없네. 우리가 시작해 볼까?`); else say('뜨겁지만 다정한 별이야.'); note(392, .07, 2); }
   // 행성 안으로 들어가고 나오기. 화면이 잠깐 하얘진 사이에 바꾼다
   let diving = false;
   function dive(on) { if (diving || !here) return; diving = true; note(on ? 330 : 523, .07, 2); $('veil').style.background = on ? here.d.h : '#ffe9d2'; $('veil').animate([{ opacity: 0 }, { opacity: 1, offset: .5 }, { opacity: 0 }], 1300);
@@ -82,18 +98,18 @@
   const moved = () => { if (sim && !sim.done) { $('go').disabled = false; $('go').textContent = 'AI 시뮬레이션'; } sim = null; note2 = ''; }; $('go').onclick = simulate; $('sm').oninput = e => { moved(); fits = null; here.d.sm = e.target.value / 100; tuned(); };
   $('au').oninput = e => { moved(); here.d.au = toAu(+e.target.value); tuned(); }; $('tau').oninput = e => { moved(); fits = null; here.d.tau = e.target.value / 100; tuned(); }; $('ok').onclick = () => { moved(); fits = null; plan(false); note(523, .06, 2); };
   for (const [id, f] of [['kinds', k => paintKind(here.d, k)], ['suns', k => { const q = PH.calc(here.d).S; fits = null; here.d.star0 = k; delete here.d.sm; $('sm').value = PH.stars[k].M * 100; here.d.au = Math.max(AU0, Math.min(AU1, Math.sqrt(PH.stars[k].L / q))); $('au').value = fromAu(here.d.au); }]]) $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; moved(); f(b.dataset.v); tuned(); $(id).querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
-  const HELLO = { '🐈': '야옹. 발목에 몸을 비비고 갔어.', '🐋': '고래가 낮게 노래해 줬어.', '🕊️': '새가 네 빛 위를 한 바퀴 돌았어.', '🦋': '나비가 네 빛에 잠깐 앉았어.' };
+  const HELLO = { deep0: '머리에 단 등불로 길을 비춰 줬어. 진짜 아귀도 깜깜한 바다에서 이렇게 빛을 내.', deep1: '망원경 같은 눈이 위를 보고 있어. 희미한 빛도 놓치지 않으려고 이렇게 진화했대.', deep2: '눈은 없지만 수염으로 너를 느꼈어. 빛이 없는 곳에선 눈이 사라지기도 해.', cell: '말랑한 방울이 네 빛에 기댔어.', green: '초록 방울이 산소를 뽀글 내뿜었어.', fish: '물고기가 첨벙하고 인사했어.', walk: '첫 걸음마를 한 친구야. 아직 좀 뒤뚱거려.', dino: '공룡이 긴 목을 내려서 너를 들여다봤어.', folk: '작은 사람이 손을 흔들었어. "별님, 안녕!"', '🐈': '야옹. 발목에 몸을 비비고 갔어.', '🐋': '고래가 낮게 노래해 줬어.', '🕊️': '새가 네 빛 위를 한 바퀴 돌았어.', '🦋': '나비가 네 빛에 잠깐 앉았어.' };
   function leave() { if (!here) return; vel.copy(X.me.position).sub(here.g.position).normalize(); dir.copy(vel); const b = next(); noLoop = 4; here = null; target = b; say(S.fly ? '다시 둥둥. 원자를 모으면서 가자.' : '끌면 방향이 바뀌고, 가만히 있으면 가까운 별로 흘러가. 이름표를 누르면 그 별로 들어가.', S.fly ? 6 : 11); S.fly = 1; save(); }
   const next = () => [...list.filter(P => P.d.step < 6), ...stars].filter(o => o !== here).sort((a, b) => a.g.position.distanceTo(X.me.position) - b.g.position.distanceTo(X.me.position))[0] || null;
 
   $('dock').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const D = b.dataset;
-    if ('out' in D) leave(); else if ('land' in D) dive(true); else if ('up' in D) dive(false); else if (D.mol) facts(+D.mol); else if ('plan' in D) plan(true); else if ('on' in D) { big = false; S.end = 1; noLoop = 9; idle = 0; say('어디로든 가도 돼.'); save(); } else if ('new' in D) bang();
+    if ('out' in D) leave(); else if ('land' in D) dive(true); else if ('up' in D) dive(false); else if (D.mol) facts(+D.mol); else if ('plan' in D) plan(true); else if ('ev' in D) evolve(+D.ev); else if ('flow' in D) { flow = !flow; flowT = 0; } else if ('on' in D) { big = false; S.end = 1; noLoop = 9; idle = 0; say('어디로든 가도 돼.'); save(); } else if ('new' in D) bang();
     else if ('nova' in D) { const s = here, i = STARS.findIndex(x => x.n === s.d.n), at = s.g.position.clone(); S.nova.push(i); chord(); note(65, .16, 5); say('잘 자, 오래된 별아.'); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { $('veil').animate([{ opacity: 0 }, { opacity: .3, offset: .25 }, { opacity: 0 }], 2600); }
       X.clear([s]); stars = stars.filter(x => x !== s); X.burst(at, () => { const P = add({ ...BABY[i], q: '초신성에서 막 태어난 행성', r: 5.5, seed: 31 + i * 9, step: 1, p: at.toArray() }, false); if (here === s) here = P; gain('O', 10); gain('C', 6); gain('N', 4); say(`${P.d.n}, 태어난 걸 축하해! 산소 +10, 탄소 +6, 질소 +4`); chord(); save(); }); }
-    else if (D.c) { const d = here.d, k = d.step; if (!STEP[k] || !can(k) || k === 1 && !wetOk(d)) return; let c = +D.c, mine = c < 0; for (const e in MOL[k].n) S.at[e] -= MOL[k].n[e]; d.step++; let m = STEP[k][3]; if (k === 0) { const was = temp(d); d.tau = (d.tau ?? .1) + .73; m = `공기가 열을 붙잡아서 ${deg(was)}에서 ${deg(temp(d))}로 올랐어.`; }
-      if (k === 3) { if (mine) c = d.n.length % 2 ? 1 : 2; d.f = WOOD[c][1]; if (mine) m = `나는 ${WOOD[c][0]}이 좋아. 바람 불면 별 전체가 물결치거든.`; }
-      if (k === 4) { if (mine) c = S.cat ? 0 : 1; if (mine) { m = c ? '나는 고양이! 우주가 아무리 넓어도 제일 따뜻한 자리를 찾아내거든.' : '이번엔 고래. 노래가 별 반대편까지 들릴 거야.'; S.cat = c; } d.life = LIFE[c][1]; }
-      if (d.step >= 6 && !S.wide) { S.wide = 1; m = '첫 별이 깨어났어! 이제 밖으로 나가면 우주로 떠날 수 있어.'; } sync(here); facts(k, m); chord(); save(); if (list.length === 7 && list.every(P => P.d.step >= 6) && !S.end) setTimeout(finale, 15000); }
+    else if (D.c) { const d = here.d, k = d.step; if (!STEP[k] || !can(k) || Evo.going(d) && d.evo != null || k === 1 && !wetOk(d)) return; let c = +D.c, mine = c < 0; for (const e in MOL[k].n) S.at[e] -= MOL[k].n[e]; d.step++; let m = STEP[k][3]; if (k === 0) { const was = temp(d); d.tau = (d.tau ?? .1) + .73; m = `공기가 열을 붙잡아서 ${deg(was)}에서 ${deg(temp(d))}로 올랐어.`; }
+      if (k === 4) { d.evo = 0; m = `${EVO[0].n}. 지구에서는 ${EVO[0].when}. ${EVO[0].say}`; }
+      if (k === 5) m = `지혜로운 친구가 나타났어. 지구의 사람은 약 30만 년 전에 나타났대. 밤이 되면 불을 켜고 네 노래를 불러.`;
+      if (d.step >= 6 && !S.wide) { S.wide = 1; m += ' 첫 별이 깨어났으니 이제 밖으로 나가면 우주로 떠날 수 있어.'; } sync(here); facts(k, m); chord(); save(); if (list.length === 7 && list.every(P => P.d.step >= 6) && !S.end) setTimeout(finale, 15000); }
     dock(); });
   function finale() { if (!S || S.end || big) return; big = true; inside = false; here = null; target = null; zoom = 0; X.link([...list].sort((a, b) => b.g.position.x - a.g.position.x).map(P => P.g.position)); chord(); say(''); }
 
@@ -111,7 +127,7 @@
 
   const mote = v => { const T = X.T; v.k = kind(); v.copy(X.me.position).addScaledVector(dir, 10 + Math.random() * 50).add(new T.Vector3().randomDirection().multiplyScalar(2 + Math.random() * 13)); };
   function step(dt) {
-    t += dt; const me = X.me.position; if (sayT > 0 && (sayT -= dt) <= 0) { if (later) say(later, 7); else $('say').style.opacity = 0; }
+    t += dt; if (flow && S && here && !lab && !diving && (flowT -= dt) < 0) { flowT = 6.5; if (Evo.going(here.d)) evolve(0, true); else flow = false; } const me = X.me.position; if (sayT > 0 && (sayT -= dt) <= 0) { if (later) say(later, 7); else $('say').style.opacity = 0; }
     if (!S) { const a = t * .06, P = list[0].g.position; me.set(P.x + Math.cos(t * .3) * 9, P.y + 3 + Math.sin(t * .5), P.z + Math.sin(t * .3) * 9); const side = X.cam.aspect > 1 ? -5 : 0; X.cam.position.set(P.x + Math.sin(a) * 24, P.y + 5, P.z + Math.cos(a) * 24); X.cam.lookAt(P.x + Math.cos(a) * side, P.y - (side ? 1 : 5), P.z - Math.sin(a) * side); return; }
     const T = X.T;
     if (big) { zoom = Math.min(1, zoom + dt * .12); cp.lerp(V.set(30 * Math.sin(t * .1), X.cam.aspect < 1 ? 230 : 215, X.cam.aspect < 1 ? 210 : 110), dt * .5); cl.lerp(V.set(10, X.cam.aspect < 1 ? -90 : -95, X.cam.aspect < 1 ? -110 : -140), dt * .6); X.cam.position.copy(cp); X.cam.lookAt(cl); return; }
