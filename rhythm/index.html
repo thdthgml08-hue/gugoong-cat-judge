@@ -105,6 +105,7 @@ a.home{display:inline-block;margin-top:12px;font-size:12px;color:var(--brown);}
 </head>
 <body>
 <div class="stage" id="stage">
+  <canvas id="bgc"></canvas>
   <canvas id="cv"></canvas>
   <div class="hud">
     <img id="cat" src="../assets/gugoong.png" alt="구공이">
@@ -639,7 +640,9 @@ function slidePos(n, t) {   // 슬라이드가 t초에 있는 줄 위치(소수)
 
 // ───────── 상태 ─────────
 const $ = id => document.getElementById(id);
-const cv = $('cv'), g2 = cv.getContext('2d');
+const cv = $('cv'), bgc = $('bgc');
+let g2 = cv.getContext('2d');
+let maxDpr = 2;          // 화면이 버벅이면 저절로 낮춘다
 let W = 0, H = 0, DPR = 1;
 let state = 'title';   // title | play | pause | result
 let notes = [], totalJudges = 0, songStart = 0, evIdx = 0;
@@ -675,7 +678,7 @@ const xOf = (edge, z) => CX + (edge - LANES / 2) * (BW / LANES) * sOf(z);   // e
 
 function resize() {
   const r = $('stage').getBoundingClientRect();
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, maxDpr);
   W = r.width; H = r.height;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   g2.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -687,8 +690,17 @@ window.addEventListener('resize', resize);
 resize();
 
 const latency = () => ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0;
+// 오디오 시계는 기기에 따라 뚝뚝 끊겨서 나온다. 화면 시계와의 차이를 부드럽게 따라가며 쓴다
+let clkOff = null, clkN = 0;
+function syncClock() {
+  if (!ctx || ctx.state !== 'running') { clkOff = null; return; }
+  const now = performance.now(), d = rawHeardAt(now) - now / 1000;
+  if (clkOff === null || Math.abs(d - clkOff) > 0.06) { clkOff = d; clkN = 1; }
+  else { clkN++; clkOff += (d - clkOff) * Math.max(0.04, 1 / clkN); }
+}
+const heardAt = when => clkOff !== null && ctx.state === 'running' ? clkOff + when / 1000 : rawHeardAt(when);
 // when(performance.now 기준 ms) 순간에 스피커에서 나오고 있던 소리의 시각(오디오 시계 기준)
-function heardAt(when) {
+function rawHeardAt(when) {
   const running = ctx.state === 'running';
   if (running && ctx.getOutputTimestamp) {
     const o = ctx.getOutputTimestamp();
@@ -856,7 +868,7 @@ function addJudge(kind, lane, dt, w = 1, big = false, col = LANE_COLORS[lane]) {
 }
 function burst(lane, w = 1, col = LANE_COLORS[lane]) {
   const x = (xOf(lane, 0) + xOf(lane + w, 0)) / 2;
-  for (let i = 0; i < 10 * w; i++) {
+  for (let i = 0; i < (glass ? 5 + 2 * w : 10 * w) && sparks.length < 70; i++) {
     const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
     const v = 2 + Math.random() * 4;
     sparks.push({ x, y: HY, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: col, r: Math.random() * 6 });
@@ -1203,7 +1215,7 @@ function slideBody(n, t, tr, zBottom, held, half, fill) {
 function glassRibbon(t, tr, zBottom, ta, tb, posAt, w, col, held, miss) {
   const z1 = Math.max(zBottom, (ta - t) / tr), z2 = Math.min(1, (tb - t) / tr);
   if (z2 <= z1) return;
-  const N = 24, l = [], r = [];
+  const N = 16, l = [], r = [];
   for (let i = 0; i <= N; i++) {
     const z = z1 + (z2 - z1) * i / N, p = posAt(t + z * tr);
     l.push([xOf(p + 0.06, z), yOf(z)]); r.push([xOf(p + w - 0.06, z), yOf(z)]);
@@ -1217,16 +1229,56 @@ function glassRibbon(t, tr, zBottom, ta, tb, posAt, w, col, held, miss) {
   const g = g2.createLinearGradient(0, yOf(z1), 0, yOf(z2));
   g.addColorStop(0, hexA(col, held ? 0.85 : 0.62)); g.addColorStop(1, hexA(col, 0.34));
   g2.fillStyle = g; g2.fill();
-  g2.globalCompositeOperation = 'lighter';
   g2.fillStyle = `rgba(255,255,255,${held ? 0.09 : 0.05})`;
   for (let i = 0; i < N; i++) if ((i + Math.floor(t * 14)) % 8 < 3) { quad(i, i + 1); g2.fill(); }
-  g2.globalCompositeOperation = 'source-over';
   g2.strokeStyle = 'rgba(255,255,255,.85)'; g2.lineWidth = held ? 2.2 : 1.4;
   for (const side of [l, r]) { g2.beginPath(); side.forEach((q, i) => i ? g2.lineTo(q[0], q[1]) : g2.moveTo(q[0], q[1])); g2.stroke(); }
 }
 // 무대 뒤에 떠 있는 유리판 [가로, 세로, 크기, 기울기, 색]
 const PANES = [[0.12, 0.2, 0.3, 0.3, '#5fe9e0'], [0.86, 0.15, 0.34, -0.35, '#ff7fcf'], [0.05, 0.5, 0.26, -0.2, '#8f7bff'],
   [0.95, 0.47, 0.28, 0.25, '#6fa8ff']];
+let stageKey = '';
+// 안 움직이는 배경·바닥·판정선은 뒤쪽 캔버스에 한 번만 그려 둔다
+function buildStage(zBottom) {
+  const key = [W, H, DPR, LANES].join();
+  if (key === stageKey) return;
+  stageKey = key;
+  bgc.width = cv.width; bgc.height = cv.height;
+  const main = g2;
+  g2 = bgc.getContext('2d');
+  g2.setTransform(DPR, 0, 0, DPR, 0, 0);
+  glassBack(0, 0);
+  for (let l = 0; l < LANES; l++) {
+    laneQuad(l, zBottom, 1, 0);
+    g2.fillStyle = l % 2 ? 'rgba(14,9,48,.66)' : 'rgba(24,16,74,.66)'; g2.fill();
+  }
+  const line = (e, c, w) => {
+    g2.strokeStyle = c; g2.lineWidth = w;
+    g2.beginPath(); g2.moveTo(xOf(e, zBottom), yOf(zBottom)); g2.lineTo(xOf(e, 1), yOf(1)); g2.stroke();
+  };
+  for (let e = 0; e <= LANES; e++) line(e, 'rgba(247,233,208,.14)', 1);
+  for (let l = 0; l < LANES; l++) {
+    laneQuad(l, JZ[0], JZ[1], 0);
+    g2.fillStyle = 'rgba(200,110,255,.16)'; g2.fill();
+    g2.strokeStyle = 'rgba(214,130,255,.95)'; g2.lineWidth = 2; g2.stroke();
+  }
+  line(0, 'rgba(190,200,255,.75)', 1.5); line(LANES, 'rgba(190,200,255,.75)', 1.5);
+  g2 = main;
+}
+const JZ = [-0.01, 0.012];   // 판정선 칸의 아래·위
+// 유리 노트는 색·폭마다 한 번만 그려 두고 크기만 바꿔 찍는다
+const sprites = new Map();
+function glassSprite(col, ratio) {
+  const r = Math.max(1, Math.round(ratio * 2) / 2), key = col + r;
+  let c = sprites.get(key);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = Math.ceil(48 * r) + 16; c.height = 64;
+    drawNote(c.getContext('2d'), 'glass', c.width / 2, 32, 48 * r, 48, col, 1);
+    sprites.set(key, c);
+  }
+  return c;
+}
 function glassBack(now, pulse) {
   const bg = g2.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#0a0722'); bg.addColorStop(0.5, '#1a1050'); bg.addColorStop(1, '#2a0d4e');
@@ -1246,7 +1298,18 @@ function glassBack(now, pulse) {
 const JUDGE_TEXT = { perfect: '냥!', great: '좋아', good: '음..', miss: '놓쳤냥' };
 const JUDGE_COLOR = { perfect: '#ffd36b', great: '#9fe0a8', good: '#f2d29b', miss: '#d97a7a' };
 
+let prevNow = 0, slowAvg = 16, slowN = 0, fr = 1;   // fr: 60프레임 기준 몇 칸 지났나
+function watchSpeed(now) {
+  const dt = now - prevNow; prevNow = now;
+  fr = Math.min(3, Math.max(0.2, dt / 16.7));
+  if (state !== 'play' || dt > 250) { slowN = 0; slowAvg = 16; return; }
+  slowAvg += (dt - slowAvg) * 0.03;
+  // 1초 넘게 초당 48장 아래면 화질을 한 단계 낮춘다
+  if (++slowN > 60 && slowAvg > 21 && maxDpr > 1) { maxDpr = Math.max(1, Math.min(maxDpr, DPR) - 0.5); slowN = 0; slowAvg = 16; resize(); }
+}
 function draw(now) {
+  watchSpeed(now);
+  syncClock();
   const playing = ctx && master && state !== 'title';
   const t = playing ? songTime() : 0;
   if (state === 'play') tick(t);
@@ -1258,7 +1321,7 @@ function draw(now) {
   const inputLanes = new Set([...keysDown, ...pointerCur.values()]);
 
   // 배경
-  if (glass) glassBack(now, pulse);
+  if (glass) { buildStage(zBottom); g2.clearRect(0, 0, W, H); }
   else {
   const bg = g2.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#120d09'); bg.addColorStop(0.45, '#2a1d13'); bg.addColorStop(1, '#1a130d');
@@ -1270,9 +1333,11 @@ function draw(now) {
 
   // 무대 바닥
   for (let l = 0; l < LANES; l++) {
-    laneQuad(l, zBottom, 1, 0);
-    g2.fillStyle = glass ? (l % 2 ? 'rgba(14,9,48,.66)' : 'rgba(24,16,74,.66)') : l % 2 ? 'rgba(58,44,32,.92)' : 'rgba(66,50,36,.92)';
-    g2.fill();
+    if (!glass) {
+      laneQuad(l, zBottom, 1, 0);
+      g2.fillStyle = l % 2 ? 'rgba(58,44,32,.92)' : 'rgba(66,50,36,.92)';
+      g2.fill();
+    }
     if (pressed[l] || holding[l] || inputLanes.has(l)) {
       laneQuad(l, 0, 1, 0);
       const g = g2.createLinearGradient(0, HY, 0, yOf(1));
@@ -1281,7 +1346,7 @@ function draw(now) {
     }
   }
   g2.strokeStyle = 'rgba(247,233,208,.14)'; g2.lineWidth = 1;
-  for (let e = 0; e <= LANES; e++) {
+  if (!glass) for (let e = 0; e <= LANES; e++) {
     g2.beginPath(); g2.moveTo(xOf(e, zBottom), yOf(zBottom)); g2.lineTo(xOf(e, 1), yOf(1)); g2.stroke();
   }
   // 박자선
@@ -1297,14 +1362,12 @@ function draw(now) {
 
   // 판정선
   if (glass) {
-    const zt = 0.012, zb = -0.01;
     for (let l = 0; l < LANES; l++) {
-      laneQuad(l, zb, zt, 0);
-      g2.fillStyle = pressed[l] || inputLanes.has(l) ? 'rgba(255,190,250,.5)' : `rgba(200,110,255,${0.14 + pulse * 0.14})`; g2.fill();
-      g2.strokeStyle = 'rgba(214,130,255,.95)'; g2.lineWidth = 2; g2.stroke();
+      const on = pressed[l] || inputLanes.has(l);
+      if (!on && pulse < 0.05) continue;
+      laneQuad(l, JZ[0], JZ[1], 0);
+      g2.fillStyle = on ? 'rgba(255,190,250,.5)' : `rgba(220,140,255,${pulse * 0.2})`; g2.fill();
     }
-    g2.strokeStyle = 'rgba(190,200,255,.75)'; g2.lineWidth = 1.5;
-    for (const e of [0, LANES]) { g2.beginPath(); g2.moveTo(xOf(e, zBottom), yOf(zBottom)); g2.lineTo(xOf(e, 1), yOf(1)); g2.stroke(); }
   } else {
   g2.fillStyle = `rgba(255,236,200,${0.55 + pulse * 0.4})`;
   g2.fillRect(xOf(0, 0) - 4, HY - 3, BW + 8, 6);
@@ -1313,7 +1376,6 @@ function draw(now) {
   }
 
   // 눌렀을 때 솟는 빛 기둥
-  if (glass) g2.globalCompositeOperation = 'lighter';
   for (let i = beams.length - 1; i >= 0; i--) {
     const bm = beams[i], age = (now - bm.born) / 260;
     if (age > 1 || bm.lane >= LANES) { beams.splice(i, 1); continue; }
@@ -1326,8 +1388,6 @@ function draw(now) {
     g2.strokeStyle = hexA(bm.col, 0.9 * (1 - age)); g2.lineWidth = 1 + 3 * (1 - age);
     g2.beginPath(); g2.ellipse(cx, HY, rx, rx * 0.3, 0, 0, Math.PI * 2); g2.stroke();
   }
-
-  g2.globalCompositeOperation = 'source-over';
 
   // 노트
   if (playing) {
@@ -1399,7 +1459,7 @@ function draw(now) {
   // 불꽃
   for (let i = sparks.length - 1; i >= 0; i--) {
     const p = sparks[i];
-    p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= 0.035;
+    p.x += p.vx * fr; p.y += p.vy * fr; p.vy += 0.15 * fr; p.life -= 0.035 * fr;
     if (p.life <= 0) { sparks.splice(i, 1); continue; }
     g2.fillStyle = hexA(p.c, p.life);
     if (glass) {   // 유리 조각
@@ -1407,7 +1467,6 @@ function draw(now) {
       g2.beginPath();
       g2.moveTo(p.x + Math.cos(a) * q, p.y + Math.sin(a) * q); g2.lineTo(p.x + Math.cos(a + 2.4) * q * 0.6, p.y + Math.sin(a + 2.4) * q * 0.6);
       g2.lineTo(p.x + Math.cos(a + 3.9) * q * 0.7, p.y + Math.sin(a + 3.9) * q * 0.7); g2.closePath(); g2.fill();
-      g2.strokeStyle = `rgba(255,255,255,${p.life * 0.8})`; g2.lineWidth = 0.7; g2.stroke();
     } else g2.fillRect(p.x - 2, p.y - 2, 4, 4);
   }
 
@@ -1513,14 +1572,17 @@ function noteAt(lane, z, alpha, size, lw = 1, flick = false, now = 0, color = nu
     g2.fillStyle = 'rgba(255,250,235,.9)'; rr(g2, x1 - 4, cy - h / 2 - 4, w + 8, h + 8, h * 0.5); g2.fill();
     g2.globalAlpha = 1;
   }
-  drawNote(g2, skin, cx, cy, w, h, col, alpha);
+  if (skin === 'glass') {
+    const sp = glassSprite(col, w / h), sx = w / (sp.width - 16), sy = h / 48;
+    g2.globalAlpha = alpha;
+    g2.drawImage(sp, cx - sp.width * sx / 2, cy - 32 * sy, sp.width * sx, 64 * sy);
+    g2.globalAlpha = 1;
+  } else drawNote(g2, skin, cx, cy, w, h, col, alpha);
   if (flick && glass) {   // 유리 갈매기 화살표
     const aw = w * 0.62, ah = Math.min(aw * 0.42, h * 2), by = cy - h * 0.7 - (Math.sin(now / 90) + 1) * h * 0.12;
     g2.globalAlpha = alpha;
     g2.beginPath(); g2.moveTo(cx, by - ah * 1.5); g2.lineTo(cx + aw / 2, by - ah * 0.75); g2.lineTo(cx + aw / 2, by); g2.lineTo(cx - aw / 2, by); g2.lineTo(cx - aw / 2, by - ah * 0.75); g2.closePath();
-    const g = g2.createLinearGradient(0, by - ah * 1.5, 0, by);
-    g.addColorStop(0, hexA(col, 0.95)); g.addColorStop(1, hexA(col, 0.25));
-    g2.fillStyle = g; g2.fill(); g2.strokeStyle = '#fff'; g2.lineWidth = Math.max(0.8, 2 * s); g2.stroke();
+    g2.fillStyle = hexA(col, 0.7); g2.fill(); g2.strokeStyle = '#fff'; g2.lineWidth = Math.max(0.8, 2 * s); g2.stroke();
     g2.globalAlpha = 1;
   } else if (flick) {    // 플릭: 위로 화살표
     const bob = Math.sin(now / 90) * h * 0.15;
