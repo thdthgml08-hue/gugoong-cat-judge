@@ -40,6 +40,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
 .actions .row { display: flex; gap: 10px; }
 .act.mini { min-width: 58px; width: 58px; padding: 0; font-size: 24px; flex-direction: column; gap: 0; }
 .act.mini small { font-size: 11px; }
+.act.mini.ready { box-shadow: 0 0 0 3px #ffd34d, 0 0 14px #ffd34d; }
 .act.ctx { height: 64px; font-size: 21px; padding: 0 20px; }
 .hud, .cold { transition: top 0.6s, margin-top 0.6s; }
 .banner .t1 { font-size: clamp(20px, 5.4vw, 30px); color: var(--ink); }
@@ -169,6 +170,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
     <button id="btn-swat" class="act ctx swat hidden" type="button">🐾 냥펀치</button>
     <button id="btn-sniff" class="act ctx sniff hidden" type="button">👃 <span id="sniff-label">킁킁</span></button>
     <div class="row">
+      <button id="btn-jump" class="act mini" type="button">⤴️<small>점프</small></button>
       <button id="btn-lie" class="act mini" type="button">😺<small id="lie-label">눕기</small></button>
       <button id="btn-meow" class="act mini" type="button" style="background:var(--yellow)">📣<small>아오옹</small></button>
     </div>
@@ -190,6 +192,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe9f2; col
       <div class="howto">
         🐾 <b>왼쪽</b> 끌기: 걷기 · 👀 <b>오른쪽</b> 끌기: 둘러보기<br>
         😺 눕기 · 📣 아오옹은 언제나, 나머지 버튼은 <b>상황에 맞게 하나씩</b> 떠<br>
+        ⤴️ <b>점프</b>(스페이스): 버튼이 반짝이면 앞에 올라갈 곳이 있어 · 담장·차·좌판 위로!<br>
         🏮 서쪽 끝 <b>시장</b>: 아저씨가 등 돌릴 때 생선 슬쩍, 쫓기면 좌판 밑으로 쏙!<br>
         🐶 강아지 · 🏪 편의점 · 😾 대장냥 · 💕 나비… 동네를 돌아다니며 찾아봐!<br>
         📖 오른쪽 위 <b>탐험</b>을 누르면 힌트가 있어<br>
@@ -467,8 +470,8 @@ box(W, 0.07, 0.14, M.curb, 0, 0.035, -3.02, { cast: false });
   }
 }
 // 담장 (z=8.4)
-box(W, 1.5, 0.25, M.wall, 0, 0.75, 8.45, { collide: true });
-colliders.boxes.push({ minx: -100, maxx: 100, minz: 8.3, maxz: 100 });
+box(W, 1.5, 0.25, M.wall, 0, 0.75, 8.45, { collide: true }); colliders.boxes[colliders.boxes.length - 1].h = 1.5;
+colliders.boxes.push({ minx: -100, maxx: 100, minz: 8.3, maxz: 100, h: 1.5 });
 // 집들
 for (let i = -4; i <= 4; i++) {
   const x = i * 7 + rr(-0.6, 0.6), w = rr(5, 6), h = rr(4.5, 6.5), d = 5, z = 12;
@@ -514,7 +517,7 @@ const CAR = { x: -6.5, z: -1.85 };
     const t = new THREE.Mesh(tireG, M.tire); t.rotation.x = Math.PI / 2; t.position.set(wx, 0.34, wz); g.add(t);
     const r = new THREE.Mesh(rimG, M.rim); r.rotation.x = Math.PI / 2; r.position.set(wx, 0.34, wz); g.add(r);
     for (let k = 0; k < 5; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.2, 0.26), M.dark); sp.position.set(wx, 0.34, wz); sp.rotation.set(Math.PI / 2, 0, 0); sp.rotateY(k * Math.PI * 2 / 5); g.add(sp); }
-    colliders.circles.push({ x: CAR.x + wx, z: CAR.z + wz, r: 0.36 });
+    colliders.circles.push({ x: CAR.x + wx, z: CAR.z + wz, r: 0.36, h: 0.93 });
   }
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   scene.add(g);
@@ -2124,7 +2127,7 @@ function vendorAlarm() {
 function updateMarket(dt, T) {
   const v = vendor, d = Math.hypot(S.x - v.x, S.z - v.z);
   if (inMarket(S.x) && !S.marketSeen) { S.marketSeen = true; caption('시장 구경도 하고~ 🏮', 'yellow', 2.2); setTimeout(() => find('market'), 1000); }
-  S.hidden = !!stallUnder(S.x, S.z);
+  S.hidden = !!stallUnder(S.x, S.z) && S.y < 0.3;
   if (v.mode === 'work') {
     v.t -= dt; v.speed = damp(v.speed, 0, 6, dt);
     v.yaw += wrapA((v.sub === 'look' ? 0 + clamp(wrapA(Math.atan2(-(S.x - v.x), -(S.z - v.z))), -0.9, 0.9) : Math.PI) - v.yaw) * Math.min(1, dt * 4);
@@ -2152,7 +2155,7 @@ function updateMarket(dt, T) {
   }
   v.stumbleCd = (v.stumbleCd || 0) - dt;
   // 고양이와 겹치지 않게
-  if (d < 0.32 && d > 1e-4 && !S.hidden) { S.x = v.x + (S.x - v.x) / d * 0.32; S.z = v.z + (S.z - v.z) / d * 0.32; }
+  if (d < 0.32 && d > 1e-4 && !S.hidden && S.y < 0.3) { S.x = v.x + (S.x - v.x) / d * 0.32; S.z = v.z + (S.z - v.z) / d * 0.32; }
   // 자세
   v.g.position.set(v.x, 0, v.z); v.g.rotation.y = v.yaw;
   v.phase += v.speed * dt * 5.5;
@@ -2166,6 +2169,97 @@ function updateMarket(dt, T) {
   market.fishLabel.visible = Math.hypot(S.x - market.fishSt.x, S.z - market.fishSt.z) < 4;
   // 홍등 살랑
   market.lanternM.emissiveIntensity = 0.5 + Math.sin(T * 2) * 0.08;
+}
+
+/* ───────────── 점프해서 올라가기 ───────────── */
+// 올라설 수 있는 곳: 윗면 높이 h, 아랫면 bottom(그보다 낮으면 밑으로 지나갈 수 있음)
+const PLATFORMS = [
+  { name: 'car', x: CAR.x, z: CAR.z, hw: 2.2, hd: 0.9, h: 0.93, bottom: 0.31 },
+  { name: 'carroof', x: CAR.x + 0.25, z: CAR.z, hw: 1.2, hd: 0.78, h: 1.52, bottom: 0.93 },
+  { name: 'wall', x: 0, z: 8.45, hw: W / 2, hd: 0.125, h: 1.5, bottom: 0 },
+  ...STALLS.map((s) => ({ name: 'stall', x: s.x, z: s.z, hw: s.hw, hd: s.hd, h: 0.79, bottom: 0.73 })),
+];
+const inPlat = (p, x, z, m = 0) => Math.abs(x - p.x) < p.hw - m && Math.abs(z - p.z) < p.hd - m;
+function groundAt(x, z, y) { // 지금 높이 y에서 발밑에 있는 제일 높은 바닥
+  let g = 0, plat = null;
+  for (const p of PLATFORMS) if (p.h <= y + 0.08 && p.h > g && inPlat(p, x, z)) { g = p.h; plat = p; }
+  return { g, plat };
+}
+function blockedAt(x, z, y) { // 앞에 턱이 있어 걸어서는 못 가는 곳
+  for (const p of PLATFORMS) if (p.h > y + 0.08 && p.bottom < y + 0.25 && inPlat(p, x, z, -0.1)) return true;
+  return false;
+}
+function jumpTarget() { // 앞쪽 1.7m 안에서 뛰어오를 곳 찾기
+  const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+  for (let d = 0.3; d <= 1.7; d += 0.1) {
+    const x = S.x + fx * d, z = S.z + fz * d;
+    let best = null;
+    for (const p of PLATFORMS) if (p.h > S.y + 0.1 && p.h <= S.y + 1.65 && inPlat(p, x, z, -0.05) && (!best || p.h < best.h)) best = p;
+    if (best) { // 착지점: 그 위 안쪽으로 살짝
+      const cx = (px, pz) => [clamp(px, best.x - best.hw + 0.1, best.x + best.hw - 0.1), clamp(pz, best.z - best.hd + 0.05, best.z + best.hd - 0.05)];
+      const covered = (px, pz) => PLATFORMS.some((q) => q.h > best.h && q.bottom <= best.h + 0.05 && inPlat(q, px, pz, -0.08));
+      let [lx, lz] = cx(x + fx * 0.12, z + fz * 0.12);
+      if (covered(lx, lz)) [lx, lz] = cx(x - fx * 0.05, z - fz * 0.05); // 보닛 가장자리에 착지
+      // 그래도 위에 더 높은 게 덮고 있으면 그 높이로
+      let h = best.h, plat = best;
+      for (const q of PLATFORMS) if (q.h > h && q.h <= S.y + 1.65 && inPlat(q, lx, lz)) { h = q.h; plat = q; }
+      return { x: lx, z: lz, y: h, plat };
+    }
+  }
+  return null;
+}
+function doJump() {
+  if (!S.started || S.paused || S.jump || S.lying || romance.fight || S.y > S.groundY + 0.05) return;
+  const t = jumpTarget(), fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw);
+  let x1, z1, y1;
+  if (t) { x1 = t.x; z1 = t.z; y1 = t.y; }
+  else { // 제자리 앞으로 폴짝 (높은 데서면 뛰어내리기)
+    x1 = S.x + fx * 0.8; z1 = S.z + fz * 0.8;
+    if (blockedAt(x1, z1, S.y)) { x1 = S.x; z1 = S.z; }
+    y1 = groundAt(x1, z1, S.y).g;
+  }
+  const up = Math.max(0, y1 - S.y);
+  S.jump = { t: 0, dur: 0.42 + up * 0.18, x0: S.x, z0: S.z, y0: S.y, x1, z1, y1, peak: Math.max(S.y, y1) + 0.28 + up * 0.15 };
+  S.lying = false; sfx.pop && sfx.pop();
+  if (t && up > 1.2) caption('영차!! 🐾', '', 0.9);
+}
+function updateJump(dt) {
+  if (S.jump) {
+    const j = S.jump; j.t += dt; const k = Math.min(1, j.t / j.dur);
+    S.x = lerp(j.x0, j.x1, k); S.z = lerp(j.z0, j.z1, k);
+    // 포물선: 시작 → 꼭대기 → 착지
+    const a = j.y0, b = j.peak, c = j.y1;
+    S.y = (1 - k) * (1 - k) * a + 2 * (1 - k) * k * (2 * b - (a + c) / 2) + k * k * c;
+    if (k >= 1) { S.jump = null; S.y = j.y1; S.vy = 0; landed(); }
+    S.speed = 0; return true;
+  }
+  const { g, plat } = groundAt(S.x, S.z, S.y);
+  S.groundY = g; S.plat = plat;
+  if (S.y > g + 0.001) { S.vy -= 9.8 * dt; S.y += S.vy * dt; if (S.y <= g) { S.y = g; const hard = S.vy < -3.5; S.vy = 0; landed(hard); } }
+  else { S.y = g; S.vy = 0; }
+  return false;
+}
+function landed(hard) {
+  sfx.step('walk'); S.landT = 0.25;
+  const p = groundAt(S.x, S.z, S.y).plat; S.plat = p; S.groundY = S.y;
+  if (hard) caption('착지 성공! 고양이는 언제나 네 발로 🐾', '', 1.4);
+  if (!p) return;
+  if (p.name === 'wall' && !S.wallMsg) { S.wallMsg = true; S.wallStart = S.x; caption('담장 위 올라왔다! 동네가 다 보여 👀', 'yellow', 2.2); }
+  if (p.name === 'carroof' && !S.found.has('carroof')) { caption('차 지붕 정복!! 여기 따끈따끈해 ☀️', 'yellow', 2.2); setTimeout(() => find('carroof'), 900); }
+  if (p.name === 'car' && !S.carMsg) { S.carMsg = true; caption('보닛 위 착지! 한 번 더 뛰면 지붕이야', '', 1.8); }
+  if (p.name === 'stall') {
+    if (!S.found.has('stall')) { caption('좌판 위 등극! 🍎 사과 냄새 솔솔', 'yellow', 2.0); setTimeout(() => find('stall'), 900); }
+    if (vendor.mode === 'work' && vendor.sub === 'look' && Math.hypot(S.x - vendor.x, S.z - vendor.z) < 6) setTimeout(() => caption('아저씨: 어허! 거기 올라가면 안 돼, 내려와~', '', 1.8), 700);
+  }
+  const dogsBelow = dogs.filter((d) => d.g.visible && d.follow && Math.hypot(d.x - S.x, d.z - S.z) < 3).length;
+  if (S.y > 0.9 && dogsBelow >= 2 && !S.dogUpMsg) { S.dogUpMsg = true; setTimeout(() => caption('강아지들: 멍멍! (밑에서 올려다본다) …여긴 못 올라오지롱 😼', '', 2.4), 1000); }
+}
+function updateClimbFinds() {
+  if (S.plat && S.plat.name === 'wall' && S.wallStart != null && Math.abs(S.x - S.wallStart) > 5 && !S.found.has('wall')) { caption('담장 위 산책~ 균형 감각 최고!', 'yellow', 2.0); find('wall'); }
+  if (!S.plat || S.plat.name !== 'wall') S.wallStart = S.plat ? S.wallStart : (S.y < 0.1 ? null : S.wallStart);
+  if (S.plat && S.plat.name === 'wall' && S.wallStart == null) S.wallStart = S.x;
+  const t = !S.jump && S.y <= S.groundY + 0.05 ? jumpTarget() : null;
+  ui.jumpBtn.classList.toggle('ready', !!t);
 }
 
 /* ───────────── 구공이 동상 (집사가 만든 3D 구공이) ───────────── */
@@ -2225,6 +2319,9 @@ const SPOTS = [
   { id: 'market', e: '🏮', n: '시장 구경', h: '동네 서쪽 끝, 홍등 달린 냥냥 전통시장' },
   { id: 'fish', e: '🐟', n: '생선 슬쩍', h: '아저씨가 등 돌릴 때 생선 물고 무사히 빠져나오기' },
   { id: 'hide', e: '🫥', n: '좌판 밑 숨바꼭질', h: '쫓기면 좌판 밑으로 쏙! 아저씨 따돌리기' },
+  { id: 'wall', e: '🧱', n: '담장 위 산책', h: '담장에 뛰어올라 5m 걸어 보기' },
+  { id: 'carroof', e: '🚗', n: '차 지붕 정복', h: '보닛 찍고 차 지붕 꼭대기까지' },
+  { id: 'stall', e: '🍎', n: '좌판 위 등극', h: '시장 좌판 위에 폴짝' },
 ];
 
 /* ───────────── 상태 ───────────── */
@@ -2242,11 +2339,13 @@ const S = {
   pounceT: -1, mouseNear: false,
   annoy: 0, swatT: -1, dogNear: false, swats: 0, grumbled: false, lickCd: 0,
   carry: 0, thrown: null, sausageSeen: false,
+  y: 0, vy: 0, groundY: 0, jump: null, plat: null, landT: 0,
   inStore: false, loot: { churu: 0, tuna: 0, fish: 0 }, fishHot: 0, hidden: false, hot: 0, lastKind: 'churu', storeTip: false,
 };
 
 /* ───────────── UI ───────────── */
 const ui = {
+  jumpBtn: document.getElementById('btn-jump'),
   love: $('love'), fight: $('fightbox'), fightBar: $('fight-bar'), catBar: $('cat-bar'), lids: $('lids'), warm: $('warm'), caption: $('caption'), toast: $('toast'), cold: $('cold'), coldBar: $('cold-bar'), rec: $('rec-time'), count: $('book-count'),
   sniff: $('btn-sniff'), swat: $('btn-swat'), throwBtn: $('btn-throw'),
   carry: $('carry'), carryN: $('carry-n'), loot: $('loot'), eat: $('eat'), eatText: $('eat-text'), sniffLabel: $('sniff-label'), lieLabel: $('lie-label'), stick: $('stick'), knob: $('knob'), hint: $('hint'),
@@ -2309,6 +2408,7 @@ addEventListener('keydown', (e) => {
   input.keys.add(e.code);
   if (!S.started || S.paused) return;
   if (e.code === 'KeyM') meow();
+  if (e.code === 'Space') { e.preventDefault(); doJump(); }
   if (e.code === 'KeyL') toggleLie();
   if (e.code === 'KeyE') sniff();
   if (e.code === 'KeyF' && romance.fight) fightHit();
@@ -2320,6 +2420,7 @@ addEventListener('blur', () => input.keys.clear());
 
 $('btn-meow').addEventListener('click', () => meow());
 $('btn-lie').addEventListener('click', () => toggleLie());
+$('btn-jump').addEventListener('click', () => doJump());
 $('btn-sniff').addEventListener('click', () => sniff());
 $('btn-throw').addEventListener('click', () => { if (S.started && !S.paused && !S.lying) throwSausage(); });
 $('btn-swat').addEventListener('click', () => { if (!S.started || S.paused) return; if (romance.fight) fightHit(); else if (!S.lying) swat(false); });
@@ -2420,17 +2521,19 @@ function sniff() {
 function collide() {
   const r = 0.14;
   for (const c of colliders.circles) {
+    if (c.h != null && S.y >= c.h - 0.05) continue;
     const dx = S.x - c.x, dz = S.z - c.z, d = Math.hypot(dx, dz), m = c.r + r;
     if (d < m && d > 1e-5) { S.x = c.x + dx / d * m; S.z = c.z + dz / d * m; }
   }
   for (const b of colliders.boxes) {
+    if (b.h != null && S.y >= b.h - 0.05) continue;
     if (S.x > b.minx - r && S.x < b.maxx + r && S.z > b.minz - r && S.z < b.maxz + r) {
       const pen = [S.x - (b.minx - r), (b.maxx + r) - S.x, S.z - (b.minz - r), (b.maxz + r) - S.z];
       const i = pen.indexOf(Math.min(...pen));
       if (i === 0) S.x = b.minx - r; else if (i === 1) S.x = b.maxx + r; else if (i === 2) S.z = b.minz - r; else S.z = b.maxz + r;
     }
   }
-  S.x = clamp(S.x, -49.5, 27); S.z = clamp(S.z, -22.3, 8.1);
+  S.x = clamp(S.x, -49.5, 27); S.z = clamp(S.z, -22.3, S.y > 1.4 ? 8.56 : 8.1);
 }
 
 /* ───────────── 화면 크기 ───────────── */
@@ -2567,20 +2670,24 @@ function update(dt, T) {
   }
   const fwdX = -Math.sin(S.yaw), fwdZ = -Math.cos(S.yaw);
   const ox = S.x, oz = S.z;
-  S.x += fwdX * S.speed * dt; S.z += fwdZ * S.speed * dt;
-  collide();
+  const jumping = updateJump(dt);
+  if (!jumping) {
+    S.x += fwdX * S.speed * dt; S.z += fwdZ * S.speed * dt;
+    if (blockedAt(S.x, S.z, S.y)) { S.x = ox; S.z = oz; S.speed *= 0.3; }
+    collide();
+  }
   const moved = Math.hypot(S.x - ox, S.z - oz);
   S.dist += moved;
   const stride = S.speed > 1.6 ? 0.62 : 0.42;
   S.phase += moved / stride * Math.PI * 2 * Math.sign(S.speed || 1);
 
-  const surf = surfaceAt(S.x, S.z);
+  const surf = S.y > 0.2 ? 'walk' : surfaceAt(S.x, S.z);
   // 발 디딤
   legs.forEach((leg, i) => {
     const c = Math.cos(S.phase + i * Math.PI);
     if (S.prevCos[i] > 0 && c <= 0 && Math.abs(S.speed) > 0.05) {
       sfx.step(surf);
-      if (surf === 'snow') {
+      if (surf === 'snow' && S.y < 0.05) {
         tmpF.set(leg.side * 0.05, 0, -0.2 - 0.07 * Math.sin(S.phase + i * Math.PI)); rig.localToWorld(tmpF);
         prints.place(tmpF.x, tmpF.z, S.yaw); S.prints++; S.snowSteps++;
         if (S.snowSteps === 24) { caption('눈 와서 신남~~', 'yellow', 2.4); find('snow'); }
@@ -2629,6 +2736,7 @@ function update(dt, T) {
   updateStore(dt, T);
   updateCats(dt, T);
   updateMarket(dt, T);
+  updateClimbFinds();
   if (S.swatT >= 0) { S.swatT += dt; if (S.swatT > 0.5) S.swatT = -1; }
   ui.swat.classList.toggle('hidden', romance.fight ? false : (!S.dogNear || S.swatT >= 0 || S.lying));
   const swLabel = romance.fight ? '🐾 냥냥펀치' : '🐾 냥펀치'; if (ui.swat.textContent !== swLabel) ui.swat.textContent = swLabel;
@@ -2654,7 +2762,7 @@ function pose(dt, T) {
   if (S.wasLying && !S.lying && S.lie > 0.6) { S.stretchT = 0; caption('으아~함… 기지개 쭈욱', '', 1.8); sfx.purr && sfx.purr(1); }
   S.wasLying = S.lying;
   if (S.stretchT >= 0) { S.stretchT += dt; if (S.stretchT > 1.8) S.stretchT = -1; }
-  rig.position.set(S.x, 0, S.z); rig.rotation.y = S.yaw;
+  rig.position.set(S.x, S.y, S.z); rig.rotation.y = S.yaw;
 
   // 목걸이 캠 흔들림
   const sway = Math.min(moving, 2.4);
