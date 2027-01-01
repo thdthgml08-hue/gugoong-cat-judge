@@ -1985,11 +1985,16 @@ new GLTFLoader().load('./models/gugongi.glb', (gltf) => {
   const root = gltf.scene; root.rotation.x = -Math.PI / 2; root.updateMatrixWorld(true);
   // 조각 50개를 하나로 합쳐 가볍게 (색은 꼭짓점 색 그대로)
   const geos = [];
-  root.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
+  root.traverse((o) => { if (!o.isMesh) return; let g = o.geometry.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'color') g.deleteAttribute(k);
-    if (!g.attributes.color) { const c = new Float32Array(g.attributes.position.count * 3).fill(0.9); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+    // 얼굴 부품(눈·코·입·수염)이 머리 속에 거의 묻혀 있어서 살짝 앞으로 꺼내기 (모델 앞쪽 = -y)
+    if (/Eye|eyelid|Nose|Mouth|Muzzle|Blush|Whisker/i.test(o.name)) g.translate(0, -0.035, 0);
+    g.applyMatrix4(o.matrixWorld);
+    // 동글한 부품은 매끈하게, 각진 부품(귀·팔·빨대 등)은 면이 살게
+    const low = g.attributes.position.count < 200;
+    if (low) { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); } else { g.computeVertexNormals(); g = g.index ? g.toNonIndexed() : g; }
     geos.push(g); });
-  const merged = mergeGeometries(geos.every((g) => g.index) ? geos : geos.map((g) => (g.index ? g.toNonIndexed() : g))); merged.computeVertexNormals(); merged.computeBoundingBox();
+  const merged = mergeGeometries(geos); merged.computeBoundingBox();
   const bb = merged.boundingBox, h = bb.max.y - bb.min.y, k = 0.95 / h;
   merged.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); merged.scale(k, k, k);
   const m = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, flatShading: false }));
