@@ -9,10 +9,41 @@ const EVO = [
   { sp: '🕊️', em: '🕊️', n: '소행성', when: '6600만 년 전', say: '공룡은 거의 다 사라졌지만, 깃털 공룡의 한 갈래인 새는 살아남았어.' },
   { sp: null, n: '지금의 친구', when: '', say: '' },
 ];
+// 다른 별의 길 (전부 상상). 암석 별만 지구의 길을 걷는다. why에는 상상의 바탕이 된 진짜 과학을 적는다
+const FIRST = EVO[0], WAY = {
+  ice: { n: '해파리', em: '🪼', pet: 'drift', sea: 1, hi: '해파리가 둥실 떠올라 촉수를 살랑였어. "별님, 안녕!"', why: '목성의 달 유로파도 얼음 밑에 바다가 있을 거라고 해.', era: [FIRST,
+    { sp: 'frost', n: '얼음 밑 세포', say: '햇빛 대신 바닷속 물질을 먹고 살아. 지구에서도 남극 얼음 밑 호수에서 작은 생물이 발견됐어.' },
+    { sp: 'drift', em: '🪼', n: '손잡은 방울들', say: '방울들이 모여 한 몸이 됐어. 혼자보다 둥둥 잘 떠.' },
+    { sp: 'drift', em: '🪼', n: '꼬마 해파리', say: '진짜 해파리는 뇌가 없는데도 5억 년 넘게 잘 살아왔어.' }, { sp: '🪼', em: '🪼', n: '해파리 친구', say: '몸이 커지고 이웃을 기억하기 시작했어. 얼음 밑 바다가 이 친구들 집이야.' }] },
+  sand: { n: '여우', em: '🦊', pet: 'sandy', hi: '귀 큰 여우가 귀를 쫑긋했어. "별님 발소리 들었어!"', why: '지구의 사막여우도 큰 귀로 열을 내보내고, 뜨거운 낮에는 굴에서 쉬어.', era: [FIRST,
+    { sp: 'green', n: '모래알 사이 세포', say: '모래알 틈의 물기에 숨어 살아. 지구 사막의 흙에도 이런 작은 생물이 있어.' },
+    { sp: 'sandy', em: '🦎', n: '모래 헤엄꾼', say: '모래 속을 헤엄치듯 다녀. 지구에도 모래에서 헤엄치는 도마뱀이 있어.' },
+    { sp: 'sandy', em: '🦎', n: '밤에 나오는 친구', say: '낮이 너무 뜨거워서 밤에 움직이기 시작했어.' }, { sp: '🦊', em: '🦊', n: '귀 큰 여우', say: '귀가 아주 커졌어. 낮에는 모래 속에 쏙 들어가 자고, 밤에 나와 놀아.' }] },
+  neon: { n: '토끼', em: '🐇', pet: 'spark', hi: '토끼가 귀 끝을 깜빡, 깜빡깜빡했어. "안녕"이라는 뜻이래.', why: '지구의 반딧불이도 깜빡이는 빛으로 서로를 불러.', era: [FIRST,
+    { sp: 'lumi', n: '빛나는 세포', say: '건드리면 반짝여. 지구 바다의 야광충도 파도가 치면 푸르게 빛나.' },
+    { sp: 'spark', em: '🦋', n: '반짝 날개', say: '빛으로 서로를 찾는 작은 날개 친구야.' },
+    { sp: 'spark', em: '🦋', n: '빛으로 부르는 숲', say: '여럿이 박자를 맞춰 깜빡여. 지구에도 함께 깜빡이는 반딧불이가 있어.' }, { sp: '🐇', em: '🐇', n: '깜빡이 토끼', say: '소리 대신 귀 끝의 빛으로 말해. 가까이 가면 빠르게 깜빡일 거야.' }] },
+  deep: { n: '문어', em: '🐙', pet: 'fish', sea: 1, hi: '문어가 팔 하나를 들어 인사했어. 나머지 일곱 개도 따라 들었어.', why: '진짜 문어는 심장이 세 개고 피가 파래. 조상은 껍데기가 있었대.', era: [FIRST,
+    { sp: 'vent', n: '뜨거운 물구멍 세포', say: '햇빛이 안 닿는 바다 밑, 뜨거운 물구멍 옆에서 살아. 지구에도 정말 있어.' },
+    { sp: 'fish', em: '🐟', n: '깊은 바다 물고기', say: '깜깜한 바다에 맞춰 등불, 망원경 눈, 수염이 생겼어.' },
+    { sp: 'shell', em: '🐚', n: '껍데기 친구', say: '동그란 껍데기 집을 지고 다녀. 지구의 앵무조개를 닮았어.' }, { sp: '🐙', em: '🐙', n: '문어 친구', say: '껍데기를 벗고 똑똑해졌어. 물 밖으로 나가지 않고 바다 밑에 살 거야.' }] },
+};
+// 암석 별에서 고를 수 있는 다른 두 길
+Object.assign(WAY, {
+  bug: { n: '무당벌레', em: '🐞', pet: 'drago', hi: '무당벌레가 더듬이를 까딱였어. "별님, 안녕!"', why: '지구에서 이름이 붙은 동물 종류의 절반 이상이 곤충이야. 여기선 곤충이 주인공이 됐어.', era: [FIRST,
+    { sp: 'green', n: '산소를 만드는 세포', say: '산소가 듬뿍 쌓이고 있어. 곤충은 몸 옆의 작은 구멍으로 숨을 쉬거든.' },
+    { sp: 'drago', em: '🦋', n: '첫 날개', say: '하늘을 처음 난 동물은 새가 아니라 곤충이야. 지구에서는 3억 년도 더 전이래.' },
+    { sp: 'drago', em: '🦋', n: '커다란 잠자리', say: '지구에도 약 3억 년 전에 날개 폭이 70cm쯤 되는 잠자리 친척이 살았어.' }, { sp: '🐞', em: '🐞', n: '무당벌레 친구', say: '동글동글하게 커졌어. 다리는 여섯 개, 등딱지 밑에는 날개를 숨기고 있어.' }] },
+  mon: { n: '몬스터', em: '👾', pet: 'slime', hi: '몬스터가 배를 통통 두드렸어. "크앙! ...반갑다는 뜻이야."', why: '완전히 우리 상상이야. 그래도 우주의 생명이 꼭 지구를 닮을 이유는 없어.', era: [FIRST,
+    { sp: 'lumi', n: '알록달록 세포', say: '같은 색이 하나도 없어. 벌써 장난기가 보여.' },
+    { sp: 'slime', em: '💧', n: '말랑이', say: '몸이 젤리 같아서 통통 튀어 다녀.' },
+    { sp: 'slime', em: '💧', n: '뿔 나는 말랑이', say: '머리가 간질간질하대. 뭔가 나오려나 봐.' }, { sp: '👾', em: '👾', n: '몬스터 친구', say: '뿔이 뿅! 눈은 하나, 둘, 셋, 다 달라. 무섭게 생기려고 했는데 실패했대.' }] },
+});
 const Evo = {
+  way: d => WAY[d.way], path: d => d.way ? WAY[d.way].era : EVO, sea: d => !!(d.way && WAY[d.way].sea && d.step >= 5),
   // 지금 이 행성에 사는 종류. 예전 저장은 evo 없이 life만 있다
-  sp: d => d.life ? d.life === '🦕' ? 'dino' : d.life : d.step >= 5 && d.evo != null ? EVO[d.evo].sp : null,
-  em: d => d.life || (d.step >= 5 && d.evo != null && EVO[d.evo].em) || null,
+  sp: d => d.life ? d.life === '🦕' ? 'dino' : d.way && d.step >= 6 ? WAY[d.way].pet : d.life : d.step >= 5 && d.evo != null ? Evo.path(d)[d.evo].sp : null,
+  em: d => d.life || (d.step >= 5 && d.evo != null && Evo.path(d)[d.evo].em) || null,
   going: d => d.step === 5 && !d.life,
   // 환경에 유리한 정도 (0~1). 추우면 털, 더우면 열을 내보내는 큰 귀. 빛과 지느러미는 행성 종류로 정하는 상상
   want(C, kind) { const fur = Math.max(0, Math.min(1, (32 - C) / 32)); return { fur, ear: 1 - fur, glow: kind === 'neon' ? 1 : 0, fin: kind === 'deep' ? 1 : 0 }; },
@@ -36,4 +67,4 @@ const Civ = {
   cap: (civ, C) => Math.round(CIV[civ].k * Math.max(.25, Math.exp(-(((C - 15) / 30) ** 2)))),
   grow: (p, K, dt, r = .14) => p + r * p * (1 - p / K) * dt,
 };
-if (typeof module !== 'undefined') module.exports = { EVO, Evo, CIV, Civ };
+if (typeof module !== 'undefined') module.exports = { EVO, WAY, Evo, CIV, Civ };
