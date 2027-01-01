@@ -14,6 +14,7 @@ const ICON = (() => {
     nova: s('<path d="M32 3l6 18 18-8-9 17 14 7-17 5 5 17-14-11-9 13-2-17-20 4 13-14L4 25l18-3z" fill="#ff9d6c"/><circle cx="32" cy="33" r="11" fill="#fff0c4"/>'),
     lite: s('<path d="M32 4l7 21 21 7-21 7-7 21-7-21-21-7 21-7z" fill="#ffe29a"/>'),
     land: s('<path d="M4 50c12-14 20-14 29-5 8-8 17-8 27 5v8H4z" fill="#86d8b0"/><path d="M32 6v24M22 21l10 11 10-11" stroke="#ffd9a8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'),
+    plan: s('<ellipse cx="32" cy="34" rx="27" ry="14" fill="none" stroke="#a7d5ff" stroke-width="4"/><circle cx="30" cy="32" r="10" fill="#ffd873"/><circle cx="53" cy="26" r="7" fill="#86d8b0"/>'),
     fly: s('<circle cx="42" cy="21" r="17" fill="#ffd9a8" opacity=".35"/><circle cx="42" cy="21" r="10" fill="#fff4dc"/><path d="M33 31C24 38 26 46 16 50 12 52 8 53 5 58" stroke="#ffc3a3" stroke-width="5.500" stroke-linecap="round" fill="none"/>'),
   };
 })();

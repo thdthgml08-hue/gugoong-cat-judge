@@ -9,8 +9,8 @@ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*f*(f*(f*6.-15.)+10.);return mi
 float fb(vec3 p){return n3(p)*.55+n3(p*2.1+7.)*.29+n3(p*4.3+3.)*.16;}`;
   const SUN = new T.Vector3(.55, .5, .67).normalize();
   // 성운 배경
-  const sky = new T.Mesh(new T.SphereGeometry(1500, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: NOISE + `varying vec3 d;void main(){vec3 p=normalize(d);float a=fb(p*2.+3.),b=fb(p*2.6+11.+a);vec3 c=mix(vec3(.035,.07,.16),vec3(.06,.17,.3),smoothstep(.3,.75,a));c=mix(c,vec3(.42,.2,.36),smoothstep(.5,.82,b)*.75);c=mix(c,vec3(.95,.62,.48),smoothstep(.66,.95,b*a*1.9)*.35);gl_FragColor=vec4(c,1.);}` })); scene.add(sky);
+  const sky = new T.Mesh(new T.SphereGeometry(1500, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { m: { value: new T.Vector3(1, 1, 1) } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: NOISE + `varying vec3 d;uniform vec3 m;void main(){vec3 p=normalize(d);float a=fb(p*2.+3.),b=fb(p*2.6+11.+a);vec3 c=mix(vec3(.035,.07,.16),vec3(.06,.17,.3),smoothstep(.3,.75,a));c=mix(c,vec3(.42,.2,.36),smoothstep(.5,.82,b)*.75);c=mix(c,vec3(.95,.62,.48),smoothstep(.66,.95,b*a*1.9)*.35);gl_FragColor=vec4(c*m,1.);}` })); scene.add(sky);
   const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.65)'); g.addColorStop(.5, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
   const glow = (col, s, o = 1) => { const m = new T.Sprite(new T.SpriteMaterial({ map: soft, color: col, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: o })); m.scale.setScalar(s); return m; };
   // 떠다니는 원자: 글자가 적힌 작은 구슬
@@ -24,15 +24,15 @@ float fb(vec3 p){return n3(p)*.55+n3(p*2.1+7.)*.29+n3(p*4.3+3.)*.16;}`;
   // 매끈한 행성. grow 값 여섯 개(온기 바다 공기 숲 생명 노래)가 0에서 1로 자라며 모습이 바뀐다
   const SV = 'varying vec3 o,w,v;void main(){o=normalize(position);w=normalize(mat3(modelMatrix)*position);vec4 p=modelViewMatrix*vec4(position,1.);v=normalize((viewMatrix*vec4(w,0.)).xyz);v.z=clamp(dot(v,normalize(-p.xyz)),0.,1.);gl_Position=projectionMatrix*p;}';
   function planet(d) {
-    const g = new T.Group(), u = { g: { value: [0, 0, 0, 0, 0, 0] }, t: { value: 0 }, sd: { value: d.seed }, sun: { value: SUN }, a: { value: new T.Color(d.a) }, b: { value: new T.Color(d.b) }, s: { value: new T.Color(d.s) }, f: { value: new T.Color(d.f || '#8fd6a3') }, r: { value: new T.Color(d.h) } };
-    const ball = new T.Mesh(new T.SphereGeometry(d.r, 72, 48), new T.ShaderMaterial({ uniforms: u, vertexShader: SV, fragmentShader: NOISE + `varying vec3 o,w,v;uniform float g[6];uniform float t,sd;uniform vec3 sun,a,b,s,f,r;
+    const g = new T.Group(), u = { g: { value: [0, 0, 0, 0, 0, 0] }, t: { value: 0 }, sd: { value: d.seed }, sun: { value: SUN }, a: { value: new T.Color(d.a) }, b: { value: new T.Color(d.b) }, s: { value: new T.Color(d.s) }, f: { value: new T.Color(d.f || '#8fd6a3') }, r: { value: new T.Color(d.h) }, cold: { value: 0 }, hot: { value: 0 }, sc: { value: new T.Vector3(1, 1, 1) } };
+    const ball = new T.Mesh(new T.SphereGeometry(d.r, 72, 48), new T.ShaderMaterial({ uniforms: u, vertexShader: SV, fragmentShader: NOISE + `varying vec3 o,w,v;uniform float g[6];uniform float t,sd;uniform vec3 sun,a,b,s,f,r,sc;uniform float cold,hot;
 void main(){vec3 p=o*1.5+sd;float e=fb(p),k=fb(p*1.3+9.),band=.5+.5*sin(o.y*5.+e*5.);
 vec3 c=mix(a,b,smoothstep(.25,.75,mix(k,band,.35)));float gr=dot(c,vec3(.33));c=mix(mix(vec3(gr),c,.45)*.72,c,g[0]);
 float land=smoothstep(.45,.52,e);vec3 fo=mix(f,f*vec3(.75,.88,.9),smoothstep(.35,.7,k));c=mix(c,fo,g[3]*(.8+.2*smoothstep(.3,.6,k))*.95);
-float lv=mix(.0,1.,g[1]);vec3 se=mix(s*1.18,s*.8,smoothstep(.5,.2,e));float wet=(1.-smoothstep(.47,.5,e+(1.-lv)*.5));c=mix(c,vec3(1.,.95,.82),g[1]*(1.-smoothstep(.0,.03,abs(e-.505)))*.5);c=mix(c,se,wet);
+float lv=mix(.0,1.,g[1]);vec3 se=mix(s*1.18,s*.8,smoothstep(.5,.2,e));float wet=(1.-smoothstep(.47,.5,e+(1.-lv)*.5))*(1.-hot);c=mix(c,vec3(1.,.95,.82),g[1]*(1.-smoothstep(.0,.03,abs(e-.505)))*.5);c=mix(c,se,wet);float ic=cold*(.3+.7*g[1]);c=mix(c,mix(vec3(.74,.86,.97),vec3(.96,.98,1.),smoothstep(.35,.65,k)),ic*.88);c=mix(c,c*vec3(1.12,.66,.5),hot*.75);
 float pole=smoothstep(.8,.93,abs(o.y)+(k-.5)*.12);c=mix(c,vec3(.97,.98,1.),pole*g[2]*.8);
 float cl=smoothstep(.52,.72,fb(vec3(o.x,o.y*1.8,o.z)*2.1+vec3(t*.018,sd,t*.012)));c=mix(c,vec3(1.),cl*g[2]*.75);
-float l=dot(w,sun),day=smoothstep(-.35,.75,l);vec3 col=c*mix(vec3(.13,.16,.32),vec3(1.1,1.04,.98),day);
+float l=dot(w,sun),day=smoothstep(-.35,.75,l);vec3 col=c*mix(vec3(.13,.16,.32),vec3(1.1,1.04,.98)*sc,day);
 col+=vec3(1.,.72,.42)*g[5]*(1.-day)*(1.-wet)*smoothstep(.4,.75,fb(p*2.+4.))*.75;
 col+=f*g[4]*(1.-day)*smoothstep(.55,.8,abs(o.y))*(.35+.2*sin(o.x*6.+t*.6))*1.1;
 float rim=pow(1.-v.z,3.);col+=r*rim*(.25+.75*g[2])*(.3+.7*day);gl_FragColor=vec4(col,1.);}` }));
@@ -59,9 +59,10 @@ float rim=pow(1.-v.z,3.);col+=r*rim*(.25+.75*g[2])*(.3+.7*day);gl_FragColor=vec4
       const near = P.g.position.distanceTo(cam.position) < 80; for (const m of P.pals) { m.visible = near; const u = m.userData; u.z = Math.min(1, u.z + dt * .7); const a = u.a + t * u.s, r = P.d.r * (1.13 + Math.sin(t + u.a) * .02); m.position.set(Math.cos(a) * r * Math.cos(u.y), Math.sin(u.y) * r, Math.sin(a) * r * Math.cos(u.y)); m.scale.setScalar(P.d.r * .24 * u.z); } }
     for (const s of stars) { s.core.material.uniforms.t.value = t; s.g.scale.setScalar(1 + Math.sin(t * .9) * .025); }
     tp.unshift(me.position.clone()); tp.length = Math.min(tp.length, TN); const a = trail.geometry.attributes.position; for (let i = 0; i < TN; i++) { const q = tp[Math.min(i, tp.length - 1)], w = i * .004; a.setXYZ(i, q.x + Math.sin(t * 2 + i * .3) * w, q.y + Math.cos(t * 1.7 + i * .3) * w, q.z); } a.needsUpdate = true;
-    mv.forEach((v, i) => { const m = motes[i]; m.position.copy(v); if (v.k && m.userData.k !== v.k) setAtom(m, v.k); });
+    mv.forEach((v, i) => { const m = motes[i]; m.position.copy(v); m.material.rotation = api.wob ? Math.sin(t * 9 + i) * .35 : 0; if (api.wob) m.position.y += Math.sin(t * 14 + i * 2) * .07; if (v.k && m.userData.k !== v.k) setAtom(m, v.k); });
     if (nova) { const n = nova; n.t += dt; n.shells.forEach((m, i) => { const q = Math.max(0, n.t - i * .35); m.scale.setScalar(.1 + 30 * (1 - Math.exp(-q * .55)) * (1 - i * .16)); m.material.uniforms.a.value = Math.min(1, q * 1.5) * Math.max(0, 1 - q / 7.5); }); n.fl.scale.setScalar(12 + n.t * 16); n.fl.material.opacity = .85 * Math.max(0, 1 - n.t / 3); if (n.done && n.t > 2.6) { n.done(); n.done = null; } if (n.t > 8.5) { scene.remove(n.g); nova = null; } }
     gl.render(scene, cam);
   }
-  return { ok: true, gl, glow, dots, emoji, soft, atom, setAtom, T, scene, cam, cv, me, mv, planet, pals, star, burst, link, draw, busy: () => !!nova, clear: l => l.forEach(o => scene.remove(o.g)), trailReset: () => tp.length = 0 };
+  const api = { ok: true, wob: false, NOISE, tint: m => sky.material.uniforms.m.value.set(...m), gl, glow, dots, emoji, soft, atom, setAtom, T, scene, cam, cv, me, mv, planet, pals, star, burst, link, draw, busy: () => !!nova, clear: l => l.forEach(o => scene.remove(o.g)), trailReset: () => tp.length = 0 };
+  return api;
 })();
