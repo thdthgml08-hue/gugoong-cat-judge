@@ -67,6 +67,8 @@
   const P = { x: 4, z: 3.6, eye: 1.62, yaw: 0, pitch: 0, vx: 0, vz: 0, bob: 0, crouch: false, light: true, batt: 1, stam: 1, tired: false, breathS: 1, breath: false, hide: null, sawHide: false };
   let mode = 'menu', hard = false, keys = 0, items = [], time = 0, clock = 0, target = null, unlock = 0, ev = {}, sayT = 0, knockT = 6, cryT = 25, shake = 0, glitch = 0, dead = 0, wonT = 0, flash = 0, nextFlash = 14, black = 0, amb = 20, voice = 4, heart = 0, sens = +(store.get('sens') || 1), set = { vol: +(store.get('vol') || 1), vib: store.get('vib') !== '0', soft: store.get('soft') === '1', floor: Math.max(0, Math.min(4, +(store.get('floor') || 0) | 0)) }, saveT = 0, chairMove = 0;
   const say = (t, s = 3.6) => { $('say').textContent = t; $('say').style.opacity = 1; sayT = s; };
+  // 이야기 대사가 떠 있는 동안(keep) 분위기 자막은 끝날 때까지 기다린다
+  let keep = 0; const murmur = (t, s) => { if (mode !== 'play') return; if (keep > 0) return void setTimeout(() => murmur(t, s), 400); say(t, s); };
   const buzz = p => { try { set.vib && navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
   const rnd = n => Math.random() * n;
   const keySvg = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="9" cy="16" r="5.5"/><path d="M14.5 16H29v5M23.5 16v4"/></svg>';
@@ -94,7 +96,7 @@
   // ---------- 챕터 5: 카메라. 사진 조각을 찍어서 모으고, 귀신을 찍으면 굳는다 ----------
   let camT = 0, pop = 0, reapT = 0; const BITS = ['곰인형을 안은 아이가 찍혀 있다.', '침대에 누가 누워 있다. 손에 손전등을 쥐고 있다.', '붕대 감은 이모와 거울 든 여자가 침대를 지키고 있다.'];
   function camUi() { const t = Math.ceil(camT); $('bCam').hidden = stage !== 4 || !ev.cam; $('bCam').textContent = camT > 0 ? '필름 ' + t : '찰칵'; $('bCam').classList.toggle('none', camT > 0); }
-  function showShot(f) { const v = $('shot'), c = v.firstElementChild.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); f(c); v.hidden = true; void v.offsetWidth; v.hidden = false; clearTimeout(showShot.t); showShot.t = setTimeout(() => { v.hidden = true; }, 3400); }
+  function showShot(f) { const v = $('shot'), c = v.firstElementChild.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); f(c); v.hidden = true; void v.offsetWidth; v.hidden = false; clearTimeout(showShot.t); const full3 = f === drawBits && keys === 3; v.style.animationDuration = full3 ? '5.6s' : ''; showShot.t = setTimeout(() => { v.hidden = true; }, full3 ? 5600 : 3400); }
   function drawBits(c) { c.fillStyle = '#17130d'; c.fillRect(0, 0, 600, 420); quest.forEach(q => { if (q.type !== 'bit') return; W.bitPath(c, q.k); if (q.w.on) { c.save(); c.clip(); c.drawImage(W.photoArt(), 0, 0); c.restore(); } c.strokeStyle = q.w.on ? '#f6efdc' : 'rgba(246,239,220,.25)'; c.lineWidth = 3; c.stroke(); }); }
   function shoot(aim) {
     if (mode !== 'play' || stage !== 4 || P.hide) return; if (!ev.cam) return say('카메라가 없다. 사진실에서 찾아보자.', 2.5); if (camT > 0) return say('필름이 감기는 중이다. 조금만 기다리자.', 1.5);
@@ -126,7 +128,7 @@
   }
   function setupBits() { ev.bit = ev.bit || pickWalls().sort(() => Math.random() - .5).map((w, i) => ({ ...w, on: false })); ev.bit.forEach((w, k) => { const g = W.bitMesh(k), pos = new V3(w.x + w.nx * .03, 1.46, w.z + w.nz * .03), a = { type: 'bit', q: 1, pos, label: '사진 찍기', w, g, k }; g.position.copy(pos); g.rotation.y = w.ry; g.visible = !w.on; scene.add(g); quest.push(a); if (!w.on) W.acts.push(a); }); }
   function flip(a) { a.w.on = true; a.g.set(true); W.acts.splice(W.acts.indexOf(a), 1); target = null; SND.door(a.pos, true); SND.buzz(a.pos); glitch = .6; flash = .5; gotKey(); hearAll(P.x, P.z, hard ? 26 : 15); }
-  function tuck() { const n = ev.got.length - ev.placed; if (!n) return say(ev.placed === 3 ? '인형 셋이 나란히 앉아 있다.' : `아이의 침대다. 인형 자리가 ${3 - ev.placed}개 비어 있다.`, 3); ev.placed += n; seat(); SND.paper(); SND.giggle(new V3(W.cot.x, 1, W.cot.z)); if (ev.placed < 3) say(`인형을 앉혀 줬다. ${3 - ev.placed}개 남았다.`, 3.5); else { const k = ghosts.find(g => g.kind === 2); if (k) { k.unseal(); k.state = 'off'; k.root.visible = false; } dizzy = 0; SND.door({ x: 17, z: 25 }); say(hard ? '“고마워. 이제 나가도 돼.” …아이가 사라졌다. 아직 하나가 더 있다.' : '“고마워. 이제 나가도 돼.” …아이가 사라지고, 문이 열렸다.', 6); } save(); }
+  function tuck() { const n = ev.got.length - ev.placed; if (!n) return say(ev.placed === 3 ? '인형 셋이 나란히 앉아 있다.' : `아이의 침대다. 인형 자리가 ${3 - ev.placed}개 비어 있다.`, 3); ev.placed += n; seat(); keep = 5; SND.paper(); SND.giggle(new V3(W.cot.x, 1, W.cot.z)); if (ev.placed < 3) say(`인형을 앉혀 줬다. ${3 - ev.placed}개 남았다.`, 3.5); else { const k = ghosts.find(g => g.kind === 2); if (k) { k.unseal(); k.state = 'off'; k.root.visible = false; } dizzy = 0; SND.door({ x: 17, z: 25 }); say(hard ? '“고마워. 이제 나가도 돼.” …아이가 사라졌다. 아직 하나가 더 있다.' : '“고마워. 이제 나가도 돼.” …아이가 사라지고, 문이 열렸다.', 6); } save(); }
   // 등 뒤를 비춘 손거울이나 벽 거울에 숫자가 비치면 알아본다
   function seekNum(dt) { numT -= dt; for (const q of quest) { if (q.type !== 'num' || q.w.on) continue; const dx = q.pos.x - P.x, dz = q.pos.z - P.z, l = Math.hypot(dx, dz), near = l < 7 && W.los(P.x, P.z, q.pos.x + q.w.nx * .25, q.pos.z + q.w.nz * .25), back = (dx * Math.sin(P.yaw) + dz * Math.cos(P.yaw)) / (l || 1); q.wall = Math.max(0, q.wall - dt); if (near && mirUp > .5 && back > .93 && (q.w.nx * -dx + q.w.nz * -dz) / l > .25 || q.wall) { q.t += dt; if (q.t > .7) { q.w.on = true; SND.mirror(); gotKey(q.w.d, q.k); } } else q.t = 0; if (near && l < 5 && numT < 0) { numT = 11; [0, .25, .5].forEach(s => setTimeout(() => mode === 'play' && SND.crawl(q.pos), s * 1000)); if (!mirOn) say('이 방 벽에서 긁는 소리가 난다. 거울을 들고 등 뒤를 비춰 보자.', 3.5); } } }
   let code = '';
@@ -134,7 +136,7 @@
   function openPad() { mode = 'note'; clearInput(); code = ''; padUi(); $('padM').textContent = '거울에서 본 숫자를 순서대로 눌러.'; $('pad').hidden = false; unlockPtr(); }
   function press(n) { if (code.length > 2) return; code += n; SND.click(); padUi(); if (code.length < 3) return; if (code === ev.num.map(w => w.d).join('')) { ev.open = 1; SND.pick(); closeNote(); say('찰칵. 문이 열렸다. 눌러서 나가자!', 4); hearAll(P.x, P.z, 45); save(); } else { code = ''; $('padM').textContent = '틀렸다. 삑 소리를 듣고 누가 올지도 모른다.'; SND.beep(.2, .5); hearAll(P.x, P.z, 20); setTimeout(padUi, 350); } }
   function restore(s) { begin(s.hard, s); }
-  function begin(h, sv, st = set.floor, carry) {
+  function begin(h, sv, st = set.floor, carry) { keep = 0;
     stage = sv ? sv.stage || 0 : st; full = sv ? !!sv.full : carry ? carry.full : st === 0; stare = stareCd = dizzy = 0; mirOn = false; mirUp = frost = 0; $('bMir').hidden = stage !== 3; $('hud').classList.remove('cine'); cast.forEach(g => g.root.visible = false); W.setFloor(stage); lives = h ? 1 : sv ? sv.lives || LIVES : LIVES; W.setWake(stage, h ? 0 : lives === 1 ? 6 : LIVES - lives); $('lives').textContent = h ? '' : '기회 ' + lives; scene.fog.color.setHex(FL[stage].fog); $('floorT').textContent = FL[stage].short; set.floor = stage; store.set('floor', stage); floorUi();
     hard = h; keys = 0; time = 0; clock = 0; bpT = sv && sv.woke ? 2 : 14; bpN = sv && sv.woke ? 6 : 0; unlock = 0; opening = false; $('slats').hidden = true; $('touch').classList.remove('hiding'); ev = {}; dead = wonT = 0; black = 0; flash = 0; glitch = .8; chairMove = 0; amb = 22; knockT = 6; cryT = 14 + rnd(6); moodN = 0; bagC = []; bagS = []; tailT = 0; moodOff(); items.forEach(i => { scene.remove(i.m); W.acts.splice(W.acts.indexOf(i), 1); }); items = []; clearQuest();
     Object.assign(P, { x: FL[stage].start[0], z: FL[stage].start[1], yaw: FL[stage].start[2], pitch: 0, vx: 0, vz: 0, crouch: false, light: true, batt: 1, stam: 1, tired: false, breathS: 1, breath: false, hide: null, eye: .5 });
@@ -224,7 +226,7 @@
   }
   function leave() { const h = P.hide; if (!h) return; P.x = h.out.x; P.z = h.out.z; P.hide = null; P.breath = false; P.crouch = h.kind === 'bed'; $('slats').hidden = true; $('touch').classList.remove('hiding'); SND.locker(); }
   function closeNote() { $('note').hidden = true; $('pad').hidden = true; if (mode === 'note') { mode = 'play'; lock(); } }
-  function gotKey(d, k, txt) { keys++; hud(); say((d ? `${['첫', '두', '세'][k]} 번째 숫자는 ${d}. ` : txt ? txt + ' ' : '') + ['', FL[stage].key, ['두 번째 열쇠. 불이, 꺼지고 있다.', '두 번째 인형. 불이, 꺼지고 있다.', '두 번째 스위치. …불이 나가 버렸다!', '불이, 꺼지고 있다.', '불이, 꺼지고 있다.'][stage], ['마지막 열쇠! 초록 불이 켜진 비상구로 가자.', '인형을 다 찾았다! 203호 침대에 앉혀 주자.', '마지막 스위치! 정문에 전기가 들어왔다.', '다 찾았다! 나가는 문에 번호를 누르자.', '사진이 완성됐다. 침대에 누운 사람은… 나다.'][stage]][keys], txt ? 5.5 : 4.5);
+  function gotKey(d, k, txt) { keys++; hud(); keep = 5; say((d ? `${['첫', '두', '세'][k]} 번째 숫자는 ${d}. ` : txt ? txt + ' ' : '') + ['', FL[stage].key, ['두 번째 열쇠. 불이, 꺼지고 있다.', '두 번째 인형. 불이, 꺼지고 있다.', '두 번째 스위치. …불이 나가 버렸다!', '불이, 꺼지고 있다.', '불이, 꺼지고 있다.'][stage], ['마지막 열쇠! 초록 불이 켜진 비상구로 가자.', '인형을 다 찾았다! 203호 침대에 앉혀 주자.', '마지막 스위치! 정문에 전기가 들어왔다.', '다 찾았다! 나가는 문에 번호를 누르자.', '사진이 완성됐다. 침대에 누운 사람은… 나다.'][stage]][keys], txt ? 5.5 : 4.5);
     if (keys === 1) { if (ghosts[0].state === 'off') ghosts[0].spawnFar(P, 13); if (hard) { ghosts[1].unseal(); spawnSecond(13); } setTimeout(() => SND.phone(new V3(10.4, 1, 13)), 1200); }
     if (keys === 2) { black = 7; W.doors.forEach(d => { if (d.want && Math.hypot(d.pos.x - P.x, d.pos.z - P.z) > 1.2) d.want = 0; }); SND.door({ x: P.x + 4, z: P.z + 3 }, true); hearAll(P.x, P.z, 40); }
     if (keys === 3) { SND.sting(); glitch = 1; hearAll(P.x, P.z, 60); } save(); }
@@ -325,30 +327,30 @@
     if (stage === 3) seekNum(dt); if (stage === 4) camStep(dt);
     // 멀리서 들리는 심장 모니터 소리: 기회가 줄수록 느려진다
     bpT -= dt; if (bpT < 0) { if (bpN <= 0) bpN = 5; bpN--; SND.beep(ghost.state === 'chase' ? .02 : [.035, .045, .06, .08, .08][stage], .94); bpT = bpN ? hard ? 1.3 : 1 + (LIVES - lives) * .24 : 24 + rnd(16); }
-    if (stage > 1 && !ev.fam && keys > 0 && clock - clock0 > 40 && ghost.state !== 'chase' && !P.hide) { ev.fam = 1; SND.whisper({ x: P.x + Math.sin(P.yaw) * 1.5, z: P.z + Math.cos(P.yaw) * 1.5 }); say(stage === 2 ? '“…제발… 일어나…”  누가 우는 것 같다.' : '“…손이 따뜻해요. 분명히 듣고 있을 거예요…”', 5); }
+    if (keep <= 0 && stage > 1 && !ev.fam && keys > 0 && clock - clock0 > 40 && ghost.state !== 'chase' && !P.hide) { ev.fam = 1; SND.whisper({ x: P.x + Math.sin(P.yaw) * 1.5, z: P.z + Math.cos(P.yaw) * 1.5 }); say(stage === 2 ? '“…제발… 일어나…”  누가 우는 것 같다.' : '“…손이 따뜻해요. 분명히 듣고 있을 거예요…”', 5); }
     // 숨 참기
     const wb = P.hide && (holdBreath || K.Space); if (wb && P.breathS > 0 && !P.gasp) { P.breath = true; P.breathS -= dt / (hard ? 7 : 11); if (P.breathS <= 0) { P.gasp = true; SND.breath(.6); } } else { P.breath = false; P.breathS = Math.min(1, P.breathS + dt / 5); if (P.breathS > .4) P.gasp = false; }
     // 손전등
-    if (P.light) { P.batt -= dt / (hard ? 190 : 300); if (P.batt <= 0) { P.batt = 0; P.light = false; SND.click(); say('손전등이 꺼졌다. 건전지를 찾아야 한다.'); } }
+    if (P.light) { P.batt -= dt / (hard ? 190 : 300); if (P.batt <= 0) { P.batt = 0; P.light = false; SND.click(); murmur('손전등이 꺼졌다. 건전지를 찾아야 한다.'); } }
     if (P.batt < .2 && !ev.low) { ev.low = 1; say('손전등이 약해지고 있다.'); } if (P.batt > .3) ev.low = 0;
     // 정문
     if (opening && (P.hide || Math.hypot(P.x - 17, P.z - 25.7) > REACH)) opening = false;
     if (ready() && (opening || holdUse && target && target.type === 'exit')) { const b = Math.floor(unlock); unlock += dt / (hard ? 2.2 : 1.6); if (Math.floor(unlock) !== b) { SND.chain(); const l = W.locks[b]; if (l) l.visible = false; hearAll(P.x, P.z, 45); } else if (rnd(1) < dt * 3) SND.chain(); if (unlock >= 3) return win(); $('prog').style.visibility = 'visible'; $('progBar').style.width = unlock / 3 * 100 + '%'; } else $('prog').style.visibility = 'hidden';
     // 연출
     const r = roomOf(P.x, P.z);
-    if (!hard && !P.hide && ghost.state !== 'chase' && clock - clock0 > 7 && r !== 'c') { ev.red = ev.red || ''; if (stage === 4 && !(ev.wt || '').includes(r) && quest.some(q => q.type === 'bit' && !q.w.on && W.at((q.pos.x + q.w.nx * .4) | 0, (q.pos.z + q.w.nz * .4) | 0) === r)) { ev.wt = (ev.wt || '') + r; ev.red += r; say('벽에 찢어진 사진 조각이 있다. 카메라로 찍자.', 3.5); } else if (!ev.red.includes(r) && items.some(i => i.type === 'seal' && i.room === r)) { ev.red += r; say('벽에서 붉은 빛이 난다. 이 방에 부적이 있다.', 3.5); } }
+    if (keep <= 0 && !hard && !P.hide && ghost.state !== 'chase' && clock - clock0 > 7 && r !== 'c') { ev.red = ev.red || ''; if (stage === 4 && !(ev.wt || '').includes(r) && quest.some(q => q.type === 'bit' && !q.w.on && W.at((q.pos.x + q.w.nx * .4) | 0, (q.pos.z + q.w.nz * .4) | 0) === r)) { ev.wt = (ev.wt || '') + r; ev.red += r; say('벽에 찢어진 사진 조각이 있다. 카메라로 찍자.', 3.5); } else if (!ev.red.includes(r) && items.some(i => i.type === 'seal' && i.room === r)) { ev.red += r; say('벽에서 붉은 빛이 난다. 이 방에 부적이 있다.', 3.5); } }
     if (r === 'c' && !ev.first && ghost.state !== 'off') ev.first = 2;
     if (r === 'c' && !ev.first) { ev.first = 1; ev.apT = 0; ghost.pos.set(P.x > 3 ? 13.5 : 13.5, 0, 7.4); ghost.yaw = -Math.PI / 2; ghost.root.rotation.y = ghost.yaw; ghost.pose(false, 0); }
-    if (ev.first === 1 && ghost.state === 'off') { ev.apT += dt; const on = ev.apT > 1.2 && ev.apT < 4.2; ghost.root.visible = on && Math.sin(ev.apT * 31) + Math.sin(ev.apT * 13) > -.9; if (on && !ev.ap) { ev.ap = 1; SND.buzz(ghost.pos); glitch = .6; } if (on && rnd(1) < dt * 5) SND.buzz({ x: 13.5, z: 7.5 }); if (ev.apT > 4.2 || (on && Math.hypot(ghost.pos.x - P.x, ghost.pos.z - P.z) < 5)) { ev.first = 2; ghost.root.visible = false; SND.sting(); black = 1.6; say('…방금, 저기 누가 서 있었는데.'); } }
+    if (ev.first === 1 && ghost.state === 'off') { ev.apT += dt; const on = ev.apT > 1.2 && ev.apT < 4.2; ghost.root.visible = on && Math.sin(ev.apT * 31) + Math.sin(ev.apT * 13) > -.9; if (on && !ev.ap) { ev.ap = 1; SND.buzz(ghost.pos); glitch = .6; } if (on && rnd(1) < dt * 5) SND.buzz({ x: 13.5, z: 7.5 }); if (ev.apT > 4.2 || (on && Math.hypot(ghost.pos.x - P.x, ghost.pos.z - P.z) < 5)) { ev.first = 2; ghost.root.visible = false; SND.sting(); black = 1.6; murmur('…방금, 저기 누가 서 있었는데.'); } }
     if (!ev.wheel && r === 'c' && P.z < 9 && P.x > 11.5 && P.x < 15 && ev.first === 2) { ev.wheel = 1; chairMove = 1; SND.wheel(W.chairG.position); } if (chairMove > 0) { chairMove -= dt / 2.6; W.chairG.position.x += dt * 2.1 * Math.max(0, chairMove); }
     if (ghost.state === 'off' && ev.first === 2 && clock - clock0 > (hard ? 45 : 90)) ghost.spawnFar(P, 14);
     if (r !== 'c' && r !== '.') ev['r' + r] = 1;
-    if (!ev.d3 && r === 'D') { ev.d3 = 1; SND.whisper({ x: P.x - .6, z: P.z + .4 }); setTimeout(() => say(FL[stage].d), 900); }
+    if (!ev.d3 && r === 'D') { ev.d3 = 1; SND.whisper({ x: P.x - .6, z: P.z + .4 }); setTimeout(() => murmur(FL[stage].d), 900); }
     if (!ev.mo && r === 'P') { ev.mo = 1; setTimeout(() => SND.door({ x: 29, z: 23 }, true), 1600); }
     // 창문 옆을 지나가면 밖에서 탁탁. 가끔 멀리서 우는 소리와 고양이
     { const calm = ghost.state !== 'chase' || ghost.sealed > 0; knockT -= dt; cryT -= dt;
-      if (knockT < 0 && calm && !P.hide) { const r = roomOf(P.x, P.z), v = W.windows.find(q => q.r === r && Math.hypot(q.x - P.x, q.z - P.z) < 3); if (v) { knockT = 38 + rnd(30); SND.knock(v); if (!ev.knock) { ev.knock = 1; setTimeout(() => mode === 'play' && say(['누가 창문을 두드렸다. …여긴 3층인데.', '누가 창문을 두드렸다. …여긴 2층인데.', '누가 창문을 두드렸다. 밖에는 아무도 없다.', '누가 창문을 두드렸다. …여긴 지하인데.', '누가 창문을 두드렸다. 사진 밖에서.'][stage], 4), 1500); } } }
-      if (cryT < 0 && calm) { cryT = 14 + rnd(11); amb = Math.max(amb, 9); mood(); } moodStep(dt, calm); }
+      if (knockT < 0 && calm && keep <= 0 && !P.hide) { const r = roomOf(P.x, P.z), v = W.windows.find(q => q.r === r && Math.hypot(q.x - P.x, q.z - P.z) < 3); if (v) { knockT = 38 + rnd(30); SND.knock(v); if (!ev.knock) { ev.knock = 1; setTimeout(() => murmur(['누가 창문을 두드렸다. …여긴 3층인데.', '누가 창문을 두드렸다. …여긴 2층인데.', '누가 창문을 두드렸다. 밖에는 아무도 없다.', '누가 창문을 두드렸다. …여긴 지하인데.', '누가 창문을 두드렸다. 사진 밖에서.'][stage], 4), 1500); } } }
+      if (cryT < 0 && calm && keep <= 0) { cryT = 14 + rnd(11); amb = Math.max(amb, 9); mood(); } moodStep(dt, calm); }
     amb -= dt; if (amb < 0) { amb = 14 + rnd(22); const a = rnd(6.3), p = { x: P.x + Math.cos(a) * 5, z: P.z + Math.sin(a) * 5 }; [() => SND.door(p, true), () => SND.whisper(p), () => SND.door(p), () => SND.ghostStep(p, true)][rnd(4) | 0](); }
     // 귀신
     clocksTick(dt);
@@ -400,7 +402,7 @@
   let moodN = 0, bagC = [], bagS = [], tune = null, dripT = 3, tail = 0, tailT = 0, ringT = 0, ringA = null;
   const MEL = [0, 3, 7, 3, 8, 7, 3, 2, 0, 3, 7, 12, 10, 8, 7, 3, 2, -1, 0];
   const nearBy = (l = 5 + rnd(3)) => { const a = rnd(6.3); return { x: Math.max(1, Math.min(W.W - 1, P.x + Math.cos(a) * l)), y: 1.2, z: Math.max(1, Math.min(W.D - 1, P.z + Math.sin(a) * l)) }; };
-  const once = (k, t, s = 4, wait = 900) => { if (ev['m' + k]) return; ev['m' + k] = 1; setTimeout(() => mode === 'play' && say(t, s), wait); };
+  const once = (k, t, s = 4, wait = 900) => { if (ev['m' + k]) return; ev['m' + k] = 1; setTimeout(() => murmur(t, s), wait); };
   const walkBy = () => { const a = rnd(6.3), dx = Math.cos(a) * 1, dz = Math.sin(a) * 1, p = nearBy(6); for (let i = 0; i < 6; i++) setTimeout(() => mode === 'play' && SND.echo({ x: p.x + dx * i * .6, y: .2, z: p.z + dz * i * .6 }), i * 520); };
   const COMMON = [() => SND.giggle(nearBy()), () => SND.meow(nearBy(), rnd(1) < .35), walkBy, () => SND.sob(nearBy(7))];
   const OWN = [
@@ -473,7 +475,7 @@
     if (mode === 'won') { wonT += dt; $('fade').style.opacity = Math.min(1, wonT / 1.6); if (JOIN && stage < 4 && wonT > 2.4) return begin(hard, null, stage + 1, { inv, batt: P.batt, clock, full }); if (wonT > 3.4) { mode = 'over'; menu(`챕터 ${stage + 1} 탈출!`, `${Math.round(clock) / 60 | 0}분 ${Math.round(clock) % 60}초. ${['계단 아래에서 아이 웃음소리가 들린다.', '등 뒤에서 작은 목소리가 들렸다. “내 곰인형 봤어?”', '정문을 열었다. 그런데 바깥이 아니다. 아래로 내려가는 계단이다.', '문을 열었다. 눈앞이 하얗게 번쩍였다. 세상에 색이 없다.', ''][stage]}`, false); SND.whisper({ x: P.x + .5, z: P.z }); } }
     if (mode === 'pause' || mode === 'note') return;
     W.doors.forEach(d => { if (d.shut) d.want = 0; d.open += Math.max(-dt * 5, Math.min(dt * 2.2, d.want - d.open)); d.piv.rotation.y = -d.open * 1.75; });
-    if (sayT > 0 && (sayT -= dt) <= 0) $('say').style.opacity = 0;
+    keep = Math.max(0, keep - dt); if (sayT > 0 && (sayT -= dt) <= 0) $('say').style.opacity = 0;
     camera(dt); lights(dt); glitch = Math.max(0, glitch - dt * 1.1); post.uniforms.glitch.value = mode === 'menu' || mode === 'over' ? 0 : glitch; post.uniforms.time.value = time % 100; SND.listener(cam.position, P.yaw);
   }
   menu('심야병동 탈출', $('lead').textContent, false); requestAnimationFrame(frame);
