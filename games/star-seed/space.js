@@ -13,6 +13,10 @@ float fb(vec3 p){return n3(p)*.55+n3(p*2.1+7.)*.29+n3(p*4.3+3.)*.16;}`;
     fragmentShader: NOISE + `varying vec3 d;void main(){vec3 p=normalize(d);float a=fb(p*2.+3.),b=fb(p*2.6+11.+a);vec3 c=mix(vec3(.035,.07,.16),vec3(.06,.17,.3),smoothstep(.3,.75,a));c=mix(c,vec3(.42,.2,.36),smoothstep(.5,.82,b)*.75);c=mix(c,vec3(.95,.62,.48),smoothstep(.66,.95,b*a*1.9)*.35);gl_FragColor=vec4(c,1.);}` })); scene.add(sky);
   const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.65)'); g.addColorStop(.5, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
   const glow = (col, s, o = 1) => { const m = new T.Sprite(new T.SpriteMaterial({ map: soft, color: col, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: o })); m.scale.setScalar(s); return m; };
+  // 떠다니는 원자: 글자가 적힌 작은 구슬
+  const beads = {}; function bead(k) { if (beads[k]) return beads[k]; const c = document.createElement('canvas'), A = ATOM[k]; c.width = c.height = 128; const x = c.getContext('2d'); let q = x.createRadialGradient(64, 64, 20, 64, 64, 64); q.addColorStop(0, A.c + 'bb'); q.addColorStop(1, A.c + '00'); x.fillStyle = q; x.fillRect(0, 0, 128, 128); q = x.createRadialGradient(44, 42, 1, 44, 42, 13); q.addColorStop(0, '#fff'); q.addColorStop(1, A.c); x.fillStyle = q; x.beginPath(); x.arc(64, 64, 34, 0, 7); x.fill(); x.fillStyle = A.ink; x.font = '700 40px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(k, 64, 67); return beads[k] = new T.CanvasTexture(c); }
+  const setAtom = (m, k) => { m.material.map = bead(k); m.userData.k = k; m.scale.setScalar(k === 'H' ? .8 : 1.05); };
+  const atom = k => { const m = new T.Sprite(new T.SpriteMaterial({ map: bead(k), transparent: true, depthWrite: false })); setAtom(m, k); return m; };
   const points = (n, size, col, o) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); const m = new T.Points(g, new T.PointsMaterial({ map: soft, size, color: col, transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending })); m.frustumCulled = false; scene.add(m); return m; };
   const dots = (n, s, c) => { const m = points(n, s, c, 1); scene.remove(m); return m; };
   const far = points(420, 14, '#fff3e0', .9); { const a = far.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const v = new T.Vector3().randomDirection().multiplyScalar(1200); a.setXYZ(i, v.x, v.y, v.z); } }
@@ -45,7 +49,7 @@ float rim=pow(1.-v.z,3.);col+=r*rim*(.25+.75*g[2])*(.3+.7*day);gl_FragColor=vec4
 
   // 나: 빛나는 별씨앗과 꼬리
   const me = new T.Group(); me.add(new T.Mesh(new T.SphereGeometry(.2, 24, 16), new T.MeshBasicMaterial({ color: '#fffaf0' })), glow('#ffd9a8', 1.7, 1), glow('#ff9fb8', 3.6, .4)); scene.add(me);
-  const TN = 60, trail = points(TN, .75, '#ffcfa8', .5), tp = []; const MN = 46, motes = points(MN, 1.5, '#ffe9b8', 1), mv = [...Array(MN)].map(() => new T.Vector3());
+  const TN = 60, trail = points(TN, .75, '#ffcfa8', .5), tp = []; const MN = 46, mv = [...Array(MN)].map(() => new T.Vector3()); const motes = mv.map(() => { const m = atom('H'); scene.add(m); return m; });
   const ro = new ResizeObserver(() => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 64 : 50; cam.updateProjectionMatrix(); }); ro.observe(cv);
   const lines = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#ffd9a8', transparent: true, opacity: .75 })); lines.frustumCulled = false; scene.add(lines);
   const link = ps => { const a = []; for (let i = 1; i < ps.length; i++) a.push(...ps[i - 1].toArray(), ...ps[i].toArray()); lines.geometry.setAttribute('position', new T.Float32BufferAttribute(a, 3)); };
@@ -55,9 +59,9 @@ float rim=pow(1.-v.z,3.);col+=r*rim*(.25+.75*g[2])*(.3+.7*day);gl_FragColor=vec4
       const near = P.g.position.distanceTo(cam.position) < 80; for (const m of P.pals) { m.visible = near; const u = m.userData; u.z = Math.min(1, u.z + dt * .7); const a = u.a + t * u.s, r = P.d.r * (1.13 + Math.sin(t + u.a) * .02); m.position.set(Math.cos(a) * r * Math.cos(u.y), Math.sin(u.y) * r, Math.sin(a) * r * Math.cos(u.y)); m.scale.setScalar(P.d.r * .24 * u.z); } }
     for (const s of stars) { s.core.material.uniforms.t.value = t; s.g.scale.setScalar(1 + Math.sin(t * .9) * .025); }
     tp.unshift(me.position.clone()); tp.length = Math.min(tp.length, TN); const a = trail.geometry.attributes.position; for (let i = 0; i < TN; i++) { const q = tp[Math.min(i, tp.length - 1)], w = i * .004; a.setXYZ(i, q.x + Math.sin(t * 2 + i * .3) * w, q.y + Math.cos(t * 1.7 + i * .3) * w, q.z); } a.needsUpdate = true;
-    const b = motes.geometry.attributes.position; mv.forEach((v, i) => b.setXYZ(i, v.x, v.y, v.z)); b.needsUpdate = true;
+    mv.forEach((v, i) => { const m = motes[i]; m.position.copy(v); if (v.k && m.userData.k !== v.k) setAtom(m, v.k); });
     if (nova) { const n = nova; n.t += dt; n.shells.forEach((m, i) => { const q = Math.max(0, n.t - i * .35); m.scale.setScalar(.1 + 30 * (1 - Math.exp(-q * .55)) * (1 - i * .16)); m.material.uniforms.a.value = Math.min(1, q * 1.5) * Math.max(0, 1 - q / 7.5); }); n.fl.scale.setScalar(12 + n.t * 16); n.fl.material.opacity = .85 * Math.max(0, 1 - n.t / 3); if (n.done && n.t > 2.6) { n.done(); n.done = null; } if (n.t > 8.5) { scene.remove(n.g); nova = null; } }
     gl.render(scene, cam);
   }
-  return { ok: true, gl, glow, dots, emoji, T, scene, cam, cv, me, mv, planet, pals, star, burst, link, draw, busy: () => !!nova, clear: l => l.forEach(o => scene.remove(o.g)), trailReset: () => tp.length = 0 };
+  return { ok: true, gl, glow, dots, emoji, soft, atom, setAtom, T, scene, cam, cv, me, mv, planet, pals, star, burst, link, draw, busy: () => !!nova, clear: l => l.forEach(o => scene.remove(o.g)), trailReset: () => tp.length = 0 };
 })();
