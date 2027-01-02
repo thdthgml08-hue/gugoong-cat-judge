@@ -20,7 +20,7 @@ export function kst(now = Date.now()) {
 }
 const nextDay = (now) => kst(now + 24 * 3600e3).day;
 
-async function sha(s) {
+export async function sha(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
@@ -55,13 +55,15 @@ async function tell(env, chatId, text, silent = false) {
 }
 const dropLink = (db, l) => db.prepare("DELETE FROM care_links WHERE user_id=? AND chat_id=? AND role=?").bind(l.user_id, l.chat_id, l.role).run();
 
-async function limited(db, key, max, now) {
+/* 오늘 몇 번째인지 센다 (한 번에 더하고 읽어서 동시에 눌러도 정확하다) */
+export async function countToday(db, key, now = Date.now()) {
   const { day } = kst(now);
   const row = await db.prepare(
     "INSERT INTO care_rate (key, day, n) VALUES (?, ?, 1) ON CONFLICT(key) DO UPDATE SET n = CASE WHEN day = excluded.day THEN n + 1 ELSE 1 END, day = excluded.day RETURNING n"
   ).bind(key, day).first();
-  return row.n > max;
+  return row.n;
 }
+const limited = async (db, key, max, now) => (await countToday(db, key, now)) > max;
 
 async function view(db, u, now) {
   const { results } = await db.prepare("SELECT role, COUNT(*) AS n FROM care_links WHERE user_id=? GROUP BY role").bind(u.id).all();

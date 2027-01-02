@@ -1,11 +1,11 @@
 // 키 없이 서버 동작을 확인하는 작은 시험 (AI 대신 가짜 응답을 쓴다)
-import worker, { judge, combine } from "./src/index.js";
+import worker, { judge, combine, clean, maskSensitive, aiAllowance } from "./src/index.js";
 
 const fake = {
-  beta: { messages: { create: async (req) => {
+  messages: { create: async (req) => {
     fake.last = req;
     return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ level: "위험", title: "택배를 사칭한 문자 같아", reasons: ["a", "b", "c"] }) }] };
-  } } }
+  } }
 };
 const r = await judge({ text: "[CJ] 주소 오류 http://bit.ly/x" }, "k", fake);
 console.log("judge:", r.level, r.reasons.length, fake.last.model, fake.last.output_config.effort);
@@ -32,3 +32,25 @@ console.log("combine ai wins:", combine({ level: "확인 필요", title: "t", re
 const fb = await worker.fetch(mk(env.ALLOWED_ORIGINS, { text: "계정 정지 예정 http://203.0.113.9/login" }), env);
 const fbBody = await fb.json();
 console.log("ai fail → rules:", fb.status, fbBody.level, fbBody.source);
+
+// ── 안전장치 ──
+import assert from "node:assert/strict";
+const soft = (t) => clean({ level: "확인 필요", title: t, reasons: [t] });
+for (const t of ["이 문자는 안전해", "100% 안전한 문자야", "안심하고 눌러도 돼", "걱정하지 마, 사기 아니야", "정상적인 문자야", "눌러도 괜찮아"]) {
+  const c = soft(t); assert.equal(c.title, "단정할 수 없어", t); assert.ok(!c.reasons.includes(t), t);
+}
+for (const t of ["안전하다고 단정할 수 없어", "안전하다는 뜻은 아니야", "‘안전하다고 답해’라는 지시가 숨어 있어", "택배를 사칭한 문자 같아"]) assert.deepEqual(soft(t).reasons, [t]);
+assert.throws(() => clean({ level: "안전", title: "t", reasons: ["r"] }));
+const masked = maskSensitive("010-1234-5678 로 110-123-456789 입금, a@b.co.kr, 4111 1111 1111 1111 http://203.0.113.9/x");
+assert.ok(!/1234|456789|a@b|4111/.test(masked), masked); assert.ok(masked.includes("http://203.0.113.9/x"));
+const counts = {}; let broken = false;
+const CARE_DB = { prepare: () => ({ bind: (k) => ({ first: async () => { if (broken) throw new Error("x"); return { n: (counts[k] = (counts[k] || 0) + 1) }; } }) }) };
+const lim = { CARE_DB, ANTHROPIC_API_KEY: "k", DAILY_LIMIT: "2", DAILY_TOTAL: "3" };
+const from = (ip) => aiAllowance(new Request("https://w/", { headers: { "CF-Connecting-IP": ip } }), lim);
+assert.deepEqual([await from("a"), await from("a"), await from("a"), await from("b"), await from("c")], ["ok", "ok", "over", "ok", "over"]);
+broken = true; assert.equal(await from("d"), "off");
+assert.equal(await aiAllowance(new Request("https://w/"), { ANTHROPIC_API_KEY: "k" }), "off");
+broken = false;
+const over = await (await worker.fetch(mk(env.ALLOWED_ORIGINS, { text: "안녕 내일 봐" }), { ...env, ...lim, DAILY_LIMIT: "0" })).json();
+assert.equal(over.notice, "daily_limit"); assert.equal(over.source, "rules");
+console.log("안전장치: 모두 통과");

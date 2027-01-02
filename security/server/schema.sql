@@ -1,4 +1,4 @@
--- 안부 체크 저장소 (Cloudflare D1). 비밀 토큰과 초대 코드는 원문 대신 해시만 둔다.
+-- AI 하루 횟수와 안부 체크 저장소 (Cloudflare D1). 비밀 토큰과 초대 코드는 원문 대신 해시만 둔다.
 CREATE TABLE IF NOT EXISTS care_users (
   id TEXT PRIMARY KEY,
   token_hash TEXT NOT NULL UNIQUE,

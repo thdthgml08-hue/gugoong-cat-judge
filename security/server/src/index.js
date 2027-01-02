@@ -6,18 +6,20 @@
  *
  * - API 키는 서버 비밀값(ANTHROPIC_API_KEY)에만 둔다. 웹앱에는 절대 넣지 않는다.
  * - 허락한 주소(ALLOWED_ORIGINS)에서 온 요청만 받는다.
- * - 한 사람(IP)이 하루 DAILY_LIMIT번까지만 판별한다(LIMITS 저장소가 있을 때).
- * - 카드번호·주민번호처럼 보이는 숫자는 AI에게 보내기 전에 가린다.
+ * - 한 사람(IP)은 하루 DAILY_LIMIT번, 모두 합쳐 DAILY_TOTAL번까지만 AI를 부른다.
+ *   넘으면, 또는 횟수를 셀 저장소(CARE_DB)가 없으면 AI 없이 규칙으로만 답한다.
+ * - 붙여넣은 글과 사진은 이 서버에 저장하지도, 로그에 남기지도 않는다.
+ * - 카드번호·주민번호·전화번호·계좌번호·이메일처럼 보이는 것은 AI에게 보내기 전에 가린다.
  * - 글은 공통 규칙(../../shared/phishing-rules.js)으로 먼저 보고, AI와 비교해 더 엄격한 쪽을 따른다.
  *   AI가 실패하거나 답을 거절하면 규칙 판정으로 답한다 ("source": "rules").
  */
 import Anthropic from "@anthropic-ai/sdk";
 import "../../shared/phishing-rules.js";
-import { handleCare, handleTelegram, runCare } from "./care.js";
+import { countToday, handleCare, handleTelegram, kst, runCare, sha } from "./care.js";
 
 const RULES = globalThis.GugoongPhishing;
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-haiku-5-5"; // 싸고 빠른 모델. 규칙 판정이 함께 받쳐 준다
 const MAX_CHARS = 2000;
 const MAX_IMAGE_B64 = 3_000_000; // base64 글자 수 (사진 약 2.2MB)
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -50,11 +52,14 @@ const SCHEMA = {
   additionalProperties: false
 };
 
-/* 카드번호(13~19자리)·주민번호(6-7자리)처럼 보이는 숫자를 가린다 */
-function maskSensitive(text) {
+/* 개인정보처럼 보이는 것을 가린다 */
+export function maskSensitive(text) {
   return text
     .replace(/\b\d{6}\s*-\s*[1-8]\d{6}\b/g, "[주민번호 가림]")
-    .replace(/\b(?:\d[ -]?){13,19}\b/g, "[카드번호 가림]");
+    .replace(/\b(?:\d[ -]?){13,19}\b/g, "[카드번호 가림]")
+    .replace(/(?<!\d)01[016-9][ .-]?\d{3,4}[ .-]?\d{4}(?!\d)/g, "[휴대폰 번호 가림]")
+    .replace(/(?<![\d-])\d{2,6}-\d{2,6}-\d{4,8}(?:-\d{1,3})?(?![\d-])/g, "[전화·계좌번호 가림]")
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[이메일 가림]");
 }
 
 function corsHeaders(origin, env) {
@@ -78,17 +83,39 @@ function json(body, status, headers) {
   });
 }
 
-/* 하루 횟수 제한. LIMITS 저장소가 없으면 건너뛴다. */
-async function overLimit(request, env) {
-  if (!env.LIMITS) return false;
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const day = new Date().toISOString().slice(0, 10);
-  const key = `${day}:${ip}`;
-  const used = parseInt((await env.LIMITS.get(key)) || "0", 10);
-  const limit = parseInt(env.DAILY_LIMIT || "20", 10);
-  if (used >= limit) return true;
-  await env.LIMITS.put(key, String(used + 1), { expirationTtl: 60 * 60 * 26 });
-  return false;
+/* 오늘 AI를 써도 되는지. "ok" | "over"(횟수 초과) | "off"(셀 곳이 없음)
+ * 횟수를 셀 저장소가 없거나 고장 나면 AI를 부르지 않는다. 돈이 끝없이 나가는 것을 막기 위해서다. */
+export async function aiAllowance(request, env, now = Date.now()) {
+  const perUser = parseInt(env.DAILY_LIMIT || "20", 10);
+  const total = parseInt(env.DAILY_TOTAL || "300", 10);
+  if (!env.ANTHROPIC_API_KEY || !env.CARE_DB) return "off";
+  try {
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const who = await sha(`${kst(now).day}:${ip}`);      // IP는 그대로 남기지 않는다
+    if (await countToday(env.CARE_DB, `ai:${who}`, now) > perUser) return "over";
+    if (await countToday(env.CARE_DB, "ai:total", now) > total) return "over";
+    return "ok";
+  } catch (e) {
+    console.error("limit store failed");
+    return "off";
+  }
+}
+
+/* AI 답 점검: 모양이 틀리면 버리고, "안전해"처럼 단정하는 문장은 빼낸다.
+ * 사기 문자에 숨은 지시에 AI가 속더라도 화면에 "안전"이 나가지 않게 하는 마지막 문이다. */
+const ASSURES = /(안전(해|합니다|하니|한\s*(문자|링크|주소|사이트|메일)|하다(?!고|는))|100\s*%|안심(해|하세요|하셔|하고)|(눌러|열어|클릭해|입력해)도\s*(돼|되|괜찮|좋)|걱정\s*(안\s*해도|하지\s*(않아도|마)|없)|사기(가|는)?\s*아니|위험하지\s*않|(정상|진짜)(적인)?\s*(문자|링크|주소|메일)(야|예요|이야|입니다|로\s*보|\s*같))/;
+const DENIES = /(안전(하지|하다는\s*(뜻|말)은?\s*아니)|안전하다고\s*(단정|말할\s*수\s*없|답)|단정할\s*수\s*없)/;
+const assures = (t) => ASSURES.test(t) && !DENIES.test(t);
+
+export function clean(data) {
+  if (!data || !RULES.LEVELS.includes(data.level) || !Array.isArray(data.reasons)) throw new Error("bad shape");
+  const title = String(data.title || "").trim().slice(0, 40);
+  const reasons = data.reasons.map((r) => String(r).trim().slice(0, 200)).filter((r) => r && !assures(r)).slice(0, 2);
+  return {
+    level: data.level,
+    title: title && !assures(title) ? title : RULES.TITLES[data.level],
+    reasons: reasons.length ? reasons : ["보이는 것만으로는 확실히 말할 수 없어. 공식 앱이나 대표 번호로 직접 확인해 줘."]
+  };
 }
 
 /* 규칙 판정과 AI 판정을 합친다. AI보다 규칙이 더 엄격하면 규칙의 제목과 이유를 쓴다. */
@@ -108,11 +135,9 @@ export async function judge(input, apiKey, client) {
       ]
     : `다음 글의 피싱 위험도를 판별해 줘.\n\n<붙여넣은_글>\n${input.text}\n</붙여넣은_글>`;
   const anthropic = client || new Anthropic({ apiKey });
-  const response = await anthropic.beta.messages.create({
+  const response = await anthropic.messages.create({
     model: MODEL,
     max_tokens: 4000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
     output_config: {
       effort: "low",
       format: { type: "json_schema", schema: SCHEMA }
@@ -123,17 +148,12 @@ export async function judge(input, apiKey, client) {
     ]
   });
 
-  if (response.stop_reason === "refusal") {
-    throw new Error("refusal");
+  if (response.stop_reason !== "end_turn") {
+    throw new Error("incomplete");
   }
   const block = response.content.find((b) => b.type === "text");
   if (!block) throw new Error("no text");
-  const data = JSON.parse(block.text);
-  return {
-    level: data.level,
-    title: String(data.title || "").slice(0, 40),
-    reasons: (data.reasons || []).slice(0, 2).map((r) => String(r).slice(0, 200))
-  };
+  return clean(JSON.parse(block.text));
 }
 
 export default {
@@ -193,12 +213,13 @@ export default {
       if (text.length > MAX_CHARS) return json({ error: "too_long", max: MAX_CHARS }, 413, cors.headers);
     }
 
-    if (await overLimit(request, env)) {
-      return json({ error: "daily_limit" }, 429, cors.headers);
-    }
-
     const rule = image ? null : RULES.analyze(text);
     const ruleAnswer = rule && { level: rule.level, title: rule.title, reasons: rule.reasons, source: "rules" };
+    const allow = await aiAllowance(request, env);
+    if (allow !== "ok") {
+      if (ruleAnswer) return json(allow === "over" ? { ...ruleAnswer, notice: "daily_limit" } : ruleAnswer, 200, cors.headers);
+      return allow === "over" ? json({ error: "daily_limit" }, 429, cors.headers) : json({ error: "server_setup" }, 503, cors.headers);
+    }
     try {
       const input = image
         ? { image: { media_type: image.media_type, data: image.data } }
@@ -207,8 +228,8 @@ export default {
       return json(rule ? combine(rule, result) : result, 200, cors.headers);
     } catch (e) {
       if (e instanceof Anthropic.AuthenticationError) console.error("API key problem");
-      else if (e instanceof Anthropic.APIError) console.error("API error", e.status, e.message);
-      else console.error("judge failed", e && e.message);
+      else if (e instanceof Anthropic.APIError) console.error("API error", e.status);
+      else console.error("judge failed", e && e.name) /* 오류 글에 문자 내용이 섞일 수 있어 적지 않는다 */;
       // 글이면 규칙 판정으로라도 답한다. 실패를 "안전"으로 바꾸지 않는다.
       if (ruleAnswer) return json(ruleAnswer, 200, cors.headers);
       if (e instanceof Anthropic.RateLimitError) return json({ error: "busy" }, 503, cors.headers);

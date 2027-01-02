@@ -304,7 +304,13 @@
 
   function judgeText(text, block, done) {
     if (!API_URL || !window.fetch) { done(analyze(text), false); return; }
-    judgeRequest({ text: text }, block, function (a) { done(a || analyze(text), !!a); });
+    judgeRequest({ text: text }, block, function (a) {
+      var ai = !!a && a.source !== "rules";
+      if (!ai) block.appendChild(dim(a && a.notice === "daily_limit"
+        ? "오늘 AI 판별 횟수를 다 썼어. 지금은 규칙으로만 볼게."
+        : "지금은 AI가 답을 못 해서 규칙으로만 볼게."));
+      done(a || analyze(text), ai);
+    });
   }
 
   /* 서버에 물어본다. 실패하면 done(null) */
@@ -325,7 +331,7 @@
       if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
       var b = r.body || {};
       if (r.ok && AI_TITLES[b.level] && b.reasons && b.reasons.length) {
-        done({ level: b.level, title: b.title || AI_TITLES[b.level], reasons: b.reasons });
+        done({ level: b.level, title: b.title || AI_TITLES[b.level], reasons: b.reasons, source: b.source, notice: b.notice });
         return;
       }
       if (b.error === "daily_limit") block.appendChild(dim("오늘 AI 판별 횟수를 다 썼어."));
@@ -452,11 +458,13 @@
     clearPending();
     state.caseHasInput = false;
     state.moneyLikely = false;
-    addBot([
+    var hello = [
       "안녕, 나는 구공이(902)야. 보안 쪽을 같이 봐 주는 경비 친구야.",
       "수상한 문자나 링크가 왔으면 내용을 붙여넣어도 되고, 아래 버튼에서 골라도 돼. 이름·주소는 가려도 괜찮아.",
       "이미 눌렀어도 괜찮아. 하나씩 같이 챙기자."
-    ]);
+    ];
+    if (API_URL) hello.push("붙여넣은 글과 사진은 판별하려고 AI 회사(Anthropic)에 보내. 구공이 서버에는 저장하지 않고, 그 회사는 보통 30일 안에 지워. 사진은 이름·번호를 **가리고** 올려 줘.");
+    addBot(hello);
   }
 
   // 1) 누르기 전 — 택배 문자
@@ -1335,6 +1343,9 @@
       if (e.key === "Escape" && !sheet.hidden) closeSheet();
     });
   }
+
+  var badge = document.querySelector(".demo-badge");
+  if (badge && API_URL) { badge.textContent = "AI"; badge.title = "AI와 규칙이 같이 봐 줘"; }
 
   flowGreet();
   autoGrow();
