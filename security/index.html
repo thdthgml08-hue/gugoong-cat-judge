@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="구공이 902">
 <link rel="icon" href="../assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
-<link rel="stylesheet" href="style.css?v=8">
+<script>try { if (localStorage.getItem("gugoong-big") === "1") document.documentElement.classList.add("big"); } catch (e) {}</script>
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -29,6 +30,7 @@
     <div class="topbar-actions">
       <button type="button" id="reportBtn" class="text-btn" aria-controls="reportSheet" aria-expanded="false" title="신고 번호와 준비 안내">신고 안내</button>
       <span class="demo-badge" title="미리 짜인 대화로 체험하는 데모야">데모</span>
+      <button type="button" id="sizeBtn" class="icon-btn size-btn" aria-pressed="false" aria-label="글자 더 크게" title="글자 더 크게">가</button>
       <button type="button" id="reset" class="icon-btn" title="대화 초기화" aria-label="대화 초기화">
         <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.6 5.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M4 6.5v5.2h5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -103,5 +105,17 @@
 <script src="shared/phishing-rules.js?v=1"></script>
 <script src="app.js?v=8"></script>
 <script src="care.js?v=1"></script>
+<script>
+(function () {
+  var root = document.documentElement, b = document.getElementById("sizeBtn");
+  function show() { b.setAttribute("aria-pressed", String(root.classList.contains("big"))); }
+  b.addEventListener("click", function () {
+    var on = root.classList.toggle("big");
+    try { localStorage.setItem("gugoong-big", on ? "1" : "0"); } catch (e) {}
+    show();
+  });
+  show();
+})();
+</script>
 </body>
 </html>
