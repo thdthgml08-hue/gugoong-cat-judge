@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="구공이 902">
 <link rel="icon" href="../assets/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -34,6 +34,14 @@
       </button>
     </div>
   </header>
+
+  <section class="care-bar" id="careBar" aria-label="오늘의 안부">
+    <button type="button" class="care-info" id="careInfo" aria-controls="careSheet" aria-expanded="false">
+      <b id="careTitle">오늘도 잘 있어?</b>
+      <span id="careSub">안부 도장 보기</span>
+    </button>
+    <button type="button" class="care-press" id="carePress">응, 잘 있어!</button>
+  </section>
 
   <main id="chat" class="chat" aria-live="polite" aria-label="구공이와의 대화"></main>
 
@@ -77,9 +85,23 @@
   </div>
 </div>
 
+<div class="sheet" id="careSheet" hidden>
+  <div class="sheet-backdrop" data-care-close></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="careSheetTitle">
+    <div class="sheet-head">
+      <h2 id="careSheetTitle">안부 체크</h2>
+      <button type="button" class="icon-btn sheet-x" data-care-close aria-label="안부 체크 닫기">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div id="careSheetBody"></div>
+  </div>
+</div>
+
 <noscript><p style="padding:20px;font-family:sans-serif">자바스크립트를 켜야 구공이와 대화할 수 있어.</p></noscript>
 
 <script src="shared/phishing-rules.js?v=1"></script>
 <script src="app.js?v=8"></script>
+<script src="care.js?v=1"></script>
 </body>
 </html>

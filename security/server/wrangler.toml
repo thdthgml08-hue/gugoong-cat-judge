@@ -9,8 +9,21 @@ compatibility_flags = ["nodejs_compat"]
 ALLOWED_ORIGINS = "https://thdthgml08-hue.github.io"
 # 한 사람(IP)이 하루에 판별할 수 있는 횟수
 DAILY_LIMIT = "20"
+# 안부 체크: 텔레그램 봇 아이디(@ 빼고)와 안부 버튼이 있는 주소
+TELEGRAM_BOT_NAME = ""
+CARE_PAGE_URL = "https://thdthgml08-hue.github.io/gugoong-cat-judge/security/"
+
+# 안부 체크: 5분마다 안 누른 사람이 있는지 본다
+[triggers]
+crons = ["*/5 * * * *"]
 
 # 하루 횟수를 세는 저장소. `npx wrangler kv namespace create LIMITS` 로 만든 id를 넣는다.
 # [[kv_namespaces]]
 # binding = "LIMITS"
 # id = "여기에-id"
+
+# 안부 체크 저장소. `npx wrangler d1 create gugoong-care` 로 만든 id를 넣는다.
+# [[d1_databases]]
+# binding = "CARE_DB"
+# database_name = "gugoong-care"
+# database_id = "여기에-id"

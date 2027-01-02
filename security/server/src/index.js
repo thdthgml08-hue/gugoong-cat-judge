@@ -13,6 +13,7 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import "../../shared/phishing-rules.js";
+import { handleCare, handleTelegram, runCare } from "./care.js";
 
 const RULES = globalThis.GugoongPhishing;
 
@@ -136,13 +137,34 @@ export async function judge(input, apiKey, client) {
 }
 
 export default {
-  async fetch(request, env) {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runCare(env));
+  },
+
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/telegram" && request.method === "POST") {
+      return new Response(null, { status: await handleTelegram(request, env) });
+    }
     const origin = request.headers.get("Origin") || "";
     const cors = corsHeaders(origin, env);
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: cors.ok ? 204 : 403, headers: cors.headers });
+    }
+    const care = /^\/api\/care\/([a-z]+)$/.exec(url.pathname);
+    if (care && request.method === "POST") {
+      if (!cors.ok) return json({ error: "forbidden_origin" }, 403, cors.headers);
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== "object") return json({ error: "bad_json" }, 400, cors.headers);
+      try {
+        const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+        const r = await handleCare(care[1], body, ip, env, ctx);
+        return json(r.body, r.status, cors.headers);
+      } catch (e) {
+        console.error("care failed", e && e.message);
+        return json({ error: "care_error" }, 500, cors.headers);
+      }
     }
     if (url.pathname !== "/api/check" || request.method !== "POST") {
       return json({ error: "not_found" }, 404, cors.headers);

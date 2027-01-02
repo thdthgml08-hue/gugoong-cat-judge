@@ -29,6 +29,28 @@
 5. `npx wrangler deploy` — 끝나면 `https://gugoong-security.<이름>.workers.dev` 주소가 나온다.
 6. `security/app.js` 위쪽의 `API_URL` 에 `그 주소/api/check` 를 넣고 저장·배포한다.
 
+## 안부 체크 켜기 (가족 알림)
+
+AI를 쓰지 않아서 Anthropic 키 없이도 된다. Cloudflare가 5분마다 확인하므로 PC를 켜 둘 필요가 없다.
+
+1. 텔레그램에서 `@BotFather`에게 `/newbot`을 보내 봇을 만든다. 봇 아이디를 `wrangler.toml`의 `TELEGRAM_BOT_NAME`에 `@` 빼고 넣는다.
+2. `npx wrangler d1 create gugoong-care` 를 실행하고, 나온 id를 `wrangler.toml` 맨 아래 `[[d1_databases]]` 주석을 풀어 넣는다.
+3. 표 만들기: `npx wrangler d1 execute gugoong-care --remote --file=schema.sql`
+4. 비밀값 넣기 (채팅이나 코드에 적지 않는다):
+   ```bash
+   npx wrangler secret put TELEGRAM_BOT_TOKEN        # BotFather가 준 토큰
+   npx wrangler secret put TELEGRAM_WEBHOOK_SECRET   # 직접 정한 긴 영문·숫자
+   ```
+5. `npx wrangler deploy`
+6. 봇과 서버 잇기 (한 번만. `<>` 부분을 바꾼다):
+   ```bash
+   curl "https://api.telegram.org/bot<토큰>/setWebhook" -d "url=https://gugoong-security.<이름>.workers.dev/api/telegram" -d "secret_token=<4번에서 정한 값>"
+   ```
+7. `security/care.js`의 `CARE_URL`에 `https://gugoong-security.<이름>.workers.dev/api/care/` 를 넣고 배포한다.
+8. **가족에게 맡기기 전에** 내 텔레그램을 가족으로 연결하고, 하루는 일부러 안 눌러서 알림이 오는지 본다.
+
+시험: `node test-care.mjs` (Node 22.13 이상)
+
 ## 비용 감
 
 모델은 `claude-opus-5-5`(생각 깊이 `low`)를 쓴다. 문자 하나 판별에 대략 10~30원, 사진은 글자보다 조금 더(대략 20~50원) 들 것으로 예상한다.
